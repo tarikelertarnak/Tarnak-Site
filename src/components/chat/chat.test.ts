@@ -96,8 +96,9 @@ describe('chat arayüz sözleşmesi', () => {
     expect(SRC).toMatch(/id=\{`msg-\$\{m\.id\}`\}/)
   })
 
-  it('sabitlenen mesaj 📌 ile işaretlenir; herkes sabitleyebilir', () => {
-    expect(SRC).toContain('📌')
+  it('sabitlenen mesaj tek-renk raptiye ikonuyla işaretlenir; herkes sabitleyebilir', () => {
+    // 2026-11-08: renkli 📌 emojisi kaldırıldı → tek-renk PinIcon (uygulama dili).
+    expect(SRC).toContain('<PinIcon')
     expect(SRC).toMatch(/act\('pin'/)
   })
 

@@ -81,6 +81,10 @@ export function UsersPanel() {
   const [draftOverrides, setDraftOverrides] = useState<PermissionOverrides>({})
   const [resetFor, setResetFor] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState('')
+  // Şifre ikisini de GİZLİ yaz — görme/gizleme ikonu ile.
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
   // Drawers
   const [editFor, setEditFor] = useState<string | null>(null)
   const [inspectFor, setInspectFor] = useState<string | null>(null)
@@ -193,6 +197,10 @@ export function UsersPanel() {
       setBanner({ type: 'error', text: 'Yeni şifre en az 6 karakter olmalı.' })
       return
     }
+    if (newPassword !== confirmPassword) {
+      setBanner({ type: 'error', text: 'Şifreler eşleşmiyor.' })
+      return
+    }
     mutate(u.id, {
       action: 'resetPassword',
       userId: u.id,
@@ -200,6 +208,9 @@ export function UsersPanel() {
     })
     setResetFor(null)
     setNewPassword('')
+    setConfirmPassword('')
+    setShowNewPw(false)
+    setShowConfirmPw(false)
   }
 
   const remove = (u: AdminUserRow) => {
@@ -562,14 +573,17 @@ Son giriş:
         }}
       />
 
-      {/* Şifre Sıfırla artık POPUP (2026-10-20, kullanıcı isteği: "Şifre
-          Sıfırla basıldığında Popup olarak açılsın şu anki gibi değil").
-          Eskiden satır içi input açılıyordu. */}
+      {/* Şifre Sıfırla POPUP (2026-11-08, kullanıcı isteği): kullanıcı YENİ
+          şifreyi İKİ kez girer — ikisi aynı olmalı, aynı olmadıysa buton pasif.
+          Her iki alan GİZLİ (••••); yanındaki göz ikonuna basarak görünür/gizlenir. */}
       <Modal
         open={resetFor !== null}
         onClose={() => {
           setResetFor(null)
           setNewPassword('')
+          setConfirmPassword('')
+          setShowNewPw(false)
+          setShowConfirmPw(false)
         }}
         title="Şifre Sıfırla"
       >
@@ -578,21 +592,68 @@ Son giriş:
               olabilir; o durumda genel metin. */}
           <p className="text-sm text-foreground-500">
             {resetUser
-              ? `"${resetUser.username || resetUser.email || resetUser.id}" için yeni şifre belirle.`
-              : 'Yeni şifre belirle.'}
+              ? `"${resetUser.username || resetUser.email || resetUser.id}" için yeni şifre belirleyin.`
+              : 'Yeni şifre belirleyin.'}
           </p>
-          <Input
-            variant="faded"
-            type="password"
-            placeholder="Yeni şifre (min 6)"
-            value={newPassword}
-            onValueChange={setNewPassword}
-          />
-          <div className="flex items-center gap-2">
+          {/* Yeni şifre */}
+          <div className="relative">
+            <Input
+              variant="faded"
+              type={showNewPw ? 'text' : 'password'}
+              placeholder="Yeni şifre (en az 6 karakter)"
+              value={newPassword}
+              onValueChange={setNewPassword}
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              aria-label={showNewPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              title={showNewPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              onClick={() => setShowNewPw(v => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-foreground-500 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            >
+              <Icon icon={showNewPw ? 'material-symbols:visibility-off' : 'material-symbols:visibility'} width={17} />
+            </button>
+          </div>
+          {/* Şifreyi tekrar girin */}
+          <div className="relative">
+            <Input
+              variant="faded"
+              type={showConfirmPw ? 'text' : 'password'}
+              placeholder="Şifreyi tekrar girin"
+              value={confirmPassword}
+              onValueChange={setConfirmPassword}
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              aria-label={showConfirmPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              title={showConfirmPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              onClick={() => setShowConfirmPw(v => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-foreground-500 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            >
+              <Icon icon={showConfirmPw ? 'material-symbols:visibility-off' : 'material-symbols:visibility'} width={17} />
+            </button>
+          </div>
+          {confirmPassword.length > 0 && newPassword !== confirmPassword && (
+            <p role="alert" className="text-xs font-medium text-danger">
+              Şifreler eşleşmiyor.
+            </p>
+          )}
+          {newPassword.length > 0 && newPassword.length < 6 && (
+            <p role="alert" className="text-xs font-medium text-foreground-500">
+              En az 6 karakter olmalı.
+            </p>
+          )}
+          <div className="flex items-center gap-2 pt-1">
             <Button
               color="primary"
               className="font-semibold"
-              isDisabled={busyId !== null}
+              isDisabled={
+                busyId !== null
+                || newPassword.length < 6
+                || newPassword !== confirmPassword
+              }
               onPress={() => {
                 if (resetUser)
                   resetPassword(resetUser)
@@ -605,6 +666,9 @@ Son giriş:
               onPress={() => {
                 setResetFor(null)
                 setNewPassword('')
+                setConfirmPassword('')
+                setShowNewPw(false)
+                setShowConfirmPw(false)
               }}
             >
               İptal Et

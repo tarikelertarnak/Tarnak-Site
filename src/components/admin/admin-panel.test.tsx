@@ -168,9 +168,8 @@ describe('adminPanel', () => {
   it('github Repoları kartı SADECE BİR kez render edilir (üstteki ölü kopya geri gelmedi)', async () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
-    await waitFor(() => expect(screen.getAllByText('HAKKIMDA').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('tab', { name: /PROJELER/ }))
-    // Sayfa Düzenle İÇ SEKMELİ: varsayılan iç sekme HAKKIMDA, PROJELER'a geçince GitHubReposAdmin çizer.
+    // Sayfa Düzenle İÇ SEKMELİ: varsayılan iç sekme PROJELER, GitHubReposAdmin çizer.
     await waitFor(() => expect(screen.getAllByTestId('github-repos-admin')).toHaveLength(1))
   })
 
@@ -184,46 +183,32 @@ describe('adminPanel', () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Profil/ }))
     await waitFor(() => expect(screen.getByTestId('photo-uploader')).toBeTruthy())
-    expect(screen.getByText('Profil Bilgileri')).toBeTruthy()
+    expect(screen.getByText('Kişisel Bilgiler')).toBeTruthy()
   })
 
-  it('sayfa düzenle sekmesi İÇ SEKMELİDİR: PROJELER / BLOG / SAYFA BÖLÜMLERİ / EK BÖLÜMLER', async () => {
+  it('sayfa düzenle sekmesi İÇ SEKMELİDİR: PROJELER / BLOGLAR', async () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
-    // 2026-10-21 (kullanıcı): "Veri Yönetimi gibi alt gruplar, PROJELER/BLOG
-    // şeklinde büyük harfli". Beş iç sekme etiketi de görünür olmalı.
-    await waitFor(() => expect(screen.getAllByText('HAKKIMDA').length).toBeGreaterThan(0))
-    expect(screen.getAllByText('YAPAY ZEKA').length).toBeGreaterThan(0)
-    expect(screen.getByText('PROJELER')).toBeTruthy()
-    expect(screen.getByText('BLOG')).toBeTruthy()
-    expect(screen.getByText('SAYFA BÖLÜMLERİ')).toBeTruthy()
-    expect(screen.getByText('EK BÖLÜMLER')).toBeTruthy()
-    // Varsayılan iç sekme YAPAY ZEKA; HAKKIMDA'ya geçince bölüm başlıkları görünür.
-    fireEvent.click(screen.getByRole('tab', { name: /HAKKIMDA/ }))
-    await waitFor(() => expect(screen.getByText('Bölüm Başlıkları')).toBeTruthy())
-    // Veri Yönetimi artık ayrı sekmede; buranın parçası değil.
-    expect(screen.queryByText('Veri Yönetimi (Tablolar)')).toBeNull()
+    // 2026-11-08 (kullanıcı): Sayfa Düzenle artık YALNIZCA PROJELER ve BLOGLAR
+    // iç sekmelerini içerir. Hakkımda, SAYFA BÖLÜMLERİ, EK BÖLÜMLER kaldırıldı.
+    await waitFor(() => expect(screen.getAllByText('PROJELER').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('BLOGLAR').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('PROJELER').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('BLOGLAR').length).toBeGreaterThan(0)
+    expect(screen.queryByText('SAYFA BÖLÜMLERİ')).toBeNull()
+    expect(screen.queryByText('EK BÖLÜMLER')).toBeNull()
   })
 
-  it('sayfa düzenle > EK BÖLÜMLER iç sekmesi sections-editor gösterir', async () => {
+  it('sayfa düzenle > EK BÖLÜMLER kaldırıldı (sections-editor artık ayrı akışta)', () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
-    await waitFor(() => expect(screen.getByText('EK BÖLÜMLER')).toBeTruthy())
-    fireEvent.click(screen.getByRole('tab', { name: /EK BÖLÜMLER/ }))
-    await waitFor(() => expect(screen.getByTestId('sections-editor')).toBeTruthy())
+    expect(screen.queryByText('EK BÖLÜMLER')).toBeNull()
   })
 
-  it('sayfa düzenle > SAYFA BÖLÜMLERİ iç sekmesi tüm sayfa metinlerini içerir (GitHub/Chat/İletişim/Footer)', async () => {
+  it('sayfa düzenle > SAYFA BÖLÜMLERİ kaldırıldı (Sayfa Düzenle sadece PROJELER/BLOGLAR)', () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
-    await waitFor(() => expect(screen.getByText('SAYFA BÖLÜMLERİ')).toBeTruthy())
-    fireEvent.click(screen.getByRole('tab', { name: /SAYFA BÖLÜMLERİ/ }))
-    await waitFor(() => expect(screen.getByText('GitHub Bölümü')).toBeTruthy())
-    const cards = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
-    // Kullanıcı isteği: bu kartlar "Site Ayarları"ndan buraya taşındı.
-    expect(cards).toContain('Chat Bölümü')
-    expect(cards).toContain('İletişim Bölümü')
-    expect(cards).toContain('Footer')
+    expect(screen.queryByText('SAYFA BÖLÜMLERİ')).toBeNull()
   })
 
   it('#pages/about hash’i Sayfa Düzenle ana sekmesini etkinleştirir', async () => {
@@ -252,7 +237,8 @@ describe('adminPanel', () => {
       .getAllByRole('heading', { level: 2 })
       .map(h => h.textContent)
     expect(headings).toContain('Genel')
-    expect(headings).toContain('Sosyal Medya')
+    // Sosyal Medya kaldırıldı (2026-11-08)
+    expect(headings).not.toContain('Sosyal Medya')
   })
 
   it('hero: Emoji/Logo alanı GİTTİ, metin alanları panelden KALDIRILDI (2026-10-21)', async () => {

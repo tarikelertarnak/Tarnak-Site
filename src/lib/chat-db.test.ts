@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
  *  · doğrudan sohbet anahtarı kararlı ve sırasız (a|b === b|a)
  *  · olmayan tablo → düzgün `ChatSchemaMissing` (çökme yok)
  *  · teslim/okundu işaretleri yalnızca boş alanları hedefler
- *  · deleteForAll FİZİKSEL silmez (yumuşak) → "Herkesten sil" geri alınabilir
+ *  · deleteForAll FİZİKSEL siler → SQL'de satır kalmaz; medya/tepkiler CASCADE
  *  · normal kullanıcıya silinen mesajın içeriği MASKELENİR (sızmaz), admin görür
  *  · retention: 'forever'/'off' hiç silmez; süre dolanı fiziksel siler
  */
@@ -166,21 +166,31 @@ describe('chat · teslim / okundu', () => {
   })
 })
 
-describe('chat · silme onayı (yumuşak silme)', () => {
-  it('deleteForAll fiziksel silmez; deleted_for_all işaretler', async () => {
+describe('chat · silme onayı (FİZİKSEL silme)', () => {
+  it('deleteForAll satırı FİZİKSEL siler; UPDATE yok, DELETE çağrılır', async () => {
     reset()
-    await deleteForAll('m1', 'me')
-    expect(calls.delete).toHaveLength(0) // `.delete()` hiç çağrılmadı
-    const row = calls.update[0][0] as Record<string, unknown>
-    expect(row.deleted_for_all).toBe(true)
-    expect(row.deleted_by).toBe('me')
-    expect(row.deleted_at).toBeTruthy()
+    await deleteForAll('m1')
+    expect(calls.delete).toHaveLength(1) // `.delete()` çağrıldı
+    expect(calls.update).toHaveLength(0) // yumuşak işaretleme YOK
+    expect(calls.eq[0]).toEqual(['id', 'm1'])
   })
 
   it('setPinned sabitleme alanlarını günceller', async () => {
     reset()
     await setPinned('m1', true)
     expect(calls.update[0][0]).toEqual(expect.objectContaining({ pinned: true }))
+  })
+
+  it('setPinned pinned_until değerini yazar; kaldırmada null olur (2026-11-08)', async () => {
+    reset()
+    await setPinned('m1', true, '2026-12-01T00:00:00.000Z')
+    expect(calls.update[0][0]).toEqual(expect.objectContaining({
+      pinned: true,
+      pinned_until: '2026-12-01T00:00:00.000Z',
+    }))
+    reset()
+    await setPinned('m1', false)
+    expect(calls.update[0][0]).toEqual(expect.objectContaining({ pinned: false, pinned_until: null }))
   })
 
   it('setImportant sohbeti önemli işaretler', async () => {
@@ -346,7 +356,7 @@ describe('chat · gönderimde yanıt doğrulaması', () => {
   }
 
   it('bAŞKA sohbetin mesajına yanıt DÜŞÜRÜLÜR (mesaj yine gönderilir)', async () => {
-    reset({ data: null }, { data: saved }, { data: null })
+    reset({ data: null }, { data: [{ user_id: 'u9' }, { user_id: 'u1' }] }, { data: saved })
     await sendMessage({ conversationId: 'c1', senderId: 'u1', senderName: 'Ali', text: 'cevap', replyToId: 'baska-sohbetin-mesaji' })
     // doğrulama aynı VE doğru sohbeti sordu
     expect(calls.eq).toContainEqual(['conversation_id', 'c1'])
@@ -354,15 +364,24 @@ describe('chat · gönderimde yanıt doğrulaması', () => {
   })
 
   it('aYNI sohbetteki mesaja yanıt KORUNUR', async () => {
-    reset({ data: { id: 'm1' } }, { data: saved }, { data: null })
+    reset({ data: { id: 'm1' } }, { data: [{ user_id: 'u1' }] }, { data: saved })
     await sendMessage({ conversationId: 'c1', senderId: 'u1', senderName: 'Ali', text: 'cevap', replyToId: 'm1' })
     expect(calls.insert[0][0]).toEqual(expect.objectContaining({ reply_to_id: 'm1' }))
   })
 
   it('yanıt id verilmezse doğrulama sorgusu YAPILMAZ', async () => {
-    reset({ data: saved }, { data: null })
+    reset({ data: [{ user_id: 'u1' }] }, { data: saved }, { data: null })
     await sendMessage({ conversationId: 'c1', senderId: 'u1', senderName: 'Ali', text: 'cevap' })
     expect(calls.insert[0][0]).toEqual(expect.objectContaining({ reply_to_id: null }))
+  })
+
+  it('kendine sohbet satırı delivered_at/read_at damgalı yazılır (2026-11-08)', async () => {
+    reset({ data: [{ user_id: 'u1' }] }, { data: saved })
+    await sendMessage({ conversationId: 'c1', senderId: 'u1', senderName: 'Ali', text: 'not' })
+    expect(calls.insert[0][0]).toEqual(expect.objectContaining({
+      delivered_at: expect.any(String),
+      read_at: expect.any(String),
+    }))
   })
 })
 
