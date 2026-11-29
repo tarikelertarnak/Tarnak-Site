@@ -32,6 +32,7 @@ export interface LightboxItem {
   fileName?: string | null
   createdAt?: string | null
   senderName?: string | null
+  senderAvatarUrl?: string | null
   pinned?: boolean
 }
 
@@ -74,8 +75,10 @@ export function MediaLightbox({
   const [dragging, setDragging] = useState(false)
   const dragRef = useRef<{ startX: number, startY: number, originX: number, originY: number } | null>(null)
   const [reactOpen, setReactOpen] = useState(false)
+  const isVideoRef = useRef(false)
 
   const item = items[index]
+  const isVideo = item?.kind === 'video'
   const zoomed = scale > 1
   const canNav = items.length > 1 && !zoomed
 
@@ -95,7 +98,8 @@ export function MediaLightbox({
     setReactOpen(false)
     setDragging(false)
     dragRef.current = null
-  }, [index])
+    isVideoRef.current = isVideo
+  }, [index, isVideo])
 
   // Tekerlek ile büyüt (passive:false — preventDefault şart).
   useEffect(() => {
@@ -103,6 +107,9 @@ export function MediaLightbox({
     if (!el)
       return
     const onWheel = (e: WheelEvent) => {
+      if (isVideoRef.current) {
+        return
+      }
       e.preventDefault()
       setScale((s) => {
         const next = Math.min(5, Math.max(1, s * (1 - e.deltaY * 0.0015)))
@@ -171,25 +178,35 @@ export function MediaLightbox({
     >
       {/* ── ÜST BAR ── */}
       <div className="relative z-20 flex items-center gap-3 px-3 py-2.5" onClick={e => e.stopPropagation()}>
-        <button type="button" onClick={onClose} className={actionBtn} aria-label={t('common.close')}>
-          <CloseIcon size={20} />
-        </button>
-        <div className="min-w-0">
-          {item.senderName && (
-            <p className="bg-black/40 w-fit rounded-md px-2 py-0.5 truncate text-sm font-semibold text-white backdrop-blur">{item.senderName}</p>
+        {/* Gönderen: avatar + isim + tarih (kullanıcı isteği: isim yanında avatar) */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          {item.senderAvatarUrl ? (
+            <img src={item.senderAvatarUrl} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white/80">
+              {(item.senderName ?? '?').slice(0, 2).toUpperCase()}
+            </span>
           )}
-          <p className="bg-black/40 mt-0.5 w-fit rounded-md px-2 py-0.5 truncate text-[11px] text-white/60 backdrop-blur">{formatWhen(item.createdAt)}</p>
+          <div className="min-w-0">
+            {item.senderName && (
+              <p className="bg-black/40 w-fit max-w-full truncate rounded-md px-2 py-0.5 text-sm font-semibold text-white backdrop-blur">{item.senderName}</p>
+            )}
+            <p className="bg-black/40 mt-0.5 w-fit rounded-md px-2 py-0.5 text-[11px] text-white/60 backdrop-blur">{formatWhen(item.createdAt)}</p>
+          </div>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setScale(s => (s > 1 ? 1 : 2.5))}
-            className={actionBtn}
-            aria-label={zoomed ? t('chat.zoomOut') : t('chat.zoomIn')}
-          >
-            {zoomed ? <ZoomOutIcon size={17} /> : <ZoomInIcon size={17} />}
-          </button>
-          <button type="button" onClick={() => onReply(item.id)} className={actionBtn} aria-label={t('chat.reply')}>
+          {!isVideo && (
+            <button
+              type="button"
+              onClick={() => setScale(s => (s > 1 ? 1 : 2.5))}
+              className={actionBtn}
+              aria-label={zoomed ? t('chat.zoomOut') : t('chat.zoomIn')}
+              title={zoomed ? t('chat.zoomOut') : t('chat.zoomIn')}
+            >
+              {zoomed ? <ZoomOutIcon size={17} /> : <ZoomInIcon size={17} />}
+            </button>
+          )}
+          <button type="button" onClick={() => onReply(item.id)} className={actionBtn} aria-label={t('chat.reply')} title={t('chat.reply')}>
             <ReplyIcon size={17} />
           </button>
           <button
@@ -198,6 +215,7 @@ export function MediaLightbox({
             className={cn(actionBtn, item.pinned && 'text-primary')}
             aria-pressed={item.pinned}
             aria-label={t('chat.pin')}
+            title={t('chat.pin')}
           >
             <PinIcon size={17} />
           </button>
@@ -208,6 +226,7 @@ export function MediaLightbox({
               className={actionBtn}
               aria-expanded={reactOpen}
               aria-label={t('chat.react')}
+              title={t('chat.react')}
             >
               <SmileFaceIcon size={17} />
             </button>
@@ -230,7 +249,7 @@ export function MediaLightbox({
               </div>
             )}
           </div>
-          <button type="button" onClick={() => onForward(item.id)} className={actionBtn} aria-label={t('chat.forward')}>
+          <button type="button" onClick={() => onForward(item.id)} className={actionBtn} aria-label={t('chat.forward')} title={t('chat.forward')}>
             <ForwardIcon size={17} />
           </button>
           <a
@@ -238,11 +257,16 @@ export function MediaLightbox({
             download={item.fileName ?? true}
             className={actionBtn}
             aria-label={t('chat.download')}
+            title={t('chat.download')}
           >
             <DownloadIcon size={17} />
           </a>
-          <button type="button" onClick={() => onGoToMessage(item.id)} className={actionBtn} aria-label={t('chat.goToMessage')}>
+          <button type="button" onClick={() => onGoToMessage(item.id)} className={actionBtn} aria-label={t('chat.goToMessage')} title={t('chat.goToMessage')}>
             <ArrowDownIcon size={17} />
+          </button>
+          {/* Kapat — EN SAĞDA (2026-11-08, kullanıcı isteği) */}
+          <button type="button" onClick={onClose} className={actionBtn} aria-label={t('common.close')} title={t('common.close')}>
+            <CloseIcon size={20} />
           </button>
         </div>
       </div>
@@ -255,7 +279,12 @@ export function MediaLightbox({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => {
+          // Boş alana tıklayınca KAPAT (yan panel gibi) — medyanın/okun üstünde değil.
+          if (e.target === e.currentTarget) {
+            onClose()
+          }
+        }}
       >
         {canNav && (
           <button
@@ -285,8 +314,8 @@ export function MediaLightbox({
           <video
             src={item.url}
             controls
-            autoPlay
             playsInline
+            preload="metadata"
             className="max-h-full w-full bg-black object-contain"
           />
         )}

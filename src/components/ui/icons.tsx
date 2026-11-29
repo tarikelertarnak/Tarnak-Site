@@ -180,6 +180,18 @@ export function BellIcon({ size = 13, className }: IconProps) {
   )
 }
 
+/** Bell with a slash — "bildirimler sessiz" durumu. */
+export function BellOffIcon({ size = 13, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      <path d="M18.63 13a17.89 17.89 0 0 0 .37-2V8a6 6 0 0 0-9.33-5" />
+      <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+      <path d="m2 2 20 20" />
+    </svg>
+  )
+}
+
 /** Fork icon (branch with brackets). */
 export function ForkIcon({ size = 13, className }: IconProps) {
   return (
@@ -1102,6 +1114,18 @@ export function ReplyIcon({ size = 16, className }: IconProps) {
   )
 }
 
+/** Anket / oylama (monochrome, currentColor): üç sütun + taban çizgisi. */
+export function PollIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M7 20v-6" />
+      <path d="M12 20V4" />
+      <path d="M17 20v-10" />
+      <path d="M4 20h16" />
+    </svg>
+  )
+}
+
 /** Gönderiliyor (saat) — iyimser mesajın ilk hâli. */
 export function ClockIcon({ size = 14, className }: IconProps) {
   return (
@@ -1122,11 +1146,12 @@ export function LockIcon({ size = 16, className }: IconProps) {
   )
 }
 
-/** Sabitleme işareti (monochrome, currentColor). */
+/** Raptiye / itme raptiyesi (lucide `pin`, monochrome, currentColor) — sabitleme. */
 export function PinIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
-      <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z" />
     </svg>
   )
 }

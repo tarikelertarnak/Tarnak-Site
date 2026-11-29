@@ -2,28 +2,33 @@ import { NextResponse } from 'next/server'
 import { canSeeAllPeers } from '@/lib/chat-access'
 import {
   ChatSchemaMissing,
-  clearConversation,
   conversationMeta,
   deleteConversation,
   deleteForAll,
   getAdminProfileView,
+  getHiddenBefore,
   // 2026-11-08: WhatsApp tarzı emoji tepkileri
   getMessageConversation,
+  getMessageMeta,
   getOrCreateDirectConversation,
+  hideConversationForMe,
   isParticipant,
   listForUser,
   listMessages,
   markDelivered,
   markRead,
+  mutedUntilFor,
   resolveChatIdentity,
   setBlocked,
   setFavorite,
   setImportant,
+  setMuted,
   setNickname,
   setPinned,
   siteOwnerId,
   toggleReaction,
   touchPresence,
+  unhideConversationForMe,
 } from '@/lib/chat-db'
 import { isPresenceState } from '@/lib/chat-peers'
 import { BODY_LIMITS, checkLimit, LIMITS, rateLimitResponse } from '@/lib/rate-limit-kv'
@@ -78,14 +83,17 @@ export async function GET(req: Request) {
         LİSTE EK BİLGİSİ (2026-10-13 kullanıcı isteği: "okunmamış rozeti + tikler
         listede"): sohbet başına okunmamış sayısı ve son mesajın damgaları.
         Var olan veriden türetilir (`chat_messages`) — yeni tablo YOK.
+        "Kendim için temizle" damgaları listeden de düşer.
       */
       const meta = await conversationMeta(chatId, conversations.map(c => c.id))
+      const muted = await mutedUntilFor(conversations.map(c => c.id), chatId)
       return NextResponse.json({
         success: true,
         conversations: conversations.map(c => ({
           ...c,
           unread: meta[c.id]?.unread ?? 0,
           last: meta[c.id]?.last ?? null,
+          mutedUntil: muted.get(c.id) ?? null,
         })),
       })
     }
@@ -94,7 +102,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, message: 'Erişim yok.' }, { status: 403 })
     }
     const admin = user.role === 'admin'
-    const messages = await listMessages(conversationId, admin)
+    const hiddenBefore = await getHiddenBefore(conversationId, chatId)
+    const messages = await listMessages(conversationId, admin, hiddenBefore)
     /*
       TESLİM damgası: mesajları ÇEKTİM → karşı tarafın mesajları bana ulaştı.
       `chatId` verilir; KENDİ mesajlarım teslim edildi sayılmaz (2026-10-16 kök
@@ -118,7 +127,7 @@ export async function GET(req: Request) {
 
 /** Yalnızca site sahibinin (admin) kullanabileceği eylemler. */
 const ADMIN_ACTIONS
-  = ['favorite', 'block', 'clear', 'deleteConversation', 'nickname', 'profile'] as const
+  = ['favorite', 'block', 'deleteConversation', 'nickname', 'profile'] as const
 
 /** POST /api/chat — eyleme göre dallanır (action: open | pin | important | deleteAll). */
 export async function POST(req: Request) {
@@ -263,7 +272,7 @@ export async function POST(req: Request) {
     if (!conversationId) {
       return NextResponse.json({ success: false, message: 'Sohbet gerekli.' }, { status: 400 })
     }
-    if (!(await isParticipant(conversationId, chatId)) && action !== 'clear' && action !== 'deleteConversation') {
+    if (!(await isParticipant(conversationId, chatId)) && action !== 'deleteConversation') {
       return NextResponse.json({ success: false, message: 'Erişim yok.' }, { status: 403 })
     }
 
@@ -276,8 +285,37 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true })
     }
     if (action === 'clear') {
-      await clearConversation(conversationId)
-      return NextResponse.json({ success: true, message: 'Sohbet temizlendi.' })
+      // "Sohbeti Temizle" (2026-11-08, kullanıcı isteği): KENDİN için
+      // gizler — bu andan önceki mesajlar yalnız sana görünmez.
+      await hideConversationForMe(conversationId, chatId)
+      return NextResponse.json({ success: true, message: 'Sohbet sende temizlendi.' })
+    }
+    if (action === 'unhide') {
+      // "Geri al" — yalnız admin (kullanıcı isteği): kendi hidden_before'unu temizler.
+      if (!admin) {
+        return NextResponse.json({ success: false, message: 'Geri alma yalnızca admin içindir.' }, { status: 403 })
+      }
+      await unhideConversationForMe(conversationId, chatId)
+      return NextResponse.json({ success: true, message: 'Temizlik geri alındı.' })
+    }
+    if (action === 'mute') {
+      // Bildirimleri sessize al (2026-11-08, kullanıcı isteği): kişiye özel,
+      // `until` ISO string veya null (sessizliği kaldır).
+      let until: string | null = null
+      if (body && 'until' in body && body.until !== null) {
+        if (typeof body.until === 'string') {
+          const d = new Date(body.until)
+          if (Number.isNaN(d.getTime()) || d.getTime() <= Date.now()) {
+            return NextResponse.json({ success: false, message: 'Geçersiz sessizlik süresi.' }, { status: 400 })
+          }
+          until = d.toISOString()
+        }
+        else {
+          return NextResponse.json({ success: false, message: 'Geçersiz sessizlik süresi.' }, { status: 400 })
+        }
+      }
+      await setMuted(conversationId, chatId, until)
+      return NextResponse.json({ success: true, mutedUntil: until })
     }
     if (action === 'deleteConversation') {
       await deleteConversation(conversationId)
@@ -292,7 +330,24 @@ export async function POST(req: Request) {
       if (!(await isParticipant(conversationId, chatId))) {
         return NextResponse.json({ success: false, message: 'Erişim yok.' }, { status: 403 })
       }
-      await setPinned(messageId, body?.pinned === true)
+      // Opsiyonel süre: ISO string (gelecek tarih) veya null (süresiz).
+      let until: string | null | undefined
+      if (body && 'until' in body) {
+        if (body.until === null) {
+          until = null
+        }
+        else if (typeof body.until === 'string') {
+          const d = new Date(body.until)
+          until = Number.isNaN(d.getTime()) || d.getTime() <= Date.now() ? undefined : d.toISOString()
+          if (until === undefined) {
+            return NextResponse.json({ success: false, message: 'Geçersiz sabitleme süresi.' }, { status: 400 })
+          }
+        }
+        else {
+          return NextResponse.json({ success: false, message: 'Geçersiz sabitleme süresi.' }, { status: 400 })
+        }
+      }
+      await setPinned(messageId, body?.pinned === true, until)
       return NextResponse.json({ success: true })
     }
 
@@ -398,14 +453,22 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ success: false, message: 'Mesaj gerekli.' }, { status: 400 })
   }
   try {
-    if (mode === 'all') {
-      // yumuşak silme: herkesten gider, admin retention boyunca görebilir
-      await deleteForAll(messageId, chatId)
+    /* 2026-11-08: silme YETKİ kontrolü — eskiden mesajı göndermeyen biri de
+       `messageId` bildiği sürece mesajı (yumuşak) silebiliyordu. Artık yalnız
+       gönderen veya admin/sahip mesajı silebilir; üstelik FİZİKSEL silinir. */
+    const meta = await getMessageMeta(messageId)
+    if (!meta) {
+      return NextResponse.json({ success: false, message: 'Mesaj bulunamadı.' }, { status: 404 })
     }
-    else {
-      // "benden sil": normal kullanıcı da kendi mesajını silebilir
-      await deleteForAll(messageId, chatId) // fiziksel silme yok; aynı yumuşak yol
+    const isAdmin = user.role === 'admin'
+    const isSender = meta.senderId === chatId
+    if (!isSender && !isAdmin) {
+      return NextResponse.json({ success: false, message: 'Yalnızca kendi mesajını silebilirsin.' }, { status: 403 })
     }
+    if (!isAdmin && !(await isParticipant(meta.conversationId, chatId))) {
+      return NextResponse.json({ success: false, message: 'Erişim yok.' }, { status: 403 })
+    }
+    await deleteForAll(messageId)
     return NextResponse.json({ success: true, message: mode === 'all' ? 'Herkesten silindi.' : 'Silindi.' })
   }
   catch (e) {
