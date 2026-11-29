@@ -709,7 +709,7 @@ html[data-theme='light'] ::-webkit-scrollbar-thumb {
 }
 
 .msg-flash {
-  animation: msg-flash 1.9s ease-out;
+  animation: msg-flash 1s ease-out;
 }
 
 /* Emoji seçici (emoji-picker-element, 2026-10-12; boyut 2026-10-13): kütüphanenin
@@ -743,6 +743,8 @@ html[data-theme='light'] ::-webkit-scrollbar-thumb {
   --num-columns: 8;
   width: 100%;
   height: min(350px, 45svh);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 @media (min-width: 480px) {

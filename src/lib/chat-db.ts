@@ -55,6 +55,7 @@ export interface ChatMessageRow {
   read_at: string | null
   pinned: boolean
   pinned_at: string | null
+  pinned_until?: string | null
   deleted_for_all: boolean
   deleted_by: string | null
   deleted_at: string | null
@@ -297,6 +298,56 @@ export interface ConversationMeta {
 }
 
 /**
+ * Sohbet başına sessizlik damgasını döndürür (`chat_participants.muted_until`).
+ * `null` → sessiz değil. Tek sorgu, N+1 yok.
+ */
+export async function mutedUntilFor(
+  conversationIds: string[],
+  userId: string,
+): Promise<Map<string, string | null>> {
+  const map = new Map<string, string | null>()
+  if (conversationIds.length === 0) {
+    return map
+  }
+  const client = db()
+  const res = await client
+    .from('chat_participants')
+    .select('conversation_id, muted_until')
+    .eq('user_id', userId)
+    .in('conversation_id', conversationIds)
+  if (res.error) {
+    if (isMissingTable(res.error)) {
+      return map // eski şemada kolon yok — sessiz "sessiz degil" sayılır
+    }
+    throw res.error
+  }
+  for (const row of res.data ?? []) {
+    map.set(row.conversation_id as string, (row.muted_until as string | null) ?? null)
+  }
+  return map
+}
+
+/** Sohbetin bildirimlerini sessize al / aç (yalnız kendi satırını yazar). */
+export async function setMuted(
+  conversationId: string,
+  userId: string,
+  until: string | null,
+): Promise<void> {
+  const client = db()
+  const res = await client
+    .from('chat_participants')
+    .update({ muted_until: until })
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+  if (res.error) {
+    if (isMissingTable(res.error)) {
+      throw new ChatSchemaMissing()
+    }
+    throw res.error
+  }
+}
+
+/**
  * `shortcut:` "son mesaj" taraması en yeni `LAST_SCAN` satıra bakar (sohbet
  * başına 1 satır almanın PostgREST'te yolu yok — `DISTINCT ON`/RPC migration
  * ister). Sohbet sayısı bu sınırı zorlamaya başlarsa ya da son mesajı bu
@@ -315,11 +366,21 @@ export async function conversationMeta(
   for (const id of conversationIds) {
     meta[id] = { unread: 0, last: null }
   }
+  // "Kendim için temizle" damgaları (varsa) listeden düşer — unread/last
+  // damgası gizlenen pencerede sayılmaz.
+  const hiddenMap = await hiddenBeforeFor(conversationIds, userId)
+  const isVisible = (cmvId: string, createdAt: string | null | undefined) => {
+    const hb = hiddenMap.get(cmvId)
+    if (!hb) {
+      return true
+    }
+    return !!createdAt && createdAt >= hb
+  }
   const client = db()
   const [unreadRes, lastRes] = await Promise.all([
     client
       .from('chat_messages')
-      .select('conversation_id')
+      .select('conversation_id, created_at')
       .in('conversation_id', conversationIds)
       .neq('sender_id', userId)
       .is('read_at', null),
@@ -339,14 +400,18 @@ export async function conversationMeta(
   }
   for (const row of unreadRes.data ?? []) {
     const entry = meta[row.conversation_id as string]
-    if (entry) {
+    if (entry && isVisible(row.conversation_id as string, row.created_at as string | null)) {
       entry.unread += 1
     }
   }
   // Zaman azalan sırada geldiği için her sohbette İLK görülen = son mesaj.
   for (const row of lastRes.data ?? []) {
     const entry = meta[row.conversation_id as string]
-    if (entry && !entry.last) {
+    if (
+      entry
+      && !entry.last
+      && isVisible(row.conversation_id as string, row.created_at as string | null)
+    ) {
       entry.last = {
         sender_id: row.sender_id as string,
         delivered_at: (row.delivered_at as string | null) ?? null,
@@ -417,6 +482,17 @@ export async function sendMessage(input: SendMessageInput): Promise<ChatMessageR
       replyToId = null
     }
   }
+  // KENDİNE SOHBET (2026-11-08): gönderen de kalan tek katılımcı ise satırı
+  // damgalı yaz → sahibin kendine yazdığı mesaj "okundu/teslim edildi" görünür.
+  const parts = await client
+    .from('chat_participants')
+    .select('user_id')
+    .eq('conversation_id', input.conversationId)
+  const distinct = new Set(
+    (Array.isArray(parts.data) ? parts.data : []).map(r => r.user_id as string),
+  )
+  const selfChat = distinct.size === 1 && distinct.has(input.senderId)
+  const nowIso = new Date().toISOString()
   const row = {
     conversation_id: input.conversationId,
     sender_id: input.senderId,
@@ -429,6 +505,7 @@ export async function sendMessage(input: SendMessageInput): Promise<ChatMessageR
     file_size: input.file?.size ?? null,
     audio_duration: input.audioDuration ?? null,
     reply_to_id: replyToId,
+    ...(selfChat ? { delivered_at: nowIso, read_at: nowIso } : {}),
   }
   const res = await client
     .from('chat_messages')
@@ -543,13 +620,19 @@ export async function touchPresence(
 export async function listMessages(
   conversationId: string,
   isAdmin: boolean,
+  hiddenBefore?: string | null,
 ): Promise<ChatMessageRow[]> {
   const client = db()
-  const res = await client
+  let query = client
     .from('chat_messages')
     .select('*')
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true })
+  // "Sohbeti Temizle": bu damgadan önceki mesajlar gizlenir (yalnız bu kullanıcı).
+  if (hiddenBefore) {
+    query = query.gte('created_at', hiddenBefore)
+  }
+  const res = await query
   if (res.error) {
     if (isMissingTable(res.error)) {
       throw new ChatSchemaMissing()
@@ -575,8 +658,15 @@ export async function listMessages(
             }
           : m,
       )
+  // SÜRESİ DOLAN Sabit düşer: `pinned_until <= now` ise satır pinli DEĞİL sayılır.
+  const now = Date.now()
+  const effective = visible.map(m =>
+    m.pinned && m.pinned_until && new Date(m.pinned_until).getTime() <= now
+      ? { ...m, pinned: false }
+      : m,
+  )
   // Yanıtlanan mesajın özeti (2026-10-16) — tek sorgu, N+1 yok.
-  const withReplies = await attachReplyPreviews(visible)
+  const withReplies = await attachReplyPreviews(effective)
   return attachReactions(withReplies)
 }
 
@@ -792,10 +882,18 @@ export async function toggleReaction(
 
 /** Mesajın ait olduğu sohbeti döndürür — erişim kontrolünde `conversationId` kanıtı. */
 export async function getMessageConversation(messageId: string): Promise<string | null> {
+  const res = await getMessageMeta(messageId)
+  return res?.conversationId ?? null
+}
+
+/** Silme yetkilendirmesi için tek mesajın gönderen + sohbet bilgisini döndürür. */
+export async function getMessageMeta(
+  messageId: string,
+): Promise<{ senderId: string, conversationId: string } | null> {
   const client = db()
   const res = await client
     .from('chat_messages')
-    .select('conversation_id')
+    .select('sender_id, conversation_id')
     .eq('id', messageId)
     .maybeSingle()
   if (res.error) {
@@ -804,7 +902,13 @@ export async function getMessageConversation(messageId: string): Promise<string 
     }
     throw res.error
   }
-  return (res.data?.conversation_id as string | undefined) ?? null
+  if (!res.data) {
+    return null
+  }
+  return {
+    senderId: res.data.sender_id as string,
+    conversationId: res.data.conversation_id as string,
+  }
 }
 
 async function attachReactions(rows: ChatMessageRow[]): Promise<ChatMessageRow[]> {
@@ -814,21 +918,16 @@ async function attachReactions(rows: ChatMessageRow[]): Promise<ChatMessageRow[]
 }
 
 /**
- * Mesajı HERKESTEN sil (yumuşak). Admin retention süresi boyunca içeriği
- * görebilir; sonra fiziksel olarak silinir.
+ * Mesajı HERKESTEN sil (FİZİKSEL) — 2026-11-08, kullanıcı isteği: "Bu mesajı
+ * sildiniz" gösterildiği an satır SQL'den gerçekten çıkar (soft-delete yok).
+ * Bağlı `chat_reactions` satırları `on delete cascade` ile kendiliğinden düşer,
+ * `reply_to_id` referansları `on delete set null` ile boşalır.
  */
-export async function deleteForAll(
-  messageId: string,
-  deletedBy: string,
-): Promise<void> {
+export async function deleteForAll(messageId: string): Promise<void> {
   const client = db()
   const res = await client
     .from('chat_messages')
-    .update({
-      deleted_for_all: true,
-      deleted_by: deletedBy,
-      deleted_at: new Date().toISOString(),
-    })
+    .delete()
     .eq('id', messageId)
   if (res.error) {
     if (isMissingTable(res.error)) {
@@ -850,10 +949,15 @@ export async function deleteOwn(messageId: string): Promise<void> {
   }
 }
 
-/** Sabitle / sabitlemeyi kaldır (herkes yapabilir). */
+/**
+ * Sabitle / sabitlemeyi kaldır (herkes yapabilir).
+ * `until` ISO tarihi → süre dolunca sabit kendiliğinden düşer (okuyan taraf zaman
+ * damgasını denetler). `until = null` → süresiz.
+ */
 export async function setPinned(
   messageId: string,
   pinned: boolean,
+  until?: string | null,
 ): Promise<void> {
   const client = db()
   const res = await client
@@ -861,6 +965,7 @@ export async function setPinned(
     .update({
       pinned,
       pinned_at: pinned ? new Date().toISOString() : null,
+      pinned_until: pinned ? (until ?? null) : null,
     })
     .eq('id', messageId)
   if (res.error) {
@@ -925,16 +1030,103 @@ export async function setBlocked(
   }
 }
 
-/** Sohbeti temizle: mesajları sil, sohbet KALIR (geçmişi boşalt). */
-export async function clearConversation(conversationId: string): Promise<void> {
+/**
+ * "Sohbeti Temizle" (2026-11-08, kullanıcı isteği): sohbeti KENDİN için
+ * temizler — bu andan önceki mesajlar sana gösterilmez, karşı tarafa dokunulmaz.
+ * Satırı silmek yerine `hidden_before` damgası konur.
+ */
+export async function hideConversationForMe(
+  conversationId: string,
+  userId: string,
+): Promise<string> {
   const client = db()
-  const res = await client.from('chat_messages').delete().eq('conversation_id', conversationId)
+  const now = new Date().toISOString()
+  const res = await client
+    .from('chat_participants')
+    .update({ hidden_before: now })
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
   if (res.error) {
     if (isMissingTable(res.error)) {
       throw new ChatSchemaMissing()
     }
     throw res.error
   }
+  return now
+}
+
+/**
+ * "Sohbeti Temizle"yi GERİ AL (yalnız admin, 2026-11-08 kullanıcı isteği):
+ * o kullanıcıdaki `hidden_before` damgasını siler — "temizlik geri sarıldı".
+ * Karşı tarafa dokunulmaz.
+ */
+export async function unhideConversationForMe(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  const client = db()
+  const res = await client
+    .from('chat_participants')
+    .update({ hidden_before: null })
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+  if (res.error) {
+    if (isMissingTable(res.error)) {
+      throw new ChatSchemaMissing()
+    }
+    throw res.error
+  }
+}
+
+/** Bu sohbet için bu kullanıcının "temizle" damgası (yoksa null). */
+export async function getHiddenBefore(
+  conversationId: string,
+  userId: string,
+): Promise<string | null> {
+  const client = db()
+  const { data, error } = await client
+    .from('chat_participants')
+    .select('hidden_before')
+    .eq('conversation_id', conversationId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) {
+    if (isMissingTable(error)) {
+      return null
+    }
+    throw error
+  }
+  return (data?.hidden_before as string | null) ?? null
+}
+
+/** Bu kullanıcının sohbetleri için gizleme damgalarını TEK SORGUDA alır. */
+export async function hiddenBeforeFor(
+  conversationIds: string[],
+  userId: string,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (conversationIds.length === 0) {
+    return map
+  }
+  const client = db()
+  const { data, error } = await client
+    .from('chat_participants')
+    .select('conversation_id, hidden_before')
+    .in('conversation_id', conversationIds)
+    .eq('user_id', userId)
+    .not('hidden_before', 'is', null)
+  if (error) {
+    if (isMissingTable(error)) {
+      return map
+    }
+    throw error
+  }
+  for (const row of data ?? []) {
+    if (row.hidden_before) {
+      map.set(row.conversation_id as string, row.hidden_before as string)
+    }
+  }
+  return map
 }
 
 /** Sohbeti tamamen sil (katılımlar ve mesajlar cascade). */

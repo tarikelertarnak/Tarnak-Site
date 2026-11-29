@@ -131,8 +131,10 @@ describe('admin kullanıcı menüsü', () => {
       // `important` bayrağı; etiket kullanıcının istediği ad oldu).
       /Önemli kişi olarak işaretle/,
       /Engelle/,
-      /Sohbeti temizle/,
-      /Sohbeti sil/,
+      // 2026-11-08: "Sohbeti temizle" → "Sohbeti Temizle" (yalnızca kendi
+      // görünümünü temizler); "Sohbeti sil" → "Sohbeti Sıfırla" (admin, tümü silinir).
+      /Sohbeti Temizle/,
+      /Sohbeti Sıfırla/,
     ]) {
       expect(screen.getByText(label), String(label)).not.toBeNull()
     }
@@ -384,7 +386,8 @@ describe('admin kullanıcı menüsü', () => {
     )
     await waitFor(() => expect(document.querySelector('[role="status"]')).toBeNull())
     // Satır + (tek kişi olduğu için) başlık aynı etiketi taşır.
-    expect(screen.getAllByText('TARIK ELER TARNAK (You)').length).toBeGreaterThan(0)  })
+    expect(screen.getAllByText('TARIK ELER TARNAK (You)').length).toBeGreaterThan(0)
+})
 
   it('sekiz sözlükte de "chat.you" var (dile göre çeviri)', () => {
     for (const l of ['tr', 'en', 'de', 'es', 'fr', 'ja', 'pt', 'ru'] as const) {

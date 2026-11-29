@@ -18,6 +18,7 @@ import {
 } from '@/lib/permissions'
 import { E164_MAX_DIGITS, normalizePhone } from '@/lib/phone'
 import { guardWrite } from '@/lib/rate-guard'
+import { siteUrl } from '@/lib/site-url'
 import { createOptionalAdminClient } from '@/lib/supabase/admin'
 import { getSessionUser } from '@/lib/supabase/session'
 
@@ -206,20 +207,22 @@ export async function GET(req: Request) {
   return json({ success: true, users })
 }
 
-/** Gizli/kimlik kolonları İncele panelinde GÖSTERİLMEZ (şifre, anahtar, token). */
+/**
+ * Gizli/kimlik kolonları — 2026-11-08'e kadar İncele panelinde GÖSTERİLMEZDİ;
+ * kullanıcı isteği: "her şeyi görmeli, şifre dahil; ---- şeklinde gizli,
+ * göster/gizle ikonu + kopyala ile". Artık ham değer SİLİNMEDEN dönülür;
+ * GİZLEME tamamen istemci tarafında (maskeleme) yapılır.
+ */
 const SECRET_COLUMN = /secret|password|passwd|token|salt|hash|encrypted|key/i
 
-function sanitizeProfile(row: Record<string, unknown> | null): Record<string, unknown> | undefined {
+function sanitizeProfile(
+  row: Record<string, unknown> | null,
+): { profile?: Record<string, unknown>, hiddenKeys: string[] } {
   if (!row) {
-    return undefined
+    return { profile: undefined, hiddenKeys: [] }
   }
-  const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(row)) {
-    if (!SECRET_COLUMN.test(k)) {
-      out[k] = v
-    }
-  }
-  return out
+  const hiddenKeys = Object.keys(row).filter(k => SECRET_COLUMN.test(k))
+  return { profile: { ...row }, hiddenKeys }
 }
 
 /**
@@ -280,13 +283,14 @@ async function inspectUser(
   }
   const u = authData.user
 
-  // profiles: TÜM kolonlar (şemadan dinamik) — gizli kolonlar süzülür.
+  // profiles: TÜM kolonlar (şemadan dinamik) — gizli kolonlar MASKELENİR
+  // (değer SİLİNMEZ; istemcide "…" + göz + kopyala).
   const { data: rawProfile } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', targetId)
     .maybeSingle()
-  const profile = sanitizeProfile(rawProfile as Record<string, unknown> | null)
+  const { profile, hiddenKeys } = sanitizeProfile(rawProfile as Record<string, unknown> | null)
 
   const [usage, single] = await Promise.all([
     getUserUsage(supabase, targetId),
@@ -309,6 +313,7 @@ async function inspectUser(
       ...rowFrom(u, (single.data ?? undefined) as ProfileRow | undefined),
       usage,
       profile,
+      hiddenKeys,
       // Supabase auth tarafı (şifre ASLA gönderilmez — hash'li, API dışa vermez).
       auth: {
         id: u.id,
@@ -319,8 +324,9 @@ async function inspectUser(
         emailConfirmedAt: u.email_confirmed_at ?? null,
         confirmedAt: u.confirmed_at ?? null,
         updatedAt: u.updated_at ?? null,
-        identities: (u.identities ?? []).map(i => i.provider),
+        identities: (u.identities ?? []) as unknown[],
         metadata: meta,
+        appMetadata: (u.app_metadata ?? {}) as Record<string, unknown>,
       },
       password: {
         stored: 'hashed',
@@ -333,6 +339,46 @@ async function inspectUser(
 // ─────────────────────────────────────────────────────────────
 // POST — yönetim işlemleri
 // ─────────────────────────────────────────────────────────────
+
+/**
+ * "Yeni Sekmede Giriş Yap" (2026-11-08, kullanıcı isteği): site sahibinin
+ * kullanıcının hesabına O DANGLININ TARAYICISINDA oturum açmasını sağlar —
+ * şifreyi hiç kimseye açıklamaz. `auth.admin.generateLink({type:'magiclink'})`
+ * kısa ömürlü (varsayılan 1 saat) bir bağlantı üretir; kullanıcı o bağlantıya
+ * tıklayınca kendi oturumu açılır. YALNIZ site sahibi (isOwnerSession);
+ * işlem denetim kaydına yazılır; PIN/genarateLink asla loglanmaz.
+ */
+async function signInAs(
+  supabase: SupabaseClient,
+  requester: SessionUser,
+  targetId: string,
+  body: Record<string, unknown>,
+) {
+  if (!isOwnerSession(requester)) {
+    return json({ success: false, message: 'Yeni sekmede giriş yalnızca Site Sahibine açıktır.' }, 403)
+  }
+  const { data: authData, error } = await supabase.auth.admin.getUserById(targetId)
+  if (error || !authData?.user) {
+    return json({ success: false, message: 'Kullanıcı bulunamadı.' }, 404)
+  }
+  const target = authData.user
+  const email = target.email?.trim()
+  if (!email) {
+    return json({ success: false, message: 'Bu kullanıcının e-posta adresi yok.' }, 400)
+  }
+  const redirectTo = typeof body?.redirectTo === 'string' && body.redirectTo.startsWith('/') ? body.redirectTo : '/'
+  const { data, error: linkError } = await supabase.auth.admin.generateLink({
+    type: 'magiclink',
+    email,
+    options: { redirectTo: siteUrl(redirectTo) },
+  })
+  const actionLink = data?.properties?.action_link
+  if (linkError || !actionLink) {
+    return json({ success: false, message: linkError?.message ?? 'Giriş bağlantısı üretilemedi.' }, 500)
+  }
+  await audit(supabase, requester, 'signInAs', targetId, { targetEmail: email })
+  return json({ success: true, actionLink, email })
+}
 
 const PROFILE_METADATA_FIELDS = [
   'fullName',
@@ -386,8 +432,8 @@ export async function POST(req: Request) {
   /*
     SİTE SAHİBİ KORUMASI: sahibin rolü/yetkisi/limiti/durumu HİÇBİR yoldan
     değiştirilemez — sahibin kendisi de yapamaz ("kendini silemesin, yetkisini
-    düşüremesin"). Yalnız `resetPassword` ve `updateProfile` istisnadır ve
-    ikisi de yalnız sahip oturumuyla çalışır.
+    düşüremesin"). `signInAs` da owner-onlydur (yetki taklit) — aşağıdaki
+    switch'te owner-only dal olarak ayrıca denetlenir.
   */
   const ownerEditable = body.action === 'resetPassword' || body.action === 'updateProfile'
   if (targetIsOwner && (!isOwnerSession(requester) || !ownerEditable)) {
@@ -415,6 +461,8 @@ export async function POST(req: Request) {
       return setPermissions(supabase, requester, targetId, body)
     case 'setLimits':
       return setLimits(supabase, requester, targetId, body)
+    case 'signInAs':
+      return signInAs(supabase, requester, targetId, body)
     case 'resetPassword':
       return resetPassword(supabase, requester, targetId, body)
     case 'updateProfile':

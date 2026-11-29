@@ -90,11 +90,17 @@ export function TopBar() {
   const state = useScrollState(scrollRef)
 
   const jumpTo = (item: NavItem) => {
-    if (item.kind === 'anchor') {
-      const el = document.getElementById(item.target)
-      if (el)
-scrollToElement(el)
-    }
+    if (item.kind !== 'anchor')
+      return
+    const el = document.getElementById(item.target)
+    if (!el)
+      return
+    // `Section` içinde `id` bir `absolute -top-20` boş div'dir — doğrudan
+    // getBoundingClientRect() ile hesaplanırsa bölüm 80–96px YUKARI gider
+    // (bkz. lib/hero-scroll.ts). Hedefin gerçek içeriğini (h2 / ilk child)
+    // kullanarak üst çubuğun hemen altına getir.
+    const target = el.querySelector<HTMLElement>('h2, h1') ?? el.firstElementChild as HTMLElement | null
+    scrollToElement(target ?? el)
   }
 
   const TabArrow = ({ side, disabled, onClick }: { side: 'left' | 'right', disabled: boolean, onClick: () => void }) => (
