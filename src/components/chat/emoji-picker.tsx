@@ -125,6 +125,9 @@ export function EmojiPicker({ locale, onPick, onClose }: EmojiPickerProps) {
       picker.setAttribute('class', 'dark')
       picker.locale = dataLocale
       picker.dataSource = dataSource
+      // "Recently Used" her zaman gizli (boşken gizle + 7 default emoji olan ilk
+      // kategori varsayılan görünür). `show-recents="false"` bunu sağlar.
+      picker.setAttribute('show-recents', 'false')
       if (i18n) {
         picker.i18n = i18n
       }

@@ -252,14 +252,11 @@ describe('sohbet v2 oturum ekranı', () => {
   })
 
   /*
-    2026-10-13 (kullanıcı): yazma alanı WhatsApp tarzı TEK "hap" oldu. Sağ
-    uçtaki düğme boşken MİKROFON, yazı varken yeşil GÖNDER olur; eski metinli
-    "Gönder" düğmesi kaldırılır. Enter gönderir, Shift+Enter YENİ SATIR.
-
-    Dikkat: "Gönder" adlı düğme artık ikon-only (aria-label taşır) ve
-    mikrofon düğmesinin adı `chat.voiceSoon`.
+    2026-11-09 (kullanıcı): sesli mesaj kaydı KALDIRILDI. Yazma alanı artık
+    tek düğmeli: boşken GÖNDER devre dışı (disabled), yazınca etkin,
+    temizle tekrar devre dışı. Enter gönderir, Shift+Enter YENİ SATIR.
   */
-  it('yazma alanı: boşken mikrofon, yazınca gönder, silince tekrar mikrofon', async () => {
+  it('yazma alanı: boşken gönder devre dışı, yazınca etkin, temizle tekrar devre dışı', async () => {
     mockFetch((url, init) => {
       if (url.includes('/api/admin/session')) {
         return jsonResponse({ success: true, user: { id: 'user-1', role: 'user' } })
@@ -285,29 +282,24 @@ describe('sohbet v2 oturum ekranı', () => {
     await renderChat()
 
     const input = await screen.findByPlaceholderText(/bir mesaj yazın/i)
-    const mic = () => screen.getByTestId('chat-mic-send-btn')
-    const gonder = () => screen.queryByRole('button', { name: 'Gönder' })
+    const sendBtn = () => screen.getByTestId('chat-send-btn')
 
-    // Boşken: mikrofon butonu var, gönder yok. 2026-11-08: ses kaydı geldi —
-    // butonun adı "Ses kaydı" (eski boş ad yerine; kullanıcı isteği: mikrofona
-    // basınca WhatsApp tarzı kayıt başlar).
-    expect(mic()).not.toBeNull()
-    expect(gonder()).toBeNull()
-    expect(mic().getAttribute('aria-label')).toBe('Ses kaydı')
+    // Boşken: gönder butonu var ama devre dışı
+    expect(sendBtn()).not.toBeNull()
+    expect(sendBtn().getAttribute('aria-label')).toBe('Gönder')
+    expect((sendBtn() as HTMLButtonElement).disabled).toBe(true)
 
-    // Yazınca: gönder çıkar, mikrofon ikonu kaybolur (buton aynı kalır)
+    // Yazınca: gönder butonu etkin
     fireEvent.change(input, { target: { value: 'merhaba' } })
-    expect(gonder()).not.toBeNull()
-    expect(mic().getAttribute('aria-label')).toBe('Gönder')
+    expect((sendBtn() as HTMLButtonElement).disabled).toBe(false)
 
-    // YALNIZ boşluk "yazdı" sayılmaz → mikrofon geri gelir
+    // YALNIZ boşluk "yazdı" sayılmaz → devre dışı
     fireEvent.change(input, { target: { value: '   ' } })
-    expect(mic()).not.toBeNull()
+    expect((sendBtn() as HTMLButtonElement).disabled).toBe(true)
 
-    // Temizleyince de mikrofon
+    // Temizleyince de devre dışı
     fireEvent.change(input, { target: { value: '' } })
-    expect(mic()).not.toBeNull()
-    expect(gonder()).toBeNull()
+    expect((sendBtn() as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('enter gönderir, shift+enter göndermez (yeni satır)', async () => {

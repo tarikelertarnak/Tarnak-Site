@@ -11,13 +11,12 @@ import { PERMISSION_GROUPS } from '@/lib/permissions'
 /**
  * "İncele" paneli — YALNIZCA Site Sahibi (`role === owner`).
  *
- * · Kullanıcıya ait TÜM kayıtlı bilgiler salt okunur gösterilir.
- * · `profiles` alanları ŞEMADAN DİNAMİK çıkar (`select('*')` → yeni sütun
- *   eklenince kendiliğinden görünür); gizli/kimlik kolonları sunucuda
- *   süzülür (`sanitizeProfile`).
+ * · Kullanıcıya ait TÜM kayıtlı bilgiler salt okunur gösterilir — GİZLİ/
+ *   şifre-benzeri kolon süzülmez; ham değer sunucudan döner, GÖRÜNTÜLEME
+ *   istemcide maskelidir: "••••" + göz (göster/gizle) + kopyala.
+ * · "Yeni Sekmede Giriş Yap" (yalnız Site Sahibi): sihirli bağlantı üretip
+ *   yeni sekmede kullanıcının oturumunu açar; denetim kaydına yazılır.
  * · Her alanın yanında "Kopyala".
- * · ŞİFRE: hash'li saklanır → düz metin GÖSTERİLMEZ, hash de gösterilmez.
- *   Yalnız "hash'li saklanıyor" + son güncelleme tarihi + "Şifre Sıfırla".
  * · Her açılış `audit_log`'a yazılır (sunucuda).
  * · Esc ve dışarı tıklama kapatır (Drawer).
  */
@@ -37,6 +36,7 @@ interface InspectPayload {
   lastSignIn: string | null
   usage?: UserUsage
   profile?: Record<string, unknown>
+  hiddenKeys?: string[]
   auth?: Record<string, unknown>
   password?: { stored: string, updatedAt: string | null }
 }
@@ -104,6 +104,38 @@ function CopyButton({ value }: { value: string }) {
         height={14}
       />
     </button>
+  )
+}
+
+/** Gizli kolon satırı: değer "••••" gösterilir; göz ile göster/gizle, kopyala GERÇEK değeri kopyalar. */
+function SecretRow({ label, value, mono }: { label: string, value: unknown, mono?: boolean }) {
+  const [shown, setShown] = useState(false)
+  const text = formatValue(value)
+  return (
+    <div className="flex items-start gap-2 border-b border-foreground-200/5 py-1.5 last:border-0">
+      <span className="w-40 shrink-0 text-[11px] text-foreground-500">{label}</span>
+      <span
+        className={`min-w-0 flex-1 break-all text-xs ${mono ? 'font-mono' : ''} ${
+          text === '—' ? 'text-foreground-500/60' : ''
+        }`}
+      >
+        {shown || text === '—' ? text : '••••••••••••'}
+      </span>
+      <button
+        type="button"
+        aria-label={shown ? 'Gizle' : 'Göster'}
+        title={shown ? 'Gizle' : 'Göster'}
+        className="shrink-0 rounded-md p-1 text-foreground-500 transition-colors hover:bg-foreground/5 hover:text-foreground"
+        onClick={() => setShown(v => !v)}
+      >
+        <Icon
+          icon={shown ? 'material-symbols:visibility-off' : 'material-symbols:visibility'}
+          width={14}
+          height={14}
+        />
+      </button>
+      {text !== '—' && <CopyButton value={text} />}
+    </div>
   )
 }
 
@@ -191,6 +223,8 @@ function InspectBody({
   const [user, setUser] = useState<InspectPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [auditId, setAuditId] = useState<number | null>(null)
+  const [signInBusy, setSignInBusy] = useState(false)
+  const [signInError, setSignInError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -237,10 +271,40 @@ function InspectBody({
       : 0
 
   const auth = user.auth ?? {}
-  const identityParts = Array.isArray(auth.identities)
-    ? (auth.identities as string[])
-    : []
+  const identityParts = (Array.isArray(auth.identities) ? auth.identities : [])
+    .map((i: unknown) => (i && typeof i === 'object' && 'provider' in i
+      ? String((i as { provider?: unknown }).provider ?? '')
+      : String(i)))
+    .filter(Boolean)
   const metadata = (auth.metadata ?? {}) as Record<string, unknown>
+  const appMetadata = (auth.appMetadata ?? {}) as Record<string, unknown>
+  const hiddenSet = new Set(user.hiddenKeys ?? [])
+
+  const signInAs = async () => {
+    setSignInBusy(true)
+    setSignInError(null)
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'signInAs', userId: user.id }),
+      })
+      const data = await res.json()
+      if (data.success && data.actionLink) {
+        // Sihirli bağlantı yeni sekmede açılır; bu pencere değişmez.
+        window.open(data.actionLink, '_blank', 'noopener,noreferrer')
+      }
+      else {
+        setSignInError(data.message || 'Giriş bağlantısı üretilemedi.')
+      }
+    }
+    catch {
+      setSignInError('Bağlantı hatası.')
+    }
+    finally {
+      setSignInBusy(false)
+    }
+  }
 
   return (
     <div className="px-5 py-4">
@@ -263,9 +327,14 @@ function InspectBody({
 
       {user.profile && (
         <Section title="Profil (şemadan dinamik)">
-          {Object.entries(user.profile).map(([k, v]) => (
-            <Row key={k} label={k} value={formatValue(v)} mono={k === 'id'} />
-          ))}
+          {Object.entries(user.profile).map(([k, v]) =>
+            hiddenSet.has(k)
+              ? (
+                  <SecretRow key={k} label={k} value={v} mono />
+                )
+              : (
+                  <Row key={k} label={k} value={formatValue(v)} mono={k === 'id'} />
+                ))}
         </Section>
       )}
 
@@ -347,6 +416,41 @@ function InspectBody({
           value={identityParts.length ? identityParts.join(', ') : '—'}
         />
         <Row label="Son IP / cihaz" value="—" />
+      </Section>
+
+      {Object.keys(appMetadata).length > 0 && (
+        <Section title="Uygulama Meta Verisi (app_metadata)">
+          {Object.entries(appMetadata).map(([k, v]) => (
+            <Row key={k} label={k} value={formatValue(v)} />
+          ))}
+        </Section>
+      )}
+
+      <Section title="Hesaba Giriş">
+        <p className="mb-2 text-[11px] leading-snug text-foreground-500">
+          Site sahibinin satırı: sihirli bağlantı (≈1 saat geçerli) üretir ve
+          kullanıcının hesabını
+{' '}
+<strong>yeni sekmede</strong>
+{' '}
+açar. Şifre hiç
+          kimseye açıklanmaz. İşlem denetim kaydına yazılır.
+</p>
+        <Button
+          size="sm"
+          color="primary"
+          className="font-semibold"
+          isDisabled={signInBusy}
+          onPress={signInAs}
+        >
+          <Icon icon="material-symbols:open-in-new" width={16} />
+          {signInBusy ? 'Bağlantı üretiliyor…' : 'Yeni Sekmede Giriş Yap'}
+        </Button>
+        {signInError && (
+          <p role="alert" className="mt-2 text-[11px] font-medium text-danger">
+            {signInError}
+          </p>
+        )}
       </Section>
 
       {Object.keys(metadata).length > 0 && (

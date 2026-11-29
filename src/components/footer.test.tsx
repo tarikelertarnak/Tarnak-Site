@@ -74,15 +74,16 @@ describe('footer', () => {
     )
   })
 
-  it('landmark rolleri mevcut (<footer> + <nav aria-label>)', () => {
+  it('landmark roller: <footer> var, "Gezinme" <nav> KALDIRILDI', () => {
     render(<Footer content={CONTENT} />)
     expect(screen.getByRole('contentinfo')).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: /gezinme/i })).toBeTruthy()
+    // Kullanıcı isteğiyle "Gezinme" navigasyon bloğu kaldırıldı.
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('marka metni "AD SOYAD (TAKMAAD)" biçiminde ve seçilebilir', () => {
+  it('marka metni "AD SOYAD — TAKMAAD" biçiminde ve seçilebilir', () => {
     render(<Footer content={CONTENT} />)
-    const brand = screen.getByText(/TARIK ELER - TARNAK/)
+    const brand = screen.getByText(/TARIK ELER — TARNAK/)
     expect(brand.className).toContain('select-text')
   })
 })

@@ -175,9 +175,8 @@ export function MediaPlayerBar({
           : <PlayIcon size={15} className="ml-0.5" />}
       </button>
 
-      {/* Süre + seek + hover'da üstüne geçen ses kaydırıcısı (Material).
-          Seek alanı asla genişlemez: hover hâli AYNI alanı kaplar. */}
-      <div className="group/vol relative flex min-w-0 flex-1 items-center gap-2">
+      {/* Süre + seek + hover'da SES (küçük kaydırıcı açılır; seek yalnız küçülür) */}
+      <div className="relative flex min-w-0 flex-1 items-center gap-2">
         <span className={cn(
           'shrink-0 text-[11px] font-medium tabular-nums',
           mine ? 'text-primary-fg/85' : 'text-foreground-500',
@@ -201,33 +200,20 @@ export function MediaPlayerBar({
           )}
         />
 
-        {/* Sessiz / Sesi aç */}
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-label={muted || volume === 0 ? t('chat.unmute') : t('chat.mute')}
-          className={cn(
-            'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
-            mine
-              ? 'text-primary-fg/75 hover:bg-white/10 hover:text-primary-fg'
-              : 'text-foreground-500 hover:bg-foreground/10 hover:text-foreground',
-          )}
-        >
-          {muted || volume === 0 ? <VolumeXIcon size={16} /> : <VolumeIcon size={16} />}
-        </button>
-
-        {/* Hover/focus hâli — süre+seek'in ÜSTÜNDE, aynı genişlik: ikon + kaydırıcı */}
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-0 z-10 flex items-center gap-2 rounded-full pr-1 pl-2 opacity-0 transition-opacity duration-150 group-focus-within/vol:pointer-events-auto group-focus-within/vol:opacity-100 group-hover/vol:pointer-events-auto group-hover/vol:opacity-100',
-            mine ? 'bg-primary text-primary-fg' : 'bg-background text-foreground',
-          )}
-        >
+        {/* Ses — hover/focus-within'te SOL tarafa açılır ve ÜSTÜNE BİNER (mesaj boyu değişmez);
+            kaydırıcı aynı sabit ölçüde (w-16) kalır */}
+        <div className="group/vol relative flex shrink-0 items-center">
           <button
             type="button"
             onClick={toggleMute}
             aria-label={muted || volume === 0 ? t('chat.unmute') : t('chat.mute')}
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/10"
+            title={muted || volume === 0 ? t('chat.unmute') : t('chat.mute')}
+            className={cn(
+              'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
+              mine
+                ? 'text-primary-fg/75 hover:bg-white/10 hover:text-primary-fg'
+                : 'text-foreground-500 hover:bg-foreground/10 hover:text-foreground',
+            )}
           >
             {muted || volume === 0 ? <VolumeXIcon size={16} /> : <VolumeIcon size={16} />}
           </button>
@@ -239,7 +225,11 @@ export function MediaPlayerBar({
             value={muted ? 0 : volume}
             onChange={e => changeVolume(Number(e.target.value))}
             aria-label={t('chat.volume')}
-            className="h-1 min-w-0 flex-1 cursor-pointer accent-currentColor"
+            title={t('chat.volume')}
+            className={cn(
+              'pointer-events-none absolute top-1/2 right-full mr-1 h-1 w-16 shrink-0 -translate-y-1/2 cursor-pointer accent-currentColor opacity-0 transition-opacity duration-150 group-focus-within/vol:pointer-events-auto group-focus-within/vol:opacity-100 group-hover/vol:pointer-events-auto group-hover/vol:opacity-100',
+              mine ? 'text-primary-fg' : 'text-foreground',
+            )}
           />
         </div>
       </div>
@@ -250,6 +240,7 @@ export function MediaPlayerBar({
           type="button"
           onClick={() => setMenuOpen(o => !o)}
           aria-label={t('chat.options')}
+          title={t('chat.options')}
           aria-expanded={menuOpen}
           className={cn(
             'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors',

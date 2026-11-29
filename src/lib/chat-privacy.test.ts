@@ -60,8 +60,11 @@ describe('admin eylemleri yalnız admin’e açık', () => {
     }
   })
 
-  it('temizle ve sil sohbeti olduğu için katılım denetimi dışında çalışır', () => {
-    // admin, katılımcı olmadığı bir sohbeti de temizleyebilmeli/silebilmeli
-    expect(ROUTE).toMatch(/action !== 'clear' && action !== 'deleteConversation'/)
+  it('"Sohbeti Temizle" katılım gerektirir; "Sohbeti Sıfırla" admin-onlydur', () => {
+    // clear KENDİ görünümünü temizler → yalnız katılımcının çağırabileceği bir eylem
+    expect(ROUTE).toMatch(/action !== 'deleteConversation'/)
+    // deleteConversation yalnız admin → ADMIN_ACTIONS'ta ve kapı üzerinde
+    expect(ROUTE).toMatch(/'deleteConversation'/)
+    expect(ROUTE).toMatch(/ADMIN_ACTIONS[\s\S]*?'deleteConversation'/)
   })
 })

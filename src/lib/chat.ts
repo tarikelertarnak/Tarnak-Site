@@ -218,7 +218,10 @@ export async function saveUploadedFile(
   const known = ALLOWED_EXTENSIONS.has(rawExt) && matchesMagicBytes(data, rawExt)
   const ext = known ? rawExt : '.bin'
   const type = known ? (mimeType || 'application/octet-stream') : 'application/octet-stream'
-  const safeName = originalName.replace(/[^\w.\- ]+/g, '_').slice(0, 80)
+  // Unicode harf/sayılar korunur (2026-11-08): Türkçe ş, ğ, ı… yerine "_"
+  // kalmasın. Yalnız ASCII `\w` kullanılıyordu → "uzun titreşim.mp3"
+  // "uzun titre_im.mp3" oluyordu.
+  const safeName = originalName.replace(/[^\p{L}\p{N}.\- ]+/gu, '_').slice(0, 120)
   const filename = `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`
   try {
     await fs.mkdir(UPLOAD_DIR, { recursive: true })
