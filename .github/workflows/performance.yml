@@ -9,9 +9,9 @@ name: Performance Budget
 
 on:
   push:
-    branches: [master]
+    branches: [master, rewrite/all-in-one]
   pull_request:
-    branches: [master]
+    branches: [master, rewrite/all-in-one]
 
 permissions:
   contents: read
