@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, rewrite/all-in-one]
   pull_request:
-    branches: [master]
+    branches: [master, rewrite/all-in-one]
 
 # Aynı branch için yeni push gelirse önceki koşuyu iptal et (gerekirse).
 concurrency:
