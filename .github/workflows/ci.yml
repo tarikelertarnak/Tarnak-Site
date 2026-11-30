@@ -65,7 +65,12 @@ jobs:
       # kalıntı görünür ve kademeli olarak azaltılabilir.
       - name: Lint (değişen dosyalar — KAPI)
         run: |
-          BASE=$(git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'master' }}" 2>/dev/null && git rev-parse FETCH_HEAD || echo "")
+          # Push olayında base_ref boştur; master'a fallback TÜM repoyu "degisen"
+          # sanip eski stil hatalarini kapiya sokar. PR degilse HEAD~1 kullan.
+          BASE=""
+          if [ -n "${{ github.base_ref }}" ]; then
+            BASE=$(git fetch --no-tags --depth=1 origin "${{ github.base_ref }}" 2>/dev/null && git rev-parse FETCH_HEAD || echo "")
+          fi
           if [ -n "$BASE" ]; then
             FILES=$(git diff --name-only "$BASE" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' | tr '\n' ' ')
           else
