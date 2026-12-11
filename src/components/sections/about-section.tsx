@@ -571,19 +571,20 @@ function CopyValueButton({
   copiedLabel: string
   onClick: () => void
 }) {
+  // 44px dokunma + ikon kontrastı ≥3:1 (UI eleştirisi 2026-12-11; 24px ikon 1.27:1 idi).
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={copied ? copiedLabel : label}
       title={copied ? copiedLabel : label}
-      className={`ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border transition-colors ${
+      className={`ml-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border transition-colors ${
         copied
           ? 'border-success/40 bg-success/10 text-success'
-          : 'border-foreground-200/20 bg-background text-foreground-500 hover:border-primary/50 hover:text-primary'
+          : 'border-foreground-200/20 bg-background text-foreground hover:border-primary/50 hover:text-primary'
       }`}
     >
-      {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+      {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
     </button>
   )
 }

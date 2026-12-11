@@ -905,6 +905,12 @@ textarea {
 /* ── Teknik Defter: mono meta etiketi + bölüm rayı (design-brief.md) ──
    Yalnızca etiket, sayı ve kural çizgisi. Butonlar/glow yok; hareket
    yalnızca kural çizgisinin `scaleX` genişlemesi (bkz. section-rail.tsx). */
+/* Tailwind `font-mono` utility'si theme'de tanımlı değil; aynı jetonu paylaşan
+   düz utility (Tailwind v4 öncesi zaten böyleydi; section etiketi bunu kullanıyor). */
+.font-mono {
+  font-family: var(--font-mono-stack);
+}
+
 .meta-label {
   font-family: var(--font-mono-stack);
   font-size: var(--text-meta);

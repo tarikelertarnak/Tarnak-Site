@@ -39,6 +39,13 @@ const ACCENT_BLUE = '#60a5fa'
  */
 export const dynamic = 'force-static'
 
+/*
+ * Geist fallback yolu (2026-12-11 overhaul ölçümü): pakette dosya
+ * `Geist-Regular.ttf.bin`; Windows pnpm kurulumunda prerender ENOENT veriyordu.
+ * `scripts/patch-og-font.cjs` (postinstall) `.ttf` kopyası üretiyor.
+ * Custom `fonts` VERİLMİYOR: satori woff2 kabul etmiyor ("Unsupported OpenType wOF2").
+ */
+
 export default function OpengraphImage() {
   return new ImageResponse(
     <div

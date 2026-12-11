@@ -3,11 +3,12 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Motion kalitesi sözleşmesi (2026-12-03 — motion-design + genjutsu skill'leri).
+ * Motion kalitesi sözleşmesi (2026-12-03 — motion-design + genjutsu skill'leri;
+ * typewriter kaldırma 2026-12-11 UI eleştirisi).
  *
- * İki kural kaynakta sabitlenir:
- *   1) reduced-motion açıksa TypewriterEffect hiç render edilmez; tagline
- *      düz metin olarak kalır. (WCAG 2.3.3 — skill'ler MANDATORY diyor.)
+ * Kurallar kaynakta sabitlenir:
+ *   1) Tagline düz metindir — typewriter YOK (design-brief "jenerik etkileşim
+ *      yok"). Reduced-motion'da zaten düz metin vardı; artık tek yol bu.
  *   2) fade-up giriş easing'i "snappy with soft landing" eğrisidir.
  *
  * jsdom'da gerçek animasyon ölçülemediği için kaynak sözleşmesi kullanılır
@@ -23,30 +24,14 @@ const FADE = readFileSync(
   'utf8',
 )
 
-describe('hero typewriter · reduced-motion', () => {
-  const start = HERO.indexOf('REDUCED MOTION (motion-design')
-  const block = HERO.slice(start, start + 900)
-
-  it('azaltılmış hareket tercihi hook ile okunuyor', () => {
-    expect(HERO).toContain('useReducedMotionSafe()')
+describe('hero tagline · düz metin', () => {
+  it('typewriterEffect hiç import/render edilmiyor', () => {
+    expect(HERO).not.toContain('TypewriterEffect')
+    expect(HERO).not.toContain('@lobehub/ui/awesome')
   })
 
-  it('azaltılmış hareket yolunda TypewriterEffect YOK, düz tagline VAR', () => {
-    // `azaltHareket ? <span>{tagline}</span> : <TypewriterEffect .../>` bloğu
-    expect(block).toContain('azaltHareket')
-    expect(block).toContain('{tagline}')
-    const ternary = HERO.indexOf('{azaltHareket', start)
-    const typewriter = HERO.indexOf('<TypewriterEffect', ternary)
-    const span = HERO.indexOf('<span', ternary)
-    expect(span).toBeGreaterThan(ternary)
-    expect(span).toBeLessThan(typewriter)
-  })
-
-  it('okunabilir kalite süreleri korunuyor (yaz 90 / sil 55 / bekle 7000 / sil-sonrası 1800)', () => {
-    expect(HERO).toContain('typingSpeed={90}')
-    expect(HERO).toContain('deletingSpeed={55}')
-    expect(HERO).toContain('pauseDuration={7000}')
-    expect(HERO).toContain('deletePauseDuration={1800}')
+  it('tagline düz span içinde basılıyor', () => {
+    expect(HERO).toContain('{tagline}')
   })
 })
 

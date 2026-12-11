@@ -40,7 +40,10 @@ export default function robots(): MetadataRoute.Robots {
    *  · /search      → klasik duplicate content
    *  · /api/        → JSON, asla indekslenmez
    *  · /chat        → kullanıcıya özel
-   *  · /cv/         → PDF'in arama sonuçlarında çıkması istenmiyorsa
+   *  · /cv/         → PDF'ler arama motorlarına AÇIK (aşağıdaki gruplarla tutarlı);
+   *                   genel `*` grubunda ayrıca yasaklanmıyor — 2026-12-11 denetimi:
+   *                   önceden `*` yasaklayıp motorları açmak tutarsızdı ve AI botlar
+   *                   `*` kuralına takılıyordu.
    */
   const privateRoutes = [
     '/admin',
@@ -58,7 +61,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: [...privateRoutes, '/cv/'],
+        disallow: [...privateRoutes],
       },
       /*
         Arama motorları için AYRI gruplar (2026-11-11, Lighthouse "robots.txt is

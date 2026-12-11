@@ -21,7 +21,6 @@ import type { Variants } from 'motion/react'
 import type { ClipboardEvent } from 'react'
 import type { SiteContent } from '@/lib/content'
 import type { CvDoc } from '@/lib/cv'
-import { TypewriterEffect } from '@lobehub/ui/awesome'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
@@ -42,7 +41,6 @@ import {
 } from '@/components/ui/icons'
 import { Section } from '@/components/ui/section'
 import { SectionRailRule } from '@/components/ui/section-rail-rule'
-import { useReducedMotionSafe } from '@/hooks/use-reduced-motion-safe'
 import { heroScrollTop } from '@/lib/hero-scroll'
 import { parsePhase6 } from '@/lib/phase6'
 import { scrollToY } from '@/lib/scroll'
@@ -81,7 +79,8 @@ export function HeroSection({
   const { description } = content.hero
   const heroText = useHeroText()
   const { t } = useT()
-  const azaltHareket = useReducedMotionSafe()
+  // azaltHareket: typewriter kaldırılınca tüketicisi kalmadı; hero giriş animasyonu
+  // (stagger) prefers-reduced-motion bloğunda global kapatılıyor — hook artık burada kullanılmıyor.
 
   const copyBrand = (event: ClipboardEvent<HTMLDivElement>) => {
     const selected = window.getSelection()?.toString()?.replace(/\s+/g, ' ').trim() ?? ''
@@ -186,22 +185,9 @@ export function HeroSection({
                 </p>
               </div>
 
-              {/* REDUCED MOTION (motion-design): TypewriterEffect yok, düz tagline var. */}
+              {/* Tagline düz metin — typewriter kaldırıldı (design-brief: "jenerik etkileşim yok"; UI eleştirisi 2026-12-11). */}
               <div className="mt-6 text-foreground-600">
-                {azaltHareket
-                  ? <span className="text-base font-semibold sm:text-lg">{tagline}</span>
-                  : (
-                      <TypewriterEffect
-                        sentences={[tagline]}
-                        className="text-base font-semibold sm:text-lg"
-                        color="currentColor"
-                        cursorColor="var(--tsignature)"
-                        typingSpeed={90}
-                        deletingSpeed={55}
-                        pauseDuration={7000}
-                        deletePauseDuration={1800}
-                      />
-                    )}
+                <span className="text-base font-semibold sm:text-lg">{tagline}</span>
               </div>
 
               {description.trim() && (
