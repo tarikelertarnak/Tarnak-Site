@@ -35,3 +35,26 @@ export function siteUrl(path = '/'): string {
   const suffix = path.startsWith('/') ? path : `/${path}`
   return `${base}${suffix}`
 }
+
+/**
+ * Canonical URL tek biçim üretir: `trailingSlash: true` ile uyumlu, yol
+ * her zaman `/` ile biter. Metadata, sitemap, RSS ve JSON-LD aynı köşeyi
+ * kullanır; elde slash'li/slash'sız karışım kalmaz.
+ */
+export function canonicalUrl(path = '/'): string {
+  const temiz = path.replace(/^\/+|\/+$/g, '')
+  return temiz ? `/${temiz}/` : '/'
+}
+
+export function canonicalSiteUrl(path = '/'): string {
+  return siteUrl(canonicalUrl(path))
+}
+
+/**
+ * Dosya yolları için tam URL (`/opengraph-image`, `/icon-512x512.png`).
+ * `canonicalSiteUrl` her yolu dizin sayıp sonuna `/` eklediği için görsel,
+ * feed ve asset adresleri için bu kullanılır.
+ */
+export function assetSiteUrl(path = '/'): string {
+  return siteUrl(path)
+}

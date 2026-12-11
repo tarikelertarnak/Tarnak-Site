@@ -40,7 +40,7 @@ export function Textarea({
 }: TextareaProps) {
   const inputVariant = variant === 'bordered' ? 'outlined' : 'filled'
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
+    <div className={cn('form-control', className)}>
       {label && (
         <label className="text-foreground-500 text-xs sm:text-sm">
           {label}
@@ -52,6 +52,7 @@ export function Textarea({
         ref={inputRef}
         required={required}
         variant={inputVariant}
+        className="form-control-box auth-input"
         value={value}
         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
           onChange?.(e)

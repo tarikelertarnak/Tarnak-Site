@@ -291,7 +291,7 @@ export function SearchDialog() {
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
             >
               <div
-                className="flex max-h-[72vh] flex-col overflow-hidden rounded-2xl border border-surface-border bg-background shadow-2xl"
+                className="flex max-h-[72vh] flex-col overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('search.title') || 'Search'}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { siteUrl } from '@/lib/site-url'
+import { LoginRequiredGate } from '@/components/auth/login-required-gate'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 import { ChatPageClient } from './chat-page-client'
 
 export const dynamic = 'force-static'
@@ -7,25 +8,26 @@ export const dynamic = 'force-static'
 export const metadata: Metadata = {
   title: 'Chat — TARIK ELER - TARNAK',
   description:
-    'Tarık Eler (Tarnak) ile sohbet et — yapay zeka destekli chat. Next.js, TypeScript ve yazılım geliştirme hakkında sorularını sor. tarik eler chat, tarnak chat.',
-  alternates: { canonical: '/chat' },
+    'Tarık Eler (Tarnak) ile sohbet et — yapay zeka destekli chat. Yazılım geliştirme hakkında sorularını sor. tarik eler chat, tarnak chat.',
+  alternates: { canonical: canonicalUrl('/chat') },
   openGraph: {
     type: 'website',
-    url: siteUrl('/chat'),
+    url: canonicalSiteUrl('/chat'),
     title: 'Chat — TARIK ELER - TARNAK',
     description:
       'Tarık Eler (Tarnak) ile sohbet et — yapay zeka destekli chat. tarik eler chat.',
     locale: 'tr_TR',
     images: [
       {
-        url: `${siteUrl()}/tarnak-logo-512.png`,
+        url: assetSiteUrl('/opengraph-image'),
         width: 512,
         height: 512,
         alt: 'TARNAK logo',
       },
     ],
   },
-  robots: { index: true, follow: true },
+  // robots.txt zaten /chat'i disliyor; meta aynı kararı tekrar eder.
+  robots: { index: false, follow: false },
 }
 
 /**
@@ -40,5 +42,9 @@ export const metadata: Metadata = {
  *  · Bir mesaja tıklanınca değeri metin alanına otomatik düşer (düzenleme için).
  */
 export default function ChatPage() {
-  return <ChatPageClient />
+  return (
+    <LoginRequiredGate next="/chat">
+      <ChatPageClient />
+    </LoginRequiredGate>
+  )
 }

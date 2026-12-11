@@ -10,6 +10,7 @@ import { CloseIcon, SearchIcon } from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import { LoadMoreButton } from '@/components/ui/load-more-button'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tilt3D } from '@/components/ui/tilt-3d'
 import { clientFetchUserRepos } from '@/lib/github-client'
 import { scrollToElement } from '@/lib/scroll'
@@ -143,11 +144,14 @@ export function ProjectsGrid({
   const [activeTags, setActiveTags] = useState<string[]>([])
   const [sort, setSort] = useState<SortKey>('newest')
   const [userStars, setUserStars] = useState<UserStars>({})
-  const [githubRepos, setGithubRepos] = useState<ProjectItem[] | null>(null)
+  const [githubRepos, setGithubRepos] = useState<ProjectItem[] | null>(
+    githubUsername ? null : projects,
+  )
   const [githubError, setGithubError] = useState('')
   const { t } = useT()
   const { locale } = useLocale()
   const isEn = locale === 'en'
+  const isGithubLoading = Boolean(githubUsername) && githubRepos === null
 
   const loadGithubRepos = useCallback(async () => {
     if (!githubUsername) {
@@ -175,7 +179,7 @@ export function ProjectsGrid({
       setGithubError(t('github.loadErrorSection'))
       setGithubRepos(projects)
     }
-  }, [githubUsername, projects])
+  }, [githubUsername, projects, t])
 
   useEffect(() => {
     loadGithubRepos()
@@ -360,7 +364,9 @@ return false
               onClear={() => setSort('newest')}
               placeholder={t('projects.sort')}
               searchPlaceholder={t('projects.searchSort')}
-              ariaLabel={t('projects.sort')}
+              /* label-content-name-mismatch: görünür seçili değer ("En Yeni")
+                 erişilebilir adın içinde geçmeli; sabit "Sırala" yetmiyor. */
+              ariaLabel={`${t('projects.sort')}: ${t(SORT_LABEL_KEYS[sort])}`}
             />
             {allTags.length > 0 && (
               <SearchableCombobox
@@ -422,7 +428,32 @@ return false
         <p className="text-center text-danger text-sm">{githubError}</p>
       )}
 
-      {filtered.length === 0 ? (
+      {/*
+        2026-12-07 (Boss): GitHub depoları yüklenirken sayfa önce
+        `githubRepos = null` + `allProjects = projects` (boş) durumundaydı →
+        "Henüz proje yok." yanıp sonra kartlar geliyordu. Artık yükleme
+        boyunca "Henüz proje yok" YERİNE iskelet gösteriliyor; boş uyarı
+        yalnızca yükleme BİTTİĞİNDE ve gerçekten liste boşsa çıkıyor.
+      */}
+      {isGithubLoading ? (
+        <div
+          aria-busy="true"
+          aria-live="polite"
+          className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6"
+        >
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={`skeleton-${i}`}
+              className="flex flex-col gap-3 rounded-xl border border-foreground/10 p-4"
+            >
+              <Skeleton className="aspect-video w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <p className="text-foreground-500 py-10 text-center">
           {t('projects.empty')}
         </p>

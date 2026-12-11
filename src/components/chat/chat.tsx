@@ -288,14 +288,12 @@ async function collectDroppedFiles(dt: DataTransfer): Promise<File[]> {
           break
         }
         for (const child of batch) {
-          // eslint-disable-next-line no-await-in-loop -- sıralı okuma
           await walk(child)
         }
       }
     }
   }
   for (const entry of entries) {
-    // eslint-disable-next-line no-await-in-loop -- sıralı toparla
     await walk(entry)
   }
   return files
@@ -2045,7 +2043,6 @@ return
       setStaged([])
       setSending(true)
       for (const item of toSend) {
-        // eslint-disable-next-line no-await-in-loop -- WhatsApp gibi sıralı gönderim
         await uploadFile(item.file, caption)
       }
       if (!override) {
@@ -2136,8 +2133,10 @@ return
     await deliver(m.id, m.text ?? '', m.reply_to_id ?? undefined)
   }
 
-  /** Dosya yükle + gönder. `text` verilirse mesaj kutusuna ALTYAZI olarak girer
-      (WhatsApp mantığı) — upload sonrası POST'a `text` eklenir. */
+  /**
+   * Dosya yükle + gönder. `text` verilirse mesaj kutusuna ALTYAZI olarak girer
+   * (WhatsApp mantığı) — upload sonrası POST'a `text` eklenir.
+   */
   async function uploadFile(file: File, text?: string) {
     if (!conversationId) {
       return
@@ -2281,9 +2280,12 @@ return
   if (!sessionChecked) {
     // Oturum sorgusu sürerken ekranı kaplayan "Sohbet yükleniyor…" yerine
     // iskelet (kullanıcı isteği 2026-10-12: "Sohbet yükleniyor öyle olmasın").
+    /* 2026-12-08 Boss: ilk yükleme sayfanın tamamını kaplamalı. */
     return (
-      <div className="w-full rounded-2xl border border-foreground/10 bg-background p-6">
-        <ChatSkeleton label={t('chat.loading')} />
+      <div className="grid h-full min-h-[calc(100dvh-var(--header-height))] w-full place-items-center bg-[var(--tsurface-0)] p-4">
+        <div className="w-full max-w-3xl rounded-2xl border border-foreground/10 bg-[var(--tsurface-1)] p-6">
+          <ChatSkeleton label={t('chat.loading')} />
+        </div>
       </div>
     )
   }
@@ -2305,21 +2307,29 @@ return
       `justify-center` kullanır — aynı görsel dil). `max-w-md` + çerçeve +
       `p-10` AYNEN korunur.
     */
+    /*
+      ORTALAMA (2026-12-03 Boss: "siteye göre ortalanmamış").
+      KÖK NEDEN: sarmalayıcıda `flex-1` vardı ama ebeveyni düz blok
+      (display:flex DEĞİL) olduğu için hiçbir şey yapmıyordu → grid içerik
+      kadar (206px) kalıp kart alanın EN ÜSTÜNE yapışıyordu. Artık `h-full`:
+      kart, üst çubuğun altında kalan görünür alanın tam ortasında. `p-4`
+      dar ekranda kenara yapışmayı önler.
+    */
     return (
-      <div className="grid w-full flex-1 place-items-center">
+      <div className="grid h-full w-full place-items-center p-4">
         <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-foreground/10 bg-background p-10 text-center">
           <LockIcon size={24} className="text-foreground-400" />
           <p className="text-sm text-foreground-500">{t('chat.loginRequired')}</p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={`/sign?next=${encodeURIComponent(nextPath)}`}
-              className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+              className="inline-flex h-10 items-center rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
             >
               {t('chat.registerBtn')}
             </Link>
             <Link
               href={`/login?next=${encodeURIComponent(nextPath)}`}
-              className="inline-flex h-10 items-center rounded-lg border border-primary px-4 text-sm font-medium text-primary no-underline transition-colors hover:bg-primary/10"
+              className="inline-flex h-10 items-center rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
             >
               {t('chat.loginBtn')}
             </Link>
@@ -2454,7 +2464,7 @@ return
       {dropActive && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center rounded-2xl border-2 border-dashed border-primary/60 bg-primary/10"
+          className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center rounded-2xl border border-dashed border-primary/60 bg-primary/10"
         >
           <p className="rounded-full bg-background/90 px-4 py-2 text-sm font-medium text-primary shadow">
             {t('chat.dropFiles')}
@@ -2479,7 +2489,7 @@ return
           <button
             type="button"
             onClick={enableNotifications}
-            className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-fg transition-colors hover:bg-primary/90"
+            className="shrink-0 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-2.5 py-1 text-xs font-medium text-primary-fg transition-colors hover:bg-primary/90"
           >
             {t('chat.notifyAllow')}
           </button>
@@ -2829,7 +2839,7 @@ return
             </div>
             {pinListOpen && (
               <div
-                className="absolute right-2 top-full z-40 mt-1 w-72 overflow-hidden rounded-xl border border-foreground/15 bg-background shadow-2xl shadow-black/40"
+                className="absolute right-2 top-full z-40 mt-1 w-72 overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
                 onClick={e => e.stopPropagation()}
               >
                 <div className="flex items-center gap-1.5 border-b border-foreground/10 px-2.5 py-2">
@@ -2973,7 +2983,7 @@ return
                 }}
                 disabled={sending}
                 className={cn(
-                  'inline-flex items-center justify-center gap-1.5 cursor-pointer rounded-lg border border-primary-fg bg-primary px-4 py-2 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90',
+                  'inline-flex h-10 items-center justify-center gap-1.5 cursor-pointer rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90',
                   sending && 'cursor-not-allowed opacity-60',
                 )}
               >
@@ -2983,7 +2993,51 @@ return
             </div>
           )}
           {/* KONU (THREAD) BAŞLIĞI KALDIRILDI (2026-11-08, kullanıcı isteği) */}
-          {threadOpen && messages.map((m, i) => {
+          {threadOpen && (() => {
+            /*
+              GÜN GRUPLARI (2026-12-08): her tarih hapı KENDİ gün grubunun
+              içinde `sticky` durur. Grup bitince hap o kutunun dışına taşamaz;
+              sonraki günün hapı öncekini yukarı iter. Böylece aynı anda yalnız
+              tek hap görünür (önceki sürümde iki hap `top-4`te üst üste biniyordu).
+            */
+            const groups: { key: string, label: string, items: { m: typeof messages[number], i: number }[] }[] = []
+            messages.forEach((m, i) => {
+              const d = new Date(m.created_at)
+              const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+              const now = new Date()
+              const dayDiff = Math.floor(
+                (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+                  - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000,
+              )
+              const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
+              let label = dateStr
+              if (dayDiff === 0)
+                label = `${dateStr} (${t('chat.today')})`
+              else if (dayDiff === 1)
+                label = `${dateStr} (${t('chat.yesterday')})`
+              else if (dayDiff === 2)
+                label = `${dateStr} (${t('chat.twoDaysAgo')})`
+              const last = groups[groups.length - 1]
+              if (last && last.key === key)
+                last.items.push({ m, i })
+              else
+                groups.push({ key, label, items: [{ m, i }] })
+            })
+            return groups
+          })().map(group => (
+            <div key={group.key} className="flex flex-col gap-2">
+              <div
+                data-date-sticky
+                className="pointer-events-none sticky top-4 z-20 flex w-full justify-center"
+              >
+                <span
+                  data-date-badge
+                  className="rounded-full border border-foreground/15 bg-[var(--tsurface-1)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-500"
+                >
+                  {group.label}
+                </span>
+              </div>
+              {group.items.map(({ m, i }) => {
             const mine = m.sender_id === myId
           const replied = replyTo?.id === m.id
           const tick = mine
@@ -3012,44 +3066,8 @@ return
                 : quote.text || t(replyPlaceholderKey(quote.kind)))
             : ''
 
-          /* TARİH AYIRICI (2026-11-02): önceki mesaj farklı gündeyse ayırıcı göster.
-             2026-11-08 kullanıcı isteği: "8.11.2026 (Bugün)" biçimi — gün adı yerine
-             sayısal tarih; bugün/dün/dünün öncesi aynı gündeyse parantez eklenir. */
-          const prevDay = i > 0 ? new Date(messages[i - 1].created_at).toDateString() : null
-          const currDay = new Date(m.created_at).toDateString()
-          const showDateSeparator = i === 0 || prevDay !== currDay
-
-          const dateLabel = (() => {
-            const d = new Date(m.created_at)
-            const now = new Date()
-            const dayDiff = Math.floor(
-              (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-                - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000,
-            )
-            const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
-            if (dayDiff === 0)
-return `${dateStr} (${t('chat.today')})`
-            if (dayDiff === 1)
-return `${dateStr} (${t('chat.yesterday')})`
-            if (dayDiff === 2)
-return `${dateStr} (${t('chat.twoDaysAgo')})`
-            return dateStr
-          })()
-
           return (
             <React.Fragment key={m.id}>
-              {showDateSeparator && (
-                <div className="mb-2 flex w-full items-center gap-3">
-                  {/* Tarihten ÖNCE ve SONRA çizgi (2026-11-08, kullanıcı isteği) */}
-                  <span aria-hidden className="h-px min-w-0 flex-1 bg-foreground/15" />
-                  <span
-                    className="shrink-0 rounded-full border border-foreground/10 bg-foreground/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-500 shadow-sm"
-                  >
-                    {dateLabel}
-                  </span>
-                  <span aria-hidden className="h-px min-w-0 flex-1 bg-foreground/15" />
-                </div>
-              )}
               <div
                 key={m.id}
                 data-replied={replied || undefined}
@@ -3456,7 +3474,9 @@ jumpToMessage(m.id)
             </div>
             </React.Fragment>
           )
-          })}
+              })}
+            </div>
+          ))}
         </div>
 
         {/* yazma alanı — kişi seçilmeden gösterilmez.
@@ -3625,7 +3645,20 @@ jumpToMessage(m.id)
             <StickerIcon size={20} />
           </button>
           {pollDraft && (
-            <div className="flex w-full flex-col gap-2 pt-2 max-h-72 overflow-y-auto">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" role="presentation" onClick={() => setPollDraft(null)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('chat.pollCreate')}
+              className="flex w-full max-w-md flex-col gap-3 rounded-xl border border-surface-border bg-background p-5 shadow-lg"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-foreground">{t('chat.attachPoll')}</span>
+                <button type="button" onClick={() => setPollDraft(null)} aria-label={t('common.close') ?? 'Kapat'} className="flex h-8 w-8 items-center justify-center rounded-md text-foreground/60 hover:bg-foreground/10">
+                  <CloseIcon size={16} />
+                </button>
+              </div>
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-foreground-500">
                   {t('chat.pollQuestion')}
@@ -3634,7 +3667,7 @@ jumpToMessage(m.id)
                   value={pollDraft.question}
                   onChange={e => setPollQuestion(e.target.value)}
                   placeholder={t('chat.pollQuestionPlaceholder')}
-                  className="min-w-0 flex-1 rounded-md border border-foreground/10 bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-primary"
+                  className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-foreground/10 bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-primary"
                 />
               </div>
               <div className="flex w-full flex-col gap-1.5">
@@ -3647,7 +3680,7 @@ jumpToMessage(m.id)
                       value={opt}
                       onChange={e => setPollOption(i, e.target.value)}
                       placeholder={t('chat.pollOptionPlaceholder', { n: i + 1 })}
-                      className="min-w-0 flex-1 rounded-md border border-foreground/10 bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-primary"
+                      className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-foreground/10 bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-primary"
                     />
                     <button
                       type="button"
@@ -3684,11 +3717,12 @@ jumpToMessage(m.id)
                   type="button"
                   onClick={sendPoll}
                   disabled={sending || !pollDraft.question.trim() || pollDraft.options.some(o => !o.trim())}
-                  className="h-9 shrink-0 cursor-pointer rounded-md bg-primary px-4 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-10 shrink-0 cursor-pointer rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {t('chat.pollCreate')}
                 </button>
               </div>
+            </div>
             </div>
           )}
           <input
@@ -4229,7 +4263,7 @@ function PeerMenu({ peer, x, y, t, isAdmin, onClose, onNicknameSave, onProfile, 
                 className="w-full rounded-lg border border-foreground/10 bg-transparent px-2 py-1.5 text-sm outline-none focus-visible:border-primary"
               />
               <div className="mt-2 flex gap-2">
-                <button type="submit" className="flex-1 cursor-pointer rounded-lg bg-primary px-2 py-1.5 text-xs font-medium text-primary-fg">
+                <button type="submit" className="flex-1 cursor-pointer rounded-[var(--radius-md)] border border-primary-fg bg-primary px-2 py-1.5 text-xs font-medium text-primary-fg">
                   {t('chat.save')}
                 </button>
                 <button type="button" onClick={() => setEditing(false)} className="cursor-pointer rounded-lg border border-foreground/10 px-2 py-1.5 text-xs">
@@ -4661,7 +4695,7 @@ function DurationDialog({
       onClick={onCancel}
     >
       <div
-        className="w-[min(92vw,420px)] overflow-hidden rounded-2xl border border-foreground/15 bg-background text-foreground shadow-2xl shadow-black/50"
+        className="w-[min(92vw,420px)] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 text-foreground shadow-none"
         onClick={e => e.stopPropagation()}
       >
         <div className="px-5 pt-4 pb-1">
@@ -4707,7 +4741,7 @@ function DurationDialog({
                 }}
                 onClick={e => e.stopPropagation()}
                 aria-label="Özel tarih-saat"
-                className="rounded-md border border-foreground/15 bg-background px-2 py-1 text-xs outline-none focus:border-primary"
+                className="rounded-[var(--radius-md)] border border-foreground/15 bg-background px-2 py-1 text-xs outline-none focus:border-primary"
               />
             </label>
           </li>
@@ -4722,7 +4756,7 @@ function DurationDialog({
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90"
             onClick={onConfirm}
           >
             {confirmLabel}

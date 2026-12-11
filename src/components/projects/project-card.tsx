@@ -24,8 +24,8 @@ import {
   SearchIcon,
   StarOutlineIcon,
 } from '@/components/ui/icons'
+import { ProjectFeedback } from '@/components/ui/project-feedback'
 import { SplitButton } from '@/components/ui/split-button'
-import { StarRating } from '@/components/ui/star-rating'
 import {
   fetchProjectStats,
   recordDownloadAsync,
@@ -200,7 +200,7 @@ interface DownloadComboboxProps {
  */
 function GroupLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky top-0 z-[1] border-b border-foreground/10 bg-background/95 px-3 pb-1.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/60 backdrop-blur">
+    <div className="sticky top-0 z-[1] border-b border-surface-border bg-surface-1 px-3 pb-1.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/60">
       {children}
     </div>
   )
@@ -288,7 +288,7 @@ return
 
       let top: number
       if (spaceAbove >= MENU_H + GAP) {
-        top = r.top - GAP
+        top = r.top - GAP - MENU_H
       }
  else if (spaceBelow >= MENU_H + GAP) {
         top = r.bottom + GAP
@@ -511,9 +511,9 @@ next.delete(opt.url)
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.12, ease: 'easeOut' }}
       style={pos ?? undefined}
-      className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-foreground/15 bg-background/95 shadow-2xl shadow-black/20 backdrop-blur-xl"
+      className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
     >
-      <div className="border-b border-foreground/10 p-2">
+      <div className="border-b border-surface-border p-2">
         <div className="relative">
           <SearchIcon
             size={14}
@@ -525,7 +525,7 @@ next.delete(opt.url)
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={t('projects.searchVersion')}
-            className="h-8 w-full rounded-lg border border-foreground/15 bg-foreground/[0.05] pl-7 pr-2 text-xs text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/25 focus:ring-0 focus-visible:ring-0"
+            className="form-control-search pl-7"
           />
         </div>
         {/* Two filters: type (OS) and version. Both searchable, both default to "All". */}
@@ -567,7 +567,7 @@ next.delete(opt.url)
           <>
             {/* Batch download bar — visible when at least one is selected */}
             {selected.size > 0 && (
-              <div className="mx-1.5 mb-1.5 flex items-center gap-2 rounded-lg border border-foreground/15 bg-foreground/[0.06] px-2.5 py-2">
+              <div className="mx-1.5 mb-1.5 flex items-center gap-2 rounded-[var(--radius-md)] border border-surface-border bg-surface-2 px-2.5 py-2">
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
                   {t('projects.selectedCount', { count: selected.size })}
                 </span>
@@ -582,7 +582,7 @@ next.delete(opt.url)
                     setSelected(new Set())
                     onSelect([...selected][0] ?? '')
                   }}
-                  className="shrink-0 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 shrink-0 items-center rounded-[var(--radius-md)] border border-primary-fg bg-primary px-2.5 text-[11px] font-medium text-primary-fg transition-colors hover:bg-primary/90"
                 >
                   {t('projects.batchDownload')}
                 </button>
@@ -591,7 +591,7 @@ next.delete(opt.url)
                   onMouseDown={e => e.stopPropagation()}
                   onClick={() => setSelected(new Set())}
                   aria-label={t('projects.clearSelection')}
-                  className="shrink-0 rounded-md border border-foreground/20 px-1.5 py-1 text-[11px] text-foreground/80 transition-colors hover:text-foreground"
+                  className="shrink-0 rounded-[var(--radius-md)] border border-surface-border px-1.5 py-1 text-[11px] text-foreground/80 transition-colors hover:text-foreground"
                 >
                   <CloseIcon size={12} />
                 </button>
@@ -683,7 +683,7 @@ setOpen(false)
         onClick={() => setOpen(o => !o)}
         aria-label={label}
         title={label}
-        className="flex h-7 w-full items-center justify-between gap-1 rounded-lg border border-foreground/15 bg-foreground/[0.05] px-2 text-[11px] font-medium text-foreground/90 transition-colors hover:border-foreground/25"
+        className="form-control-compact flex w-full items-center justify-between gap-1 text-[11px] font-medium text-foreground/90"
       >
         <span className="min-w-0 truncate">
           {value === 'all' ? allLabel : (current?.label ?? allLabel)}
@@ -691,14 +691,14 @@ setOpen(false)
         <ChevronDownIcon size={12} className="shrink-0 opacity-60" />
       </button>
       {open && (
-        <div className="absolute left-0 top-8 z-20 max-h-56 w-full min-w-[9rem] overflow-hidden rounded-lg border border-foreground/15 bg-popover shadow-2xl shadow-black/25 backdrop-blur-xl">
-          <div className="border-b border-foreground/10 p-1.5">
+        <div className="absolute left-0 top-11 z-20 max-h-56 w-full min-w-[9rem] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none">
+          <div className="border-b border-surface-border p-1.5">
             <input
               type="text"
               value={query}
               onChange={e => onQuery(e.target.value)}
               placeholder={placeholder}
-              className="h-7 w-full rounded-md border border-foreground/15 bg-foreground/[0.05] px-2 text-[11px] text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/25"
+              className="form-control-search"
             />
           </div>
           <div className="max-h-40 overflow-y-auto py-1">
@@ -1095,7 +1095,7 @@ continue
       ?? t('projects.download')
 
   return (
-    <Card className="group h-full overflow-visible rounded-2xl border-surface-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5">
+    <Card className="group h-full overflow-visible rounded-md border-surface-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-primary/30">
       <CardBody className="flex flex-col gap-3 rounded-2xl p-3 sm:p-4">
         {/* Media box — rectangular, multi-media player */}
         <ProjectMedia project={project} isGithub={isGithub} />
@@ -1171,7 +1171,7 @@ continue
 
           {/* Stats */}
           <div className="mt-auto flex flex-row flex-wrap items-center gap-1.5 text-[11px] text-foreground/75">
-            {isGithub ? (
+            {isGithub && (
               <a
                 href={`${project.srcLink ?? ''}/stargazers`}
                 target="_blank"
@@ -1182,9 +1182,8 @@ continue
                 <StarOutlineIcon size={12} />
                 {project.stars ?? 0}
               </a>
-            ) : (
-              <StarRating itemId={project.title} itemType="project" size={14} />
             )}
+            <ProjectFeedback projectId={project.title} />
 
             {isGithub && (
               <a

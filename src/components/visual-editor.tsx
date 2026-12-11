@@ -348,7 +348,7 @@ export function VisualEditor() {
       {hoverBox && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-[60] rounded-sm border-2 border-primary"
+          className="pointer-events-none fixed z-[60] rounded-sm border border-primary"
           style={{
             left: hoverBox.x,
             top: hoverBox.y,
@@ -401,7 +401,7 @@ export function VisualEditor() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Ara: başlık, seçici, grup…"
-            className="h-8 min-w-0 flex-1 rounded border border-foreground/20 bg-foreground/5 px-2 text-xs outline-none focus:border-primary"
+            className="form-control-search"
           />
           <span className="shrink-0 text-[11px] text-foreground/50">
             {pageOverrides.length}
@@ -466,7 +466,7 @@ kayıt
               <input
                 value={draft.selector}
                 onChange={e => setDraft({ ...draft, selector: e.target.value })}
-                className="mb-2 h-7 w-full rounded border border-white/15 bg-white/5 px-2 font-mono text-[11px] outline-none focus:border-primary"
+                className="form-control-search mb-2 font-mono text-[11px]"
               />
 
               <label className="mb-1 block text-[10px] uppercase text-foreground/40">
@@ -475,7 +475,7 @@ kayıt
               <select
                 value={textLocale}
                 onChange={e => setTextLocale(e.target.value)}
-                className="mb-2 h-7 w-full rounded border border-foreground/20 bg-foreground/5 px-2 text-[11px] outline-none focus:border-primary"
+                className="form-control-search mb-2 text-[11px]"
               >
                 {TEXT_LOCALES.map(l => (
                   <option key={l} value={l}>
@@ -492,7 +492,7 @@ kayıt
                 placeholder={textLocale === 'all'
                   ? 'Tüm dillerde aynı metin (boş → özgün metin)'
                   : 'Bu dilde metin (boş → "Hepsi" değeri)'}
-                className="mb-2 w-full rounded border border-white/15 bg-white/5 px-2 py-1 text-xs outline-none focus:border-primary"
+                className="form-control-search mb-2 text-xs"
               />
 
               <div className="mb-2 grid grid-cols-2 gap-1">
@@ -503,7 +503,7 @@ kayıt
                     onChange={e => patchStyle(field.key, e.target.value)}
                     placeholder={field.label}
                     title={field.label}
-                    className="h-7 w-full rounded border border-foreground/20 bg-foreground/5 px-2 text-[11px] outline-none focus:border-primary"
+                    className="form-control-search text-[11px]"
                   />
                 ))}
               </div>
@@ -513,19 +513,19 @@ kayıt
                   value={draft.animation?.durationMs ?? ''}
                   onChange={e => patchAnimation('durationMs', e.target.value)}
                   placeholder="süre ms"
-                  className="h-7 w-full rounded border border-foreground/20 bg-foreground/5 px-2 text-[11px]"
+                  className="form-control-search text-[11px]"
                 />
                 <input
                   value={draft.animation?.easing ?? ''}
                   onChange={e => patchAnimation('easing', e.target.value)}
                   placeholder="easing"
-                  className="h-7 w-full rounded border border-foreground/20 bg-foreground/5 px-2 text-[11px]"
+                  className="form-control-search text-[11px]"
                 />
                 <input
                   value={draft.animation?.iteration ?? ''}
                   onChange={e => patchAnimation('iteration', e.target.value)}
                   placeholder="tekrar"
-                  className="h-7 w-full rounded border border-foreground/20 bg-foreground/5 px-2 text-[11px]"
+                  className="form-control-search text-[11px]"
                 />
               </div>
               <textarea
@@ -533,7 +533,7 @@ kayıt
                 onChange={e => patchAnimation('keyframes', e.target.value)}
                 rows={2}
                 placeholder="keyframes: from { opacity: 0 } to { opacity: 1 }"
-                className="mb-2 w-full rounded border border-foreground/20 bg-foreground/5 px-2 py-1 font-mono text-[11px]"
+                className="form-control-search mb-2 font-mono text-[11px]"
               />
 
               <textarea
@@ -541,21 +541,21 @@ kayıt
                 onChange={e => setDraft({ ...draft, css: e.target.value })}
                 rows={2}
                 placeholder="Ek CSS (seçici otomatik eklenir)"
-                className="mb-2 w-full rounded border border-foreground/20 bg-foreground/5 px-2 py-1 font-mono text-[11px]"
+                className="form-control-search mb-2 font-mono text-[11px]"
               />
               <textarea
                 value={draft.html ?? ''}
                 onChange={e => setDraft({ ...draft, html: e.target.value })}
                 rows={2}
                 placeholder="HTML içerik (boş → dokunulmaz)"
-                className="mb-2 w-full rounded border border-foreground/20 bg-foreground/5 px-2 py-1 font-mono text-[11px]"
+                className="form-control-search mb-2 font-mono text-[11px]"
               />
               <textarea
                 value={draft.js ?? ''}
                 onChange={e => setDraft({ ...draft, js: e.target.value })}
                 rows={2}
                 placeholder="JS (element, root) => …"
-                className="mb-2 w-full rounded border border-foreground/20 bg-foreground/5 px-2 py-1 font-mono text-[11px]"
+                className="form-control-search mb-2 font-mono text-[11px]"
               />
 
               <div className="flex flex-wrap gap-1">
@@ -563,7 +563,7 @@ kayıt
                   type="button"
                   disabled={saving}
                   onClick={() => void saveDraft()}
-                  className="rounded bg-primary px-3 py-1 text-[11px] font-semibold text-primary-fg disabled:opacity-60"
+                  className="inline-flex h-8 items-center rounded-[var(--radius-md)] border border-primary-fg bg-primary px-3 text-[11px] font-medium text-primary-fg disabled:opacity-60"
                 >
                   {saving ? 'Kaydediliyor…' : 'Kaydet'}
                 </button>

@@ -7,6 +7,7 @@ import { LegalBodyClient } from '@/components/phase6-client'
 import { ScaleIcon, ShieldCheckIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { getPhase6 } from '@/lib/phase6-server'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-static'
 
@@ -90,11 +91,19 @@ export async function legalMetadata(
 ): Promise<Metadata> {
   // Metadata sunucuda sabit TR kalir (getStaticLocale 'tr'); hukuki basliklar
   // zaten TR metin olarak verilir.
-  const title = `${baslik} — TARIK ELER - TARNAK`
+  const title = `${baslik} — Tarık Eler (Tarnak)`
   return {
     title,
     description: aciklama,
-    alternates: { canonical: yol },
-    openGraph: { title, description: aciklama, url: yol, type: 'website' },
+    alternates: { canonical: canonicalUrl(yol) },
+    openGraph: {
+      title,
+      description: aciklama,
+      url: canonicalSiteUrl(yol),
+      type: 'website',
+      siteName: 'Tarık Eler (Tarnak)',
+      images: [{ url: assetSiteUrl('/opengraph-image'), width: 1200, height: 630, alt: baslik }],
+    },
+    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image')] },
   }
 }

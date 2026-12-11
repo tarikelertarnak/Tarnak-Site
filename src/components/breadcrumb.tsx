@@ -25,8 +25,7 @@ export function BreadcrumbJsonLd({ items }: { items: BreadcrumbItem[] }) {
   return (
     <script
       type="application/ld+json"
-      // JSON-LD: içerik tamamen bizim string'lerimizden geliyor; `</script>`
-      // enjeksiyonunu kapatmak için `>` kaçırılır.
+      // JSON-LD veri bloğu; admin/içerik kaynaklı `<` kaçırılır.
       dangerouslySetInnerHTML={{
         __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
       }}

@@ -185,7 +185,7 @@ export function LicensePicker({
       )}
 
       {open && (
-        <div className="absolute left-0 z-40 mt-1 w-72 overflow-hidden rounded-xl border border-foreground/15 bg-background shadow-2xl shadow-black/20">
+        <div className="absolute left-0 z-40 mt-1 w-72 overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none">
           <div className="border-b border-foreground/10 p-2">
             <Input
               value={q}

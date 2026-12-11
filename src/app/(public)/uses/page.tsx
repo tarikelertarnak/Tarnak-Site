@@ -1,21 +1,31 @@
 import type { Metadata } from 'next'
 
+import { LoginRequiredGate } from '@/components/auth/login-required-gate'
 import { FadeUpItem, FadeUpSection } from '@/components/fade-up-section'
 import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
 import { LaptopIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { getPhase6 } from '@/lib/phase6-server'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-static'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Kullandıklarım — TARIK ELER - TARNAK'
+  const title = 'Kullandıklarım — Tarık Eler (Tarnak)'
   const desc = 'Geliştirme ortamında kullandığım donanım ve yazılımlar.'
   return {
     title,
     description: desc,
-    alternates: { canonical: '/uses' },
-    openGraph: { title, description: desc, url: '/uses', type: 'website' },
+    alternates: { canonical: canonicalUrl('/uses') },
+    openGraph: {
+      title,
+      description: desc,
+      url: canonicalSiteUrl('/uses'),
+      type: 'website',
+      siteName: 'Tarık Eler (Tarnak)',
+      images: [{ url: assetSiteUrl('/opengraph-image'), width: 1200, height: 630, alt: title }],
+    },
+    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image')] },
   }
 }
 
@@ -25,8 +35,9 @@ export default async function UsesPage() {
   const dolu = uses?.groups.filter(g => g.items.length > 0) ?? []
 
   return (
-    <div className="min-h-screen w-full relative">
-      <main id="main" className="w-full">
+    <LoginRequiredGate next="/uses/">
+      <div className="min-h-screen w-full relative">
+        <main id="main" className="w-full">
         <Section
           className="flex-col pt-[var(--section-space)]"
           id="uses"
@@ -88,6 +99,7 @@ export default async function UsesPage() {
           </FadeUpSection>
         </Section>
       </main>
-    </div>
+      </div>
+    </LoginRequiredGate>
   )
 }

@@ -185,7 +185,7 @@ return
       aria-label={label}
       onKeyDown={onKeyDown}
       onContextMenu={e => e.preventDefault()}
-      className="fixed z-[60] min-w-56 overflow-hidden rounded-xl border border-foreground/10 bg-background/95 backdrop-blur-sm shadow-2xl ring-1 ring-black/5"
+      className="fixed z-[60] min-w-56 overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
       style={{ left: pos.left, top: pos.top, visibility: pos.ready ? 'visible' : 'hidden' }}
     >
       {children}
@@ -199,7 +199,7 @@ return
       aria-label={label}
       onKeyDown={onKeyDown}
       onContextMenu={e => e.preventDefault()}
-      className="fixed z-[61] min-w-56 overflow-hidden rounded-xl border border-foreground/10 bg-background/95 backdrop-blur-sm shadow-2xl ring-1 ring-black/5"
+      className="fixed z-[61] min-w-56 overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
       style={{
         left: submenu.x,
         top: submenu.y,

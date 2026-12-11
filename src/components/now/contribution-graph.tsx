@@ -148,7 +148,7 @@ export function ContributionGraph({ calendar }: { calendar: ContributionCalendar
           {LEVEL_CLASS.map((cls, level) => (
             <span
               key={level}
-              className={cn('rounded-[2px]', cls)}
+              className={cn('rounded-xs', cls)}
               style={{ width: CELL, height: CELL }}
             />
           ))}
@@ -207,13 +207,20 @@ function ContributionCell({
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover({ date: day.date, count: day.count, week, day: row })}
       onBlur={() => onHover(null)}
-      className={cn(
-        'cursor-pointer rounded-[2px] outline-none focus-visible:ring-1 focus-visible:ring-primary',
-        LEVEL_CLASS[level],
-        active && 'ring-1 ring-foreground',
-      )}
-      style={{ width: CELL, height: CELL }}
-    />
+      /*
+       * 2026-12-10 (a11y): Lighthouse 11×11 hücreyi 24×24 dokunma hedefi
+       * saymıyor (before: pseudo'su ölçülmüyor). Gerçek hedef 24×24, görsel
+       * 11×11 kalır; negatif margin grid adımını (STEP=14) korur.
+       */
+      className="relative flex shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-primary"
+      style={{ width: 24, height: 24, margin: -6.5 }}
+    >
+      <span
+        aria-hidden="true"
+        className={cn('block rounded-xs', LEVEL_CLASS[level], active && 'ring-1 ring-foreground')}
+        style={{ width: CELL, height: CELL }}
+      />
+    </span>
   )
 }
 

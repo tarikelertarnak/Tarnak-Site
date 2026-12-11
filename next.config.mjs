@@ -16,9 +16,6 @@ const nextConfig = {
   // (Turbopack lightningcss native binding'iyle WSL/Windows'ta çöküyordu).
   // Not: `turbo` adında bir next.config anahtarı yoktur — Next 16 bilinmeyen
   // anahtar uyarısı basar.
-  experimental: {
-    agentUpgrade: 'security',
-  },
   // GitHub Pages statik export: EXPORT_MODE=1 iken next build "out/" üretir.
   // OpenNext (Workers/Cloudflare) build'ini etkilemez — export ekstra moddur.
   // Admin bileşenleri API route'larından tip import eder; export'ta API hariç
@@ -30,6 +27,9 @@ const nextConfig = {
       }
     : {}),
   devIndicators: false,
+  // Next 16.5, `next dev` sırasında AGENTS.md'ye upgrade-reminder bloğu yazıyor.
+  // Sürüm zaten 16.5.0'a yükseltildi; workflow kapalı olsun diye üretici anahtarını kullanıyoruz.
+  experimental: { agentUpgrade: false },
   trailingSlash: true,
   // 2026-10-03: Search Console HTML dosya dogrulamasi /google<TOKEN>.html adresini
   // DOGRUDAN GET eder ve yonlendirmeleri TAKIP ETMEZ. trailingSlash yuzunden

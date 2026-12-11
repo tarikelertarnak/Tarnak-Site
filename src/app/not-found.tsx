@@ -1,24 +1,27 @@
-'use client'
-
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { useT } from '@/components/locale-provider'
 import { FileQuestionIcon } from '@/components/ui/icons'
+import { t } from '@/lib/i18n'
+import { getStaticLocale } from '@/lib/i18n-server'
 
-export default function NotFound() {
-  const { t } = useT()
+export const metadata: Metadata = {
+  title: 'Sayfa bulunamadı — Tarık Eler',
+  robots: { index: false, follow: false },
+}
+
+export default async function NotFound() {
+  const locale = await getStaticLocale()
+  const tr = (key: string) => t(locale, key)
 
   return (
     <div className="min-h-screen w-full relative">
       <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-4 sm:px-6 py-28 sm:py-36 text-center">
-        {/* IconPark "file-question" (outline) — Tarık'in istedigi ikon.
-            shadcn/@icons0 registry'si bu projede tanimli olmadigi icin
-            Iconify'in `icon-park-outline` setinden alindi. */}
         <FileQuestionIcon size={112} className="text-primary/80" />
         <h1 className="text-2xl sm:text-3xl font-bold">
-          {t('notFound.title')}
+          {tr('notFound.title')}
         </h1>
         <p className="max-w-md text-foreground-500 text-sm sm:text-base">
-          {t('notFound.desc')}
+          {tr('notFound.desc')}
         </p>
         <div className="flex flex-col xs:flex-row gap-3">
           <Link
@@ -38,13 +41,13 @@ export default function NotFound() {
               <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
-            {t('notFound.home')}
+            {tr('notFound.home')}
           </Link>
           <Link
             href="/projects"
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 px-5 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
           >
-            {t('notFound.projects')}
+            {tr('notFound.projects')}
             <svg
               viewBox="0 0 24 24"
               width={18}

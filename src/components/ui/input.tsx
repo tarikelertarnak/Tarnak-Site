@@ -78,7 +78,7 @@ export function Input({
   const effectiveType = isPassword ? (showPassword ? 'text' : 'password') : type
 
   return (
-    <div className={cn('flex w-full flex-col gap-1.5 overflow-hidden', className)}>
+    <div className={cn('form-control form-control-auth', className)}>
       {label && (
         <label htmlFor={inputId} className="text-xs sm:text-sm text-foreground-500">
           {label}
@@ -92,6 +92,7 @@ export function Input({
         required={required}
         type={effectiveType}
         variant={inputVariant}
+        className="form-control-box auth-input"
         disabled={isDisabled}
         value={value}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

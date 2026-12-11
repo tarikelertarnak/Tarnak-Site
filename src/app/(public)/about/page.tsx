@@ -1,7 +1,11 @@
+import { BreadcrumbJsonLd } from '@/components/breadcrumb'
 import { AboutSection } from '@/components/sections/about-section'
+import { CRUMBS, resolveCrumbs } from '@/lib/breadcrumb'
 import { getCvs } from '@/lib/cv'
+import { t } from '@/lib/i18n'
 import { getStaticLocalizedContent } from '@/lib/i18n-server'
 import { parsePhase6 } from '@/lib/phase6'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 /**
  * `/about` sayfası (2026-10-18).
@@ -31,19 +35,33 @@ export async function generateMetadata() {
   const about = content.about
   const aciklama
     = about?.description?.trim().slice(0, 180)
-      || 'TARIK ELER (TARNAK) — personal site: projects, posts and contact.'
+      || 'Tarık Eler — personal site: projects, posts and contact.'
   // <title> sabit Ingilizce (2026-10-30, kullanici listesi).
   const baslik = 'About Me'
 
   return {
-    title: `${baslik} — TARIK ELER - TARNAK`,
+    title: `${baslik} — Tarık Eler (Tarnak)`,
     description: aciklama,
-    alternates: { canonical: '/about' },
+    alternates: { canonical: canonicalUrl('/about') },
     openGraph: {
-      title: `${baslik} — TARIK ELER - TARNAK`,
+      title: `${baslik} — Tarık Eler (Tarnak)`,
       description: aciklama,
-      url: '/about',
+      url: canonicalSiteUrl('/about'),
       type: 'profile',
+      siteName: 'Tarık Eler (Tarnak)',
+      images: [
+        {
+          url: assetSiteUrl('/opengraph-image'),
+          width: 1200,
+          height: 630,
+          alt: 'Tarık Eler (Tarnak)',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${baslik} — Tarık Eler (Tarnak)`,
+      images: [assetSiteUrl('/opengraph-image')],
     },
   }
 }
@@ -55,10 +73,18 @@ export default async function AboutPage() {
   const phase6 = parsePhase6(
     (content as unknown as Record<string, unknown>).phase6,
   )
+  const aboutDescription = content.about?.description?.trim()
 
   return (
     <div className="relative min-h-screen w-full">
       <main id="main" className="w-full">
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/about'], k => t('tr', k))} />
+        {/* AEO: tanım ilk cümlede, görünür metin ve meta aynı kaynaktan. */}
+        {aboutDescription && (
+          <p className="mx-auto max-w-3xl px-4 pt-20 text-center text-sm text-foreground-600 sm:text-base">
+            {aboutDescription}
+          </p>
+        )}
         <AboutSection
           content={content}
           cvs={cvs}

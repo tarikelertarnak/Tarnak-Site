@@ -41,4 +41,19 @@ describe('hero bölüm düğmesi sırası', () => {
   it('sırayı açıklayan yorum yerinde (kaynak sözleşmesi ipucu)', () => {
     expect(block).toContain('Hakkımda, Projeler, Blog,')
   })
+
+  it('projeler butonu klasör ikonu kullanıyor', () => {
+    const projeler = block.indexOf('href="/projects/"')
+    const kart = block.slice(projeler - 300, projeler + 100)
+    expect(kart).toContain('<FolderIcon')
+  })
+
+  it('marka kopyalama yalnızca tam seçimde override ediliyor', () => {
+    const src = readFileSync(
+      join(process.cwd(), 'src/components/sections/hero-section.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('selected !== \'TARIK ELER — TARNAK\'')
+    expect(src).toContain('selected !== \'TARIK ELER - TARNAK\'')
+  })
 })

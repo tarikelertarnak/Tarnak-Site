@@ -9,7 +9,7 @@ export const ptContentOverlay: DeepPartial<SiteContent> = {
     tagline: 'Programmer & Vibe Coder',
     badge: '',
     description:
-      'Crio experiências web modernas com Next.js, TypeScript e IA. Do design ao deploy, eu conduzo tudo de ponta a ponta.',
+      'Crio experiências web modernas com IA. Do design ao deploy, eu conduzo tudo de ponta a ponta.',
     exploreLabel: 'Explorar projetos',
     connectLabel: 'Fale comigo',
     emoji: '🚀',
@@ -53,7 +53,7 @@ export const ptContentOverlay: DeepPartial<SiteContent> = {
     ],
     cv: {
       summary:
-        'Desenvolvedor web que cria experiências web modernas e completas com Next.js, TypeScript e IA. Do design ao deploy: construo produtos que as pessoas usam.',
+        'Desenvolvedor web que cria experiências web modernas e completas com IA. Do design ao deploy: construo produtos que as pessoas usam.',
       experience: [
         {
           role: 'Fundador & Desenvolvedor Full-Stack',

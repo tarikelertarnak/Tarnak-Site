@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import 'server-only'
 
 /**
  * Service-role Supabase client — yalnızca sunucu tarafında (API route).

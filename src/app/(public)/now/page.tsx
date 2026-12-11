@@ -7,19 +7,28 @@ import { ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
 import { getPhase6 } from '@/lib/phase6-server'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-static'
 
 // Metadata sunucuda sabit TR kalir (getStaticLocale 'tr'); eskiden burada
 // `isEn` kosulu hep false oldugu icin EN dalina hic girilmiyordu — olu kod.
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Now — TARIK ELER - TARNAK'
+  const title = 'Now — Tarık Eler'
   const desc = 'Şu anda öğrendiklerim, ürettiklerim, okuduklarım ve dinlediklerim.'
   return {
     title,
     description: desc,
-    alternates: { canonical: '/now' },
-    openGraph: { title, description: desc, url: '/now', type: 'website' },
+    alternates: { canonical: canonicalUrl('/now') },
+    openGraph: {
+      title,
+      description: desc,
+      url: canonicalSiteUrl('/now'),
+      type: 'website',
+      siteName: 'Tarık Eler (Tarnak)',
+      images: [{ url: assetSiteUrl('/opengraph-image'), width: 1200, height: 630, alt: title }],
+    },
+    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image')] },
   }
 }
 

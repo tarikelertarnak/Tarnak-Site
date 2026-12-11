@@ -43,10 +43,12 @@ export async function POST(req: Request) {
     let html = await res.text()
 
     // Preview content'i client'a iletmek için localStorage'a yazdıran script enjekte et
+    // `<` kaçışı: içerikte `</script>` geçerse script sınırı kırılır (güvenlik denetimi 2026-12-11).
+    const previewJson = JSON.stringify(parsed.data).replace(/</g, '\\u003c')
     const previewScript = `<script>
 (function(){
   try {
-    window.__ADMIN_PREVIEW_CONTENT__ = ${JSON.stringify(parsed.data)};
+    window.__ADMIN_PREVIEW_CONTENT__ = ${previewJson};
     try { localStorage.setItem('__admin_preview_content', JSON.stringify(window.__ADMIN_PREVIEW_CONTENT__)); } catch(e){}
     try { sessionStorage.setItem('__admin_preview_content', JSON.stringify(window.__ADMIN_PREVIEW_CONTENT__)); } catch(e){}
   } catch(e) {}

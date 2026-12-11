@@ -281,10 +281,10 @@ return { r, score: 4 }
         title={selected ? selected.name : t('country.select')}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className={`inline-flex h-12 w-[5.5rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-2 text-sm font-medium outline-none transition-colors ${
+        className={`inline-flex h-12 w-[5.5rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-surface-border px-2 text-sm font-medium outline-none transition-colors ${
           selected
-            ? 'border-primary/40 text-foreground hover:border-primary/70'
-            : 'border-foreground-200/20 text-foreground/60 hover:border-primary/40'
+            ? '!border-primary-fg text-foreground hover:!border-primary-fg/70'
+            : '!border-surface-border text-foreground/60 hover:!border-primary/40'
         }`}
       >
         {selected ? (
@@ -320,10 +320,10 @@ return { r, score: 4 }
               ),
               width: Math.min(panelPos.width, window.innerWidth - 24),
             }}
-            className="z-[9999] overflow-hidden rounded-xl border border-foreground-200/15 bg-background shadow-2xl shadow-black/30"
+            className="z-[9999] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
           >
             {/* Arama */}
-            <div className="border-b border-foreground-200/10 p-2">
+            <div className="border-b border-surface-border p-2">
               <div className="relative">
                 <SearchIcon
                   size={13}
@@ -342,7 +342,7 @@ return { r, score: 4 }
                   autoComplete="off"
                   // rakam/harf dışını yazmayı engelle
                   pattern="[\\p{L}\\p{N}\\s+.-]*"
-                  className="h-8 w-full rounded-lg border border-foreground-200/15 bg-background pl-8 pr-7 text-xs text-foreground outline-none transition-colors focus:border-primary/60"
+                  className="form-control-search pl-8 pr-7"
                 />
                 {q && (
                   <button

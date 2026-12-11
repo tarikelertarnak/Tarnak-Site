@@ -78,7 +78,7 @@ export function ThemeInitScript({ defaultTheme, nonce }: { defaultTheme: string,
     <script
       id="theme-init"
       nonce={nonce}
-      dangerouslySetInnerHTML={{ __html: `var defaultTheme='${defaultTheme}';\n${SCRIPT}` }}
+      dangerouslySetInnerHTML={{ __html: `var defaultTheme=${JSON.stringify(defaultTheme).replace(/</g, '\\u003c')};\n${SCRIPT}` }}
     />
   )
 }

@@ -1,6 +1,8 @@
+import type { Metadata } from 'next'
 import { OpenGitHub, OwnerSoon } from '@/components/owner-i18n'
 import { GithubIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { pageMetadata } from '@/lib/page-metadata'
 
 /**
  * GitHub sahip sayfası (`/github/[owner]`).
@@ -23,9 +25,13 @@ export async function generateMetadata({
   params,
 }: {
   params: Promise<{ owner: string }>
-}) {
+}): Promise<Metadata> {
   const { owner } = await params
-  return { title: `${owner} — GitHub — TARIKELER` }
+  return pageMetadata({
+    path: `/github/${owner}`,
+    title: `${owner} — GitHub`,
+    description: `${owner} — GitHub profili, açık kaynak repoları ve projeleri.`,
+  })
 }
 
 export default async function GithubOwnerPage({
@@ -44,6 +50,7 @@ export default async function GithubOwnerPage({
             title=""
             subTitle={owner}
             description=""
+            headingLevel="h1"
             big
           />
           <p className="mt-4 max-w-md text-center text-sm text-foreground/60">

@@ -3,16 +3,18 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { TrackBlogView } from '@/app/(public)/blog/[slug]/track-view'
 import { BackToListButton } from '@/components/back-to-list-button'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb'
 import { CodeCopyEnhancer } from '@/components/code-copy-enhancer'
 import { FadeUpItem, FadeUpSection } from '@/components/fade-up-section'
 import { ReadingProgress } from '@/components/reading-progress'
 import { getPostBySlug, getPosts } from '@/lib/blog'
+import { postCrumbs, resolveCrumbs } from '@/lib/breadcrumb'
 import { t } from '@/lib/i18n'
 import { getStaticLocale } from '@/lib/i18n-server'
 import { renderMarkdown } from '@/lib/markdown'
 
 import { postKind, relatedPosts } from '@/lib/post-utils'
-import { siteUrl } from '@/lib/site-url'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 // 2026-10-04: force-dynamic -> force-static.
 //
@@ -68,7 +70,7 @@ export async function generateMetadata({
     // henuz deploy edilmemis yazi bu duruma girer: 404 dogru (henuz
     // yayinda degil), ama nofollow metadata ile signal'i guclendir.
     return {
-      title: 'Yazı bulunamadı | Tarık Eler',
+      title: 'Yazı bulunamadı | Tarık Eler (Tarnak)',
       description: 'Aranan blog yazısı bulunamadı.',
       robots: { index: false, follow: false },
     }
@@ -79,8 +81,10 @@ export async function generateMetadata({
   // yani her blog yazisi kendini ana sayfa ilan ediyordu) ve og:type 'website'
   // idi. Arama motoru blog yazisini sayfa ne anlatiyor, ne yazar, ne zaman
   // yayimlandi bilmiyordu.
+  // AEO: cevap metni hem görünür sayfada hem meta'da aynı kaynaktan gelir.
+  const answer = (post.excerpt || '').trim()
   const description
-    = (post.excerpt || '').trim()
+    = answer
       || post.content
       .replace(/```[\s\S]*?```/g, ' ') // kod bloklarini at
       .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ') // gorselleri at
@@ -89,9 +93,9 @@ export async function generateMetadata({
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 157)
-  const title = `${post.title} | Tarık Eler`
-  const canonical = `/blog/${post.slug}`
-  const url = siteUrl(canonical)
+  const title = `${post.title} | Tarık Eler (Tarnak)`
+  const canonical = canonicalUrl(`/blog/${post.slug}`)
+  const url = canonicalSiteUrl(canonical)
   // created_at'ten gun only (yyyy-mm-dd) -> noon UTC, timezone'un gunu
   // geriye almamasina izin vermemek icin.
   const date = new Date(`${post.date}T12:00:00Z`)
@@ -109,13 +113,22 @@ export async function generateMetadata({
       siteName: 'Tarık Eler (Tarnak)',
       locale: 'tr_TR',
       publishedTime: date.toISOString(),
-      authors: ['Tarık Eler'],
+      authors: ['Tarık Eler (Tarnak)'],
       tags: post.tags,
+      images: [
+        {
+          url: assetSiteUrl('/opengraph-image'),
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: [assetSiteUrl('/opengraph-image')],
     },
   }
 }
@@ -128,6 +141,8 @@ export default async function PostPage({ params }: PostPageProps) {
     // (post build ile istek arasinda silinmis olabilir).
     notFound()
   }
+  // AEO: görünür özet meta description ile aynı kaynaktan.
+  const answer = (post.excerpt || '').trim()
   // İlgili yazılar: aynı etiketler + aynı tür (TIL/normal) + yakın tarih
   const tumYazilar = await getPosts(locale)
   const ilgiliYazilar = relatedPosts(post, tumYazilar, 3)
@@ -142,6 +157,12 @@ export default async function PostPage({ params }: PostPageProps) {
         id="main"
         className="md:ml-[240px] relative z-10 mx-auto flex w-full max-w-3xl flex-col px-4 sm:px-6 py-24 sm:py-32"
       >
+        <BreadcrumbJsonLd
+          items={resolveCrumbs(
+            postCrumbs(post.title, canonicalUrl(`/blog/${post.slug}`)),
+            k => t('tr', k),
+          )}
+        />
         {' '}
         <div className="mb-6 flex items-center gap-3">
           {' '}
@@ -176,7 +197,7 @@ export default async function PostPage({ params }: PostPageProps) {
                 '@type': 'BlogPosting',
                 'mainEntityOfPage': {
                   '@type': 'WebPage',
-                  '@id': siteUrl(`/blog/${post.slug}`),
+                  '@id': canonicalSiteUrl(`/blog/${post.slug}`),
                 },
                 'headline': post.title,
                 'description': post.excerpt || undefined,
@@ -190,16 +211,17 @@ export default async function PostPage({ params }: PostPageProps) {
                   '@type': 'Person',
                   'name': 'Tarık Eler',
                   'alternateName': ['Tarnak', 'tarikelertarnak'],
-                  'url': siteUrl('/'),
+                  'url': canonicalSiteUrl('/'),
                 },
                 'publisher': {
                   '@type': 'Person',
                   'name': 'Tarık Eler',
                   'alternateName': ['Tarnak'],
-                  'url': siteUrl('/'),
+                  'url': canonicalSiteUrl('/'),
                 },
-                'image': `${siteUrl('/')}/tarik-eler-tarnak-logo.png`,
-              }),
+                'image': assetSiteUrl('/opengraph-image'),
+              })
+                .replace(/</g, '\\u003c'),
             }}
           />
           <FadeUpSection>
@@ -213,6 +235,11 @@ export default async function PostPage({ params }: PostPageProps) {
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold">
                 {post.title}
               </h1>
+              {answer && (
+                <p className="text-sm sm:text-base text-foreground-600">
+                  {answer}
+                </p>
+              )}
               {post.tags && post.tags.length > 0 && (
                 <div className="mt-1 flex flex-row flex-wrap gap-1.5">
                   {post.tags.map(tag => (

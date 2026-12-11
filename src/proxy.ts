@@ -2,6 +2,7 @@ import type { NextRequest as NextRequestType } from 'next/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { PERMANENT_REDIRECTS } from '@/lib/breadcrumb'
 import { buildCspValue, generateCspNonce } from '@/lib/csp-nonce'
+import { SITE_URL } from '@/lib/site-url'
 import { updateSession } from '@/lib/supabase/middleware'
 
 /**
@@ -11,7 +12,7 @@ import { updateSession } from '@/lib/supabase/middleware'
  * (path + query korunarak) yönlendirilir. Yerel geliştirme (localhost/127.0.0.1)
  * muaf tutulur, yoksa `next dev` çalışmaz.
  */
-const CANONICAL_HOST = 'tarikelertarnak.pages.dev'
+const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase()
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0'])
 
 /**

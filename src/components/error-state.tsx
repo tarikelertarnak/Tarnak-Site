@@ -75,7 +75,7 @@ export function ErrorDetails({
           aria-label={t('error.copy')}
           title={copied ? t('error.copied') : t('error.copy')}
           className={cn(
-            'flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+            'flex shrink-0 items-center gap-1 rounded-[var(--radius-md)] border px-2 py-1 text-[11px] font-medium transition-colors',
             copied
               ? 'border-success-300 bg-success-50 text-success'
               : 'border-foreground-200/20 text-foreground-500 hover:border-danger/40 hover:text-danger',
@@ -94,7 +94,7 @@ export function ErrorDetails({
             value={full}
             aria-label={t('error.label')}
             spellCheck={false}
-            className="h-40 w-full resize-y rounded-lg border border-foreground-200/15 bg-background p-2.5 font-mono text-[11px] leading-relaxed text-foreground-500 outline-none focus:border-danger/40"
+            className="form-control-search h-40 resize-y font-mono text-[11px] leading-relaxed"
           />
         </div>
       )}
@@ -133,7 +133,7 @@ export function ErrorState({
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 px-4 py-2 text-sm font-medium text-primary no-underline transition-colors hover:bg-primary/10"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-surface-border bg-surface-1 px-4 text-[13px] font-medium text-primary no-underline transition-colors hover:bg-primary/10"
         >
           {t('notFound.projects')}
         </Link>
@@ -150,7 +150,7 @@ export function ErrorState({
             type="button"
             onClick={onRetry}
             disabled={retrying}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90 disabled:opacity-60"
           >
             <svg
               viewBox="0 0 24 24"

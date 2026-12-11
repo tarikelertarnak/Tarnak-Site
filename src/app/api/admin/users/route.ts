@@ -208,10 +208,10 @@ export async function GET(req: Request) {
 }
 
 /**
- * Gizli/kimlik kolonları — 2026-11-08'e kadar İncele panelinde GÖSTERİLMEZDİ;
- * kullanıcı isteği: "her şeyi görmeli, şifre dahil; ---- şeklinde gizli,
- * göster/gizle ikonu + kopyala ile". Artık ham değer SİLİNMEDEN dönülür;
- * GİZLEME tamamen istemci tarafında (maskeleme) yapılır.
+ * Gizli/kimlik kolonları — değer SİLİNİR, istemciye hiç gitmez.
+ * (2026-12-11 güvenlik düzeltmesi: önceden ham değer dönüp maskeleme istemcide
+ * yapılıyordu; artık `hiddenKeys` listesiyle birlikte değerler gövdeden çıkarılır.
+ * İncele paneli bu kolonları "••••" olarak gösterir, kopyalama sunucudan gelmeden yapılmaz.)
  */
 const SECRET_COLUMN = /secret|password|passwd|token|salt|hash|encrypted|key/i
 
@@ -222,7 +222,12 @@ function sanitizeProfile(
     return { profile: undefined, hiddenKeys: [] }
   }
   const hiddenKeys = Object.keys(row).filter(k => SECRET_COLUMN.test(k))
-  return { profile: { ...row }, hiddenKeys }
+  const profile: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(row)) {
+    if (!SECRET_COLUMN.test(k))
+      profile[k] = v
+  }
+  return { profile, hiddenKeys }
 }
 
 /**

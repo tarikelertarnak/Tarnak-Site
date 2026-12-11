@@ -238,14 +238,11 @@ describe('filterChannels', () => {
 })
 
 describe('groupChannels', () => {
-  it('yerlesik ve sosyal kanallari ayirir', () => {
-    const { builtin, social } = groupChannels(buildContactChannels(FULL, t))
-    expect(builtin.map(c => c.kind)).toEqual([
-      'email',
-      'phone',
-      'location',
-      'location',
-    ])
-    expect(social.map(c => c.label)).toEqual(['GitHub', 'Instagram'])
+  it('kanallari dort baslikli gruba ayirir', () => {
+    const groups = groupChannels(buildContactChannels(FULL, t))
+    expect(groups.email.map(c => c.kind)).toEqual(['email'])
+    expect(groups.phone.map(c => c.kind)).toEqual(['phone'])
+    expect(groups.location.map(c => c.kind)).toEqual(['location', 'location'])
+    expect(groups.social.map(c => c.label)).toEqual(['GitHub', 'Instagram'])
   })
 })

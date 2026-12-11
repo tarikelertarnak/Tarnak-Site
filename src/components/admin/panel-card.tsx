@@ -1,8 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Divider } from 'antd'
 import { Card } from '@/components/ui/card'
+import { Divider } from '@/components/ui/divider'
 
 export function PanelCard({ title, children, className }: { title?: string, children: ReactNode, className?: string }) {
   return (
