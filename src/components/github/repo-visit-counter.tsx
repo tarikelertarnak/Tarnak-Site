@@ -52,7 +52,7 @@ export function RepoVisitCounter({
           setLeaving(true)
           recordProjectViewAsync(title).then(setViews)
         }}
-        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-3 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
       >
         {t('projects.openGithub')}
       </a>

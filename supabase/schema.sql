@@ -28,7 +28,9 @@ create table if not exists public.profiles (
   presence_state  text,
   role        text not null default 'user',
   is_owner    boolean not null default false,
-  roles       jsonb not null default '[]'::jsonb,
+  -- 2026-12-11 (overhaul ölçümü): canlıda roles ARRAY(_text); jsonb DEĞİL.
+  -- Migration'lar `= any(coalesce(roles, array[]::text[]))` kullanır (bkz. 202612100001).
+  roles       text[] not null default '{}'::text[],
   permissions jsonb not null default '[]'::jsonb,
   limits      jsonb not null default '{}'::jsonb,
   bio         text,

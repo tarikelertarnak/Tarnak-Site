@@ -104,6 +104,7 @@ export default async function GithubRepoPage({
             title={repo}
             subTitle={detay?.description ?? `${owner}/${repo}`}
             description=""
+            headingLevel="h1"
             big
           />
 

@@ -58,9 +58,9 @@ export function CvPicker({
       Tek kayit -> birlesik (split) buton: [goz ikonu CV] | [indir].
       Geometrinin TEK sahibi `SplitButton` (bkz. split-button.tsx). Burada
       elle `<div>` + iki `<Button>` yazmak yazildi ve sonuc bozuk oldu:
-      LobeButton her parçaya kendi `rounded-lg`/padding'ini dayatıyor, iki
-      parça arasında çatlak ve yuvarlak ic koseler kaliyordu. Artik
-      parçalar sade `<a>` — indirme `download` ozniteligi aynen korunuyor;
+      LobeButton her parcaya kendi `rounded-lg`/padding'ini dayatiyor, iki
+      parca arasında catlak ve yuvarlak ic koseler kaliyordu. Artik
+      parcalar sade `<a>` — indirme `download` ozniteligi aynen korunuyor;
       görüntüleme YENI SEKMEDE ACILMAZ (`target` yok, aynı sekme).
       Ikon once, sonra yazi (kullanici istegi): goz simgesi "CV" kelimesinin
       SOLUNDA.
@@ -101,13 +101,12 @@ export function CvPicker({
         {label}
       </Button>
       {open && (
-        <div className="absolute right-0 top-11 z-30 w-64 overflow-hidden rounded-xl border border-foreground/15 bg-background shadow-2xl shadow-black/20">
-          <div className="border-b border-foreground/10 p-2">
+        <div className="absolute right-0 top-12 z-30 w-64 overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none">
+          <div className="border-b border-surface-border p-2">
             <Input
               value={q}
               onValueChange={setQ}
               placeholder={t('about.cvSearch')}
-              className="h-8"
             />
           </div>
           <div className="max-h-56 overflow-y-auto p-1.5">

@@ -1,25 +1,43 @@
 import type { Metadata } from 'next'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb'
 import { FadeUpSection } from '@/components/fade-up-section'
 import { ProjectsGrid } from '@/components/projects/projects-grid'
 import { RememberListPath } from '@/components/remember-list-path'
 import { FolderIcon, GithubIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { CRUMBS, resolveCrumbs } from '@/lib/breadcrumb'
+import { t } from '@/lib/i18n'
 import { getStaticLocalizedContent } from '@/lib/i18n-server'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 // 2026-10-03: ISR KALDIRILDI. revalidate=300 incremental cache (KV) her render'da bir OKUMA+YAZMA yapiyordu; Workers Free 10 ms CPU limitinde bu I/O worker'i asiliyordu (/donate 20 sn+ sonsuz timeout, bazen 200). Sayfa artik tam statik: KV yok, render yok. Admin icerik degisikligi deploy ile yayinlanir.
 export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
-  title: 'Projects — TARIK ELER - TARNAK',
+  title: 'Projects — Tarık Eler (Tarnak)',
   description:
-    'Open-source projects developed by TARIK ELER (Tarnak): desktop applications, web tools, browser extensions and AI projects. Downloadable builds for Windows, macOS and Linux.',
-  alternates: { canonical: '/projects' },
+    'Tarık Eler (Tarnak) açık kaynak projeleri: masaüstü uygulamaları, web araçları, tarayıcı eklentileri ve yapay zeka projeleri. Windows, macOS ve Linux için indirilebilir derlemeler.',
+  alternates: { canonical: canonicalUrl('/projects') },
   openGraph: {
-    title: 'Projects — TARIK ELER - TARNAK',
+    title: 'Projects — Tarık Eler (Tarnak)',
     description:
-      'Open-source projects: desktop applications, web tools, browser extensions and AI projects.',
-    url: '/projects',
+      'Açık kaynak projeler: masaüstü uygulamaları, web araçları, tarayıcı eklentileri ve yapay zeka projeleri.',
+    url: canonicalSiteUrl('/projects'),
     type: 'website',
+    siteName: 'Tarık Eler (Tarnak)',
+    images: [
+      {
+        url: assetSiteUrl('/opengraph-image'),
+        width: 1200,
+        height: 630,
+        alt: 'TARIK ELER',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Projects — Tarık Eler (Tarnak)',
+    images: [assetSiteUrl('/opengraph-image')],
   },
 }
 
@@ -30,6 +48,7 @@ export default async function ProjectsPage() {
     <div className="min-h-screen w-full relative">
       <RememberListPath path="/projects" />
       <main id="main" className="w-full">
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/projects'], k => t('tr', k))} />
         {/*
           BAŞLIK AYRI GURUPTA (2026-10-30, kullanıcı: "/projects, /blog,
           /about da /donate gibi SUPPORT gibi ayrı bir grup olsun").
@@ -59,7 +78,7 @@ export default async function ProjectsPage() {
                 href="https://github.com/tarikelertarnak?tab=repositories"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+                className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 py-2 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
               >
                 {/* GitHub logosu: `text-white` ACIK temada beyaz kalıyordu ve mavi
                 zemin üstünde zor okunuyordu. `text-primary-fg` tema ile birlikte

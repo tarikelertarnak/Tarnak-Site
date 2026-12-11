@@ -25,14 +25,17 @@ import {
 import { Modal } from '@/components/ui/modal'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { askNotify, notifyState } from '@/lib/browser-notify'
-import { LOCALES, NATIVE_NAMES } from '@/lib/i18n'
+import { NATIVE_NAMES, TRANSLATED_LOCALES } from '@/lib/i18n'
 
 const MUSIC_KEY = 'site-music-enabled'
 const REDUCE_MOTION_KEY = 'site-reduce-motion'
 const THEME_KEY = 'site-theme'
 const LOCALE_COOKIE = 'site-locale'
 
-const LOCALES_ALL: readonly Locale[] = [...LOCALES]
+// Ayarlarda yalnızca gerçek UI sözlüğü bulunan diller sunulur.
+// `LOCALES` desteklenebilecek tüm kodları taşır; `TRANSLATED_LOCALES`
+// eksik çevirilerin yanlışlıkla seçilmesini engelleyen yayın listesidir.
+const LOCALES_READY: readonly Locale[] = [...TRANSLATED_LOCALES]
 
 /**
  * Cihaz sınıfı algısı (2026-11-08, Ayarlar → İzinler):
@@ -368,7 +371,7 @@ return
   ]
 
   // "Otomatik" secilirse hangi dilin kullanilacagini ETIKETIN ICINDE gosteriyoruz:
-  // bayrak + isim — "Otomatik (🇹🇷 Türkçe)". `detected` tarayici dilinden (ve
+  // bayrak + isim — "Otomatik - 🇹🇷 Türkçe". `detected` tarayici dilinden (ve
   // bolgeden) hesaplanan gercek sonuctur; etiket tahmin degil, olculmus deger.
   // Bayrak `flagIcons`'tan gelir (26 ulke hazir); yoksa yalniz isim gosterilir.
   // `searchText`: arama JSX etiket yerine bu duz metinle karsilastirilir
@@ -377,13 +380,13 @@ return
   const autoLabel = (
     <>
       {t('lang.auto')}
-      {' ('}
+      {' - '}
       {AutoFlag && (
         <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center align-middle leading-none">
           <AutoFlag size={14} />
         </span>
       )}
-      {` ${NATIVE_NAMES[detected]})`}
+      {` ${NATIVE_NAMES[detected]}`}
     </>
   )
 
@@ -399,7 +402,7 @@ return
       label: autoLabel,
       searchText: `${t('lang.auto')} ${NATIVE_NAMES[detected]}`,
     },
-    ...LOCALES_ALL.map((l) => {
+    ...LOCALES_READY.map((l) => {
       const Flag = flagIcons[l]
       return {
         value: l,
@@ -499,7 +502,7 @@ return
         side="middle"
         ariaLabel={t('settings.title')}
       >
-        <div className="flex flex-col gap-6 px-6 pb-8">
+        <div className="flex flex-col gap-6 px-6 pb-6">
           {/* Theme — taslak: `setTheme` HICIR cagrilmaz */}
           <Section
             title={t('settings.appearance')}
@@ -519,11 +522,10 @@ return
             icon={<GlobeIcon size={16} />}
           >
             {/*
-              `showAllOption` KALDIRILDI: combobox hem "Tümü" butonunu hem de
-              listedeki 'auto' secenegini "Otomatik" olarak gosteriyordu →
-              ekranda ayni isim IKI KEZ cikiyordu. Artik tek bir 'auto' secenegi
-              var; temizlemek isteyen de ayni secenegi secer (ikisi de
-              setPref('auto') cagiriyordu, yani bir sey kaybolmadi).
+              `TRANSLATED_LOCALES` kullanılır: yalnızca hazır UI sözlüğü olan
+              diller listelenir; eksik çevirisi olan locale'ler seçilebilir
+              seçenek olarak gösterilmez. 'auto' seçeneği ayrı ve her zaman
+              korunur.
             */}
             <SearchableCombobox
               options={localeOptions}
@@ -634,7 +636,7 @@ return
             type="button"
             onClick={save}
             disabled={!dirty}
-            className="sticky bottom-0 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary"
+            className="sticky bottom-0 flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary"
           >
             <CheckIcon size={15} />
             {t('settings.save')}

@@ -1,25 +1,37 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useT } from '@/components/locale-provider'
+import { cn } from '@/components/ui/cn'
 import { CountrySelect } from '@/components/ui/country-select'
-import { Input } from '@/components/ui/input'
 import { COUNTRIES } from '@/lib/countries-data'
 import { countryFromLanguages } from '@/lib/country-detect'
 import {
-  COUNTRY_CODE_MAX,
   countryLengthRange,
   maxNumberDigits,
   minNumberDigits,
-  sanitizeCountryCode,
   sanitizeNumber,
 } from '@/lib/phone'
 
 /**
  * Uluslararası telefon girişi.
  *
- *   [🇹🇷 TR ▾]  +  [ 90 (salt okunur) ]  [ 5321234567 ]
- *                └ kod kutusunu seçim doldurur, kullanıcı değiştiremez
+ *   [🇹🇷 TR ▾]  [ + | 90 | 5321234567.............. ]
+ *                └ + sabit işaret; 90 ayrı ama bitişik DÜZENLENEBİLİR kutu
+ *
+ * TASARIM (2026-12-07, Boss): eski yapı ülke combobox + ayrı "+" işareti +
+ * ayrı kod kutusu + numara kutusu olarak dört parçaydı; iletişim formunda
+ * satır kırılıp "dip dibe" giriyordu. Ayrıca kod kutusu `useEffect` ile
+ * parent state'ini güncelliyordu ve değer nesnesi her render'da değiştiği için
+ * "Maximum update depth exceeded" sonsuz döngüsü üretiyordu.
+ *
+ * Yeni yapı: `+` salt-okunur işaret, ülke kodu (`90`) ayrı ama bitişik
+ * DÜZENLENEBİLİR input, numara ikinci input. Kod düzenleme effect'i yok —
+ * state doğrudan `onChange` ile güncellenir, "Maximum update depth" döngüsü
+ * tasarımdan kalkar.
+ *
+ * Ülke: dil/konumdan otomatik seçilir (`countryFromLanguages`), boş kalmaz.
+ * Ülke seçilince otomatik olarak numara kutusuna odaklanılır.
  *
  * Uzunluk kuralları sabit değildir: `lib/phone` her ülkenin olası ulusal
  * numara uzunluklarını libphonenumber metadatasından türetir (TR 10, DE 4-15,
@@ -27,7 +39,7 @@ import {
  */
 
 export interface PhoneValue {
-  /** ISO2 ülke kodu; serbest kod yazılırsa boş kalabilir. */
+  /** ISO2 ülke kodu (küçük harf); serbest kod yazılırsa boş kalabilir. */
   iso2: string
   /** Ülke kodu rakamları, "+" hariç. */
   code: string
@@ -75,6 +87,12 @@ function rebaseNumber(prev: PhoneValue, nextIso2: string): PhoneValue {
   }
 }
 
+/**
+ * `fullHeight` geriye dönük uyumluluk için korunuyor. Artık TÜM PhoneInput
+ * alanları 46px: normal `Input` (form-control-box) da 46px, iletişim
+ * formundaki select de 46px. Eski compact (38px) yol komşu alanlardan kısa
+ * kalıyordu (kayıt ekranındaki "şifrenin altı bozuk" görüntüsü).
+ */
 export function PhoneInput({
   value,
   onChange,
@@ -84,6 +102,8 @@ export function PhoneInput({
   isInvalid = false,
   errorMessage,
   required = false,
+  className,
+  fullHeight: _fullHeight = false,
 }: {
   value: PhoneValue
   onChange: (v: PhoneValue) => void
@@ -93,12 +113,16 @@ export function PhoneInput({
   isInvalid?: boolean
   errorMessage?: string
   required?: boolean
+  /** Dış sarmalayıcıya ek sınıf (satır içi kullanımda `flex-1`). */
+  className?: string
+  /** Geriye dönük uyumluluk; yükseklik artık her durumda 46px. */
+  fullHeight?: boolean
 }) {
   const { t } = useT()
+  const numberRef = useRef<HTMLInputElement>(null)
 
   // Ülke kuralı (TR 10, DE 6-11, …). Ülke bilinmiyorsa/veri yoksa SINIR
-  // KOYULMAZ — sadece rakam filtresi geçerli (kullanıcı "10-10 digits" gibi
-  // sabit etiketler görmesin, veri neyse o).
+  // KOYULMAZ — sadece rakam filtresi geçerli.
   const range = useMemo(
     () => (value.iso2 ? countryLengthRange(value.iso2) : null),
     [value.iso2],
@@ -107,147 +131,98 @@ export function PhoneInput({
   const maxLen = maxNumberDigits(value.code, value.iso2)
   const minLen = minNumberDigits(value.code, value.iso2)
 
-  const CODE_TO_ISO = useMemo(
-    () => new Map(COUNTRIES.map(c => [c.code, c.iso2])),
-    [],
-  )
-
   /**
-   * Kod kutusu elle yazılır: listede eşleşen ülke OTOMATİK seçilir
-   * ("90" yaz → Türkiye). Eşleşme yoksa serbest kalır, yanlış ülke zorlanmaz.
-   */
-  const [codeDraft, setCodeDraft] = useState<string | null>(null)
-  const shownCode = codeDraft ?? value.code
-
-  /**
-   * Otomatik ülke seçimi (kullanıcı isteği 2026-10-05): "Ülke seç
-   * otomatik bilgisayarımızın dilini çekip o dilin ülkesini varsayılan
-   * olarak göstersin; önce konum, konum bulunamazsa dilden gider."
+   * Otomatik ülke seçimi.
    *
-   * Uygulama notları:
-   *  - Konum (`navigator.geolocation`) ÜLKE vermez, koordinat verir; ülkeye
-   *    çevirmek dış servis + izin ister. Form doldururken otomatik izin
-   *    istemek yanlış, o yüzden sıralama pratikte "dil" oluyor. Konum yolu
-   *    `resolveCountryFromGeolocation`'da ayrı tutuldu — sağlayıcı bağlanınca
-   *    tek satır değişir.
-   *  - Sadece BOŞ formda çalışır: kullanıcı ülkeyi/numarayı değiştirdiyse
-   *    veya alan bir kayıttan geliyorsa dokunmaz (yoksa yüklenen kaydın
-   *    ülkesi tarayıcı diliyle ezilir).
-   *  - `autoGuessed` bir kez çalışır; sonraki render'larda tekrar etki
-   *    etmez, böylece kullanıcının seçimi ikinci render'da geri alınmaz.
-   *  - Sunucu tarafında `navigator` yok; effect zaten sadece istemcide çalışır
-   *    ama hydration uyumsuzluğu olmasın diye `iso2` state'i ile değil,
-   *    doğrudan `onChange` ile ilerliyoruz ve effect içinde `typeof`
-   *    kontrolü var.
+   * - Ülke boşsa dil/konuma göre seç (boş combobox BIRAKMA).
+   * - Tarayıcı dili çözülemezse Türkçe site varsayılanı `tr`.
+   * - `rebaseNumber` küçük harf iso2 bekler; `countryFromLanguages` BÜYÜK
+   *   döndürdüğü için `.toLowerCase()` şart (eski hata: 'TR' hiçbir ülkeye
+   *   eşleşmiyor, combobox boş kalıyordu).
+   * - Bağımlılık YALNIZ `value.iso2`: parent ülkeyi set edince effect bir kez
+   *   daha çalışır ve guard'la çıkar (2 render, döngü imkânsız). Form
+   *   sıfırlanıp ülke boşalırsa yeniden otomatik seçilir.
    */
-  const [autoGuessed, setAutoGuessed] = useState(false)
   useEffect(() => {
-    if (autoGuessed)
-return
-    // Alan zaten doluysa (kayıt geldi / kullanıcı seçti) karışma.
-    if (value.iso2 || value.number || value.code) {
-      setAutoGuessed(true)
+    if (value.iso2) {
       return
     }
-    const detected = countryFromLanguages()
-    if (detected)
-onChange(rebaseNumber(EMPTY_PHONE, detected))
-    setAutoGuessed(true)
-  }, [autoGuessed])
+    const detected = (countryFromLanguages() || 'tr').toLowerCase()
+    onChange(rebaseNumber(EMPTY_PHONE, detected))
+  }, [value.iso2])
 
-  useEffect(() => {
-    if (codeDraft === null) {
-      return
-    }
-    const digits = sanitizeCountryCode(codeDraft)
-    if (!digits) {
-      onChange({
-        ...value,
-        code: '',
-        number: sanitizeNumber(value.number, '', value.iso2),
-      })
-      return
-    }
-    const iso2 = CODE_TO_ISO.get(digits)
-    const nextIso = iso2 ?? ''
-    onChange({
-      iso2: nextIso,
-      code: digits,
-      number: sanitizeNumber(value.number, digits, nextIso),
-    })
-  }, [codeDraft, value])
+  function handleCountry(iso2: string) {
+    onChange(rebaseNumber(value, iso2))
+    // Ülke seçilince doğrudan numaraya yazılabilsin.
+    requestAnimationFrame(() => numberRef.current?.focus())
+  }
+
+  const boxHeight = 'h-[46px]'
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {/*
-        Aralıklar: combobox -> "+" -> kod kutusu -> numara. "+" combobox'un
-        DIŞINDA ayrı bir işaret; kutular arasında rahat boşluk (önce bitişik
-        görünüyordu).
-      */}
+    <div className={cn('flex min-w-0 flex-col gap-2', className)}>
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
-        {/* Ülke — küçük, kendi yerinde */}
-        <div className="w-full shrink-0 sm:w-auto">
-          <CountrySelect
-            value={value.iso2}
-            onChange={(iso2) => {
-              setCodeDraft(null)
-              onChange(rebaseNumber(value, iso2))
-            }}
-          />
+        {/* Ülke — sabit dar kutu; tetikleyici numara kutusuyla aynı 46px. */}
+        <div className="w-full shrink-0 sm:w-auto [&_button]:!h-[46px]">
+          <CountrySelect value={value.iso2} onChange={handleCountry} />
         </div>
 
-        {/* "+" kalıcı önek: seçilemez/silinemez işaret */}
-        <span
-          aria-hidden="true"
-          className="hidden shrink-0 text-lg font-semibold leading-none text-foreground/60 sm:block"
+        {/*
+          Numara satırı — `+` sabit, kod ayrı input, numara ayrı input.
+          Görünüm tek kutu gibi, arayüz bitişik; numara kalan genişliği alır.
+        */}
+        <div
+          className={`flex min-w-0 flex-1 items-center overflow-hidden rounded-[var(--radius-md)] border bg-surface-2 transition-colors focus-within:ring-2 focus-within:ring-primary focus-within:ring-inset ${boxHeight} ${
+            isInvalid ? 'border-danger' : 'border-surface-border'
+          }`}
         >
-          +
-        </span>
-
-        {/* Kod kutusu: dar (4 haneye sığar), rakam-only */}
-        <div className="w-full shrink-0 sm:w-[3.5rem]">
-          <Input
-            aria-label={`${label} — ${t('phone.countryCode')}`}
-            inputMode="numeric"
+          {/*
+            2026-12-07 (Boss): " + ile 90 ayrı input olsun, + silinmez,
+            90'a kullanıcı tıklayıp yazabilsin; görünüm bitişik kalsın."
+            + salt-okunur işaret, kod ayrı düzenlenebilir input, numara
+            kutusuna soldan boşluk verilir.
+          */}
+          <span
+            aria-hidden="true"
+            className="select-none pl-3.5 pr-2 text-base font-medium tabular-nums text-foreground/60"
+          >
+            +
+          </span>
+          <input
+            type="text"
+            aria-label={t('phone.countryCode')}
             placeholder={t('phone.codePlaceholder')}
-            value={shownCode}
-            onValueChange={v => setCodeDraft(sanitizeCountryCode(v))}
-            maxLength={COUNTRY_CODE_MAX}
-            className="[&_input]:w-full [&_input]:min-w-0 [&_input]:px-1 [&_input]:text-center [&_input]:text-sm"
-            isInvalid={isInvalid}
+            value={value.code}
+            onChange={e => onChange({
+              ...value,
+              code: e.target.value.replace(/\D/g, '').slice(0, 4),
+            })}
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            className="h-full w-9 min-w-0 bg-transparent text-center text-sm font-medium tabular-nums text-foreground outline-none"
           />
-        </div>
-
-        {/* Ulusal numara — SADECE rakam, veri varsa ülke uzunluğu sınırı */}
-        <div className="w-full min-w-0 flex-[2] basis-0">
-          <Input
+          <input
+            ref={numberRef}
             type="tel"
             aria-label={label}
             placeholder={placeholder ?? t('phone.numberPlaceholder')}
             value={value.number}
-            onValueChange={number =>
+            onChange={e =>
               onChange({
                 ...value,
-                number: sanitizeNumber(number, value.code, value.iso2),
+                number: sanitizeNumber(e.target.value, value.code, value.iso2),
               })}
             maxLength={hasRule ? maxLen : undefined}
             minLength={hasRule && minLen > 0 ? minLen : undefined}
             inputMode="numeric"
             pattern="[0-9]*"
             autoComplete="off"
-            className="[&_input]:w-full [&_input]:min-w-0"
-            isInvalid={isInvalid}
-            errorMessage={errorMessage}
+            className="h-full min-w-0 flex-1 rounded-[var(--radius-md)] bg-transparent py-0 pl-3 pr-3 text-sm text-foreground outline-none placeholder:text-foreground/40"
           />
         </div>
       </div>
 
-      {/*
-        "10-10 digits" gibi sabit uzunluk etiketi YOK: kullanıcı bunu istemedi.
-        Gerçek sınır veriden (libphonenumber) geliyor ve sadece veri varsa
-        uygulanıyor; yoksa hiçbir limit koyulmuyor. Yalnızca hata durumunda
-        anlaşılır mesaj gösterilir.
-      */}
       {errorMessage && (
         <p className="text-sm font-medium text-danger">{errorMessage}</p>
       )}

@@ -9,7 +9,7 @@ export const jaContentOverlay: DeepPartial<SiteContent> = {
     tagline: 'Programmer & Vibe Coder',
     badge: '',
     description:
-      'Next.js、TypeScript、AIでモダンなWeb体験を生み出します。デザインからデプロイメントまで、すべてを手がけます。',
+      'AIでモダンなWeb体験を生み出します。デザインからデプロイメントまで、すべてを手がけます。',
     exploreLabel: 'プロジェクトを見る',
     connectLabel: 'お問い合わせ',
     emoji: '🚀',
@@ -52,7 +52,7 @@ export const jaContentOverlay: DeepPartial<SiteContent> = {
     ],
     cv: {
       summary:
-        'Next.js、TypeScript、AIでモダンで包括的なWeb体験を創り出すWeb開発者。デザインからデプロイメントまで：人々が使う製品を構築します。',
+        'AIでモダンで包括的なWeb体験を創り出すWeb開発者。デザインからデプロイメントまで：人々が使う製品を構築します。',
       experience: [
         {
           role: '創業者 & フルスタック開発者',

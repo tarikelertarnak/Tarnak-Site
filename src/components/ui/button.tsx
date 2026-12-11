@@ -39,7 +39,7 @@ export interface ButtonProps {
  * butonlar CANLI ÖLÇÜMDE (CDP, koyu tema) `border-width: 0px` ve
  * `border-radius: 0px` çıkıyordu — aynı sayfada iki farklı buton dili.
  * Kullanıcının istediği referans hero dili: mavi zemin + zıt renk (açık
- * temada siyah, koyu temada beyaz) 1px kenarlık.
+ * temada siyah, koyu temada beyaz) 2px kenarlık.
  *
  * Kayma YOK: kenarlık ve radius her durumda sabittir, hover/active yalnızca
  * renk değiştirir (`hover:!bg-primary/90`). Geometriye dokunan hover
@@ -52,7 +52,7 @@ export function primarySolidClass(isIconOnly = false): string {
   return [
     '!bg-primary !text-primary-fg !opacity-100 !border !border-primary-fg',
     'hover:!bg-primary/90 dark:!bg-primary/80 dark:hover:!bg-primary/70',
-    isIconOnly ? '' : '!rounded-md',
+    isIconOnly ? '' : '!rounded-[var(--radius-md)]',
   ]
     .filter(Boolean)
     .join(' ')
@@ -114,8 +114,8 @@ export function Button({
   const outlineClass
     = variant === 'bordered' || variant === 'ghost'
       ? color === 'primary'
-        ? '!text-primary !border-primary/40 hover:!bg-primary/10'
-        : '!text-foreground !border-foreground/30 hover:!bg-foreground/5'
+        ? '!text-primary !border !border-primary/40 !rounded-[var(--radius-md)] hover:!bg-primary/10'
+        : '!text-foreground !border !border-foreground/30 !rounded-[var(--radius-md)] hover:!bg-foreground/5'
       : ''
 
   const handleClick = (e: MouseEvent<HTMLElement>) => {

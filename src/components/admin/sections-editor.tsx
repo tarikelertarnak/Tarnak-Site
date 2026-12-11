@@ -259,7 +259,7 @@ function Alan({
         <select
           value={String(deger ?? '')}
           onChange={e => onChange(e.target.value)}
-          className="w-full rounded-lg border border-foreground/10 bg-background px-3 py-2 text-sm"
+          className="form-control-search"
         >
           {(spec.secenekler ?? []).map(s => (
             <option key={s} value={s}>

@@ -81,9 +81,22 @@ describe('footer', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('marka metni "AD SOYAD — TAKMAAD" biçiminde ve seçilebilir', () => {
+  it('marka metni "TARIK ELER TARNAK" ve seçilebilir', () => {
     render(<Footer content={CONTENT} />)
-    const brand = screen.getByText(/TARIK ELER — TARNAK/)
+    const brand = screen.getByText(/TARIK ELER TARNAK/)
     expect(brand.className).toContain('select-text')
+  })
+
+  it('2026-12-07: footer bağlantılarını tekrarlamıyor', () => {
+    render(<Footer content={CONTENT} />)
+    const hrefs = [...document.querySelectorAll('footer a[href]')].map(a =>
+      a.getAttribute('href'),
+    )
+    // Her sayfa linki tam bir kez yer alır — /gizlilik artık tek.
+    expect(hrefs.filter(h => h === '/about')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/projects')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/blog')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/gizlilik')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/now')).toHaveLength(1)
   })
 })

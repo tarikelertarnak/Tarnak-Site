@@ -17,8 +17,8 @@ import localFont from 'next/font/local'
  *
  * KAZANÇ:
  *  · Yalnızca kullanılan alt kümeler (10 dosya: 5 ağırlık × 2 alt küme)
- *  · `preload: true` → kritik font HTML'de `<link rel=preload>` ile gelir,
- *    LCP beklemez.
+ *  · `preload: false` → 10 ağırlık/alt küme dosyası ilk boyamada gereksiz yere
+ *    indirilmez; tarayıcı yalnızca gerçekten kullanılan ağırlığı ister.
  *  · `display: 'swap'` → font yüklenene kadar sistem fontu gösterilir,
  *    CLS oluşmaz (performans bütçesi: CLS ≤ 0.1).
  *  · `adjustFontFallback` → satır yüksekliği farkını telafi eder.
@@ -88,9 +88,9 @@ export const montserrat = localFont({
   ],
   variable: '--font-montserrat',
   display: 'swap',
-  preload: true,
-  // Aşağı yönlü preload: bu yazı tipi LCP metni (hero başlığı) için kritik.
-  // Next 15+ `preload` ile ilgili harici font dosyalarında öncelik verir.
+  preload: false,
+  // Çoklu ağırlık + alt küme preload'u sayfa başına 10 gereksiz istek
+  // üretiyordu; tarayıcı ihtiyaç olan yüzü kendisi seçer.
   fallback: [
     'system-ui',
     'Segoe UI',

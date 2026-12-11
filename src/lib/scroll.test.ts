@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HEADER_HEIGHT,
   prefersReducedMotion,
+  resetScrollPosition,
   SCROLL_GAP,
   SCROLL_OFFSET,
   scrollToElement,
@@ -97,6 +98,14 @@ describe('hareket azaltma tercihi', () => {
 })
 
 describe('scrollToY / scrollToTop / scrollToElement', () => {
+  it('rota değişiminde belgeyi x ve y ekseninde sıfırlar', () => {
+    resetScrollPosition()
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 0,
+      left: 0,
+      behavior: 'auto',
+    })
+  })
   it('negatif konumu 0a kırpar, ondalığı yuvarlar', () => {
     scrollToY(-120)
     expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })

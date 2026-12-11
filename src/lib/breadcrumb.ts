@@ -60,12 +60,12 @@ export const CRUMBS: Record<string, CrumbsI18n[]> = {
 }
 
 /** Bir yazının crumb'ı: Ana sayfa > Blog > Yazı başlığı. */
-export function postCrumbs(title: string): CrumbsI18n[] {
+export function postCrumbs(title: string, href = '/blog'): CrumbsI18n[] {
   return [
     { labelKey: 'nav.home', href: '/' },
     { labelKey: 'nav.blog', href: '/blog' },
-    // Başlık kullanıcı verisidir — çevrilmez.
-    { labelKey: `__raw:${title}`, href: '/blog' },
+    // Başlık kullanıcı verisidir — çevrilmez. Yaprak kendi yazısına gider.
+    { labelKey: `__raw:${title}`, href },
   ]
 }
 

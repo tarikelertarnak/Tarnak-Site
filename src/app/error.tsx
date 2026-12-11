@@ -1,7 +1,13 @@
 'use client'
 
+import type { Metadata } from 'next'
 import { useT } from '@/components/locale-provider'
 import { Button } from '@/components/ui/button'
+
+export const metadata: Metadata = {
+  title: 'Bir sorun oluştu — Tarık Eler',
+  robots: { index: false, follow: false },
+}
 
 export default function GlobalError({
   reset,

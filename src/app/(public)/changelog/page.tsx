@@ -1,21 +1,31 @@
 import type { Metadata } from 'next'
 
+import { LoginRequiredGate } from '@/components/auth/login-required-gate'
 import { FadeUpItem, FadeUpSection } from '@/components/fade-up-section'
 import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
 import { ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { getPhase6 } from '@/lib/phase6-server'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-static'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Değişiklikler — TARIK ELER - TARNAK'
+  const title = 'Değişiklikler — Tarık Eler'
   const desc = 'Siteye yapılmış değişiklikler ve güncellemeler.'
   return {
     title,
     description: desc,
-    alternates: { canonical: '/changelog' },
-    openGraph: { title, description: desc, url: '/changelog', type: 'website' },
+    alternates: { canonical: canonicalUrl('/changelog') },
+    openGraph: {
+      title,
+      description: desc,
+      url: canonicalSiteUrl('/changelog'),
+      type: 'website',
+      siteName: 'Tarık Eler (Tarnak)',
+      images: [{ url: assetSiteUrl('/opengraph-image'), width: 1200, height: 630, alt: title }],
+    },
+    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image')] },
   }
 }
 
@@ -25,8 +35,9 @@ export default async function ChangelogPage() {
   const entries = changelog?.entries ?? []
 
   return (
-    <div className="min-h-screen w-full relative">
-      <main id="main" className="w-full">
+    <LoginRequiredGate next="/changelog/">
+      <div className="min-h-screen w-full relative">
+        <main id="main" className="w-full">
         <Section
           className="flex-col pt-[var(--section-space)]"
           id="changelog"
@@ -89,6 +100,7 @@ export default async function ChangelogPage() {
           </FadeUpSection>
         </Section>
       </main>
-    </div>
+      </div>
+    </LoginRequiredGate>
   )
 }

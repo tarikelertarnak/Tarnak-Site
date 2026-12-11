@@ -5,6 +5,7 @@ import type { SiteContent } from '@/lib/content'
 import type { SessionUser } from '@/lib/supabase/session'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { ContactQuickMenu } from '@/components/contact-quick-menu'
 import { FadeUpSection } from '@/components/fade-up-section'
 import { useT } from '@/components/locale-provider'
 import { Button } from '@/components/ui/button'
@@ -12,11 +13,7 @@ import { Card, CardBody, CardFooter } from '@/components/ui/card'
 import {
   ArrowLeftIcon,
   ErrorIcon,
-  MailIcon,
-  MapPinIcon,
-  PhoneIcon,
   SendIcon,
-  socialIcon,
 } from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import {
@@ -25,20 +22,16 @@ import {
   PhoneInput,
 } from '@/components/ui/phone-input'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { SectionRail } from '@/components/ui/section-rail'
 import { Textarea } from '@/components/ui/textarea'
 import { useContactForm } from '@/hooks/use-contact-form'
-import { buildContactChannels } from '@/lib/contact-channels'
 import { scrollToElement } from '@/lib/scroll'
 import { HONEYPOT_FIELD } from '@/lib/validations'
 
 /**
- * Iletisim karti / yerel ikonlar KALDIRILDI.
- *
- * Eskiden e-posta, telefon ve konum uc ayri kart olarak ciziliyordu; her
- * biri ayri bir kutu kapliyor, konumun harita baglantilari da kartin icinde
- * sikisiyordu. Artik hepsi tek bir aranabilir acilir menude
- * (`ContactQuickMenu`) — kopyala butonlari ve Instagram/GitHub gibi tum
- * sosyal kanallarla birlikte.
+ * İletişim kanalları TEK KAYNAKTA: `ContactQuickMenu` (2026-12-03 Boss).
+ * Eskiden e-posta/telefon/konum ayrı kart satırlarıydı; artık hepsi
+ * "İletişim Bilgileri" comboboxunda toplanıyor — sayfada tekrar yok.
  */
 
 /**
@@ -224,71 +217,14 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
       {/* Iletisim yollari — tek aranabilir acilir menu (e-posta, telefon,
           konum ve tum sosyal kanallar + kopyala butonlari). */}
       <FadeUpSection className="w-full">
-        <div className="mx-auto w-full max-w-6xl">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(() => {
-              const channels = buildContactChannels(content, t)
-              const builtin = channels.filter(c => c.kind !== 'social')
-              const social = channels.filter(c => c.kind === 'social')
-              return (
-                <>
-                  {builtin.map(c => (
-                    <a
-                      key={c.id}
-                      href={c.href}
-                      target={c.href?.startsWith('http') ? '_blank' : undefined}
-                      rel={c.href?.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      className="flex items-center gap-3 rounded-lg border border-foreground-200/15 bg-background px-4 py-3 transition-colors hover:border-primary/40 hover:bg-foreground-200/10"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
-                        {c.icon === 'email' && <MailIcon size={18} />}
-                        {c.icon === 'phone' && <PhoneIcon size={18} />}
-                        {c.icon === 'location' && <MapPinIcon size={18} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-foreground">
-                          {c.label}
-                        </span>
-                        <span className="block truncate text-[11px] text-foreground-500">
-                          {c.value}
-                        </span>
-                      </span>
-                    </a>
-                  ))}
-                  {social.length > 0 && (
-                    <div className="sm:col-span-2">
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground-500">
-                        {t('contact.socials')}
-                      </p>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {social.map(c => (
-                          <a
-                            key={c.id}
-                            href={c.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-3 rounded-lg border border-foreground-200/15 bg-background px-4 py-3 transition-colors hover:border-primary/40 hover:bg-foreground-200/10"
-                          >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
-                              {socialIcon(c.icon, 18)}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-semibold text-foreground">
-                                {c.label}
-                              </span>
-                              <span className="block truncate text-[11px] text-foreground-500">
-                                {c.value}
-                              </span>
-                            </span>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )
-            })()}
-          </div>
+        <div className="mx-auto flex w-full max-w-6xl justify-center">
+          {/*
+            İLETİŞİM KANALLARI TEK KAYNAK (2026-12-03 Boss):
+            Eskiden e-posta/telefon/konum kartları burada ayrı satırlardı.
+            Artık HEPSİ "İletişim Bilgileri" comboboxunda (`ContactQuickMenu`)
+            toplandı — ayrı kart/satır YOK, bilgi tekrar etmesin.
+          */}
+          <ContactQuickMenu content={content} />
         </div>
         {/*
           BÖLÜM BOŞLUĞU (2026-10-06, kullanıcı: "Butonlar hiçbir yerde
@@ -355,7 +291,7 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
                     value={formData.contactMethod}
                     onChange={e =>
                       switchContactMethod(e.target.value as 'email' | 'phone')}
-                    className="h-12 w-full rounded-xl border border-foreground-200/20 bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary/50 sm:w-44 [&>option]:bg-background"
+                    className="form-control form-control-search form-control-full form-control-method w-full sm:w-44 [&>option]:bg-surface-2"
                   >
                     <option value="email">{t('contact.methodEmail')}</option>
                     <option value="phone">{t('contact.methodPhone')}</option>
@@ -364,6 +300,8 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
                     <PhoneInput
                       label={t('contact.phone')}
                       value={phoneValue}
+                      fullHeight
+                      className="w-full flex-1"
                       onChange={(v) => {
                         setPhoneValue(v)
                         updateField('contactValue', `+${v.code}${v.number}`)
@@ -465,9 +403,13 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
       id="contact"
       framed
     >
-      {titleBlock}
-      <div aria-hidden className="h-[var(--section-gap)]" />
-      {contentBlock}
+      <SectionRail index="04" label={content.contact.subtitle}>
+        <div className="flex w-full flex-col">
+          {titleBlock}
+          <div aria-hidden className="h-[var(--section-gap)]" />
+          {contentBlock}
+        </div>
+      </SectionRail>
     </Section>
   )
 }

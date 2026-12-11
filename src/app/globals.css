@@ -68,6 +68,12 @@ a.hover\:text-white:hover {
    uyum için `--tsurface` de `--tsurface-1`'e eşitlendi.
 */
 @theme inline {
+  /* `border-primary-fg` / `ring-primary-fg` sınıfları bu köprüye bakar.
+     Daha önce YOKTU: Tailwind sınıfı üretmiyor, auth göstergesinin çerçevesi
+     `currentColor` (koyu temada koyugri) kalıyordu. Değer `--tprimary-fg`
+     (açık #000 / koyu #fff) — zemin üstündeki yazı/ikonla aynı kaynak. */
+  --color-primary-fg: var(--tprimary-fg);
+
   /* Themed color tokens — `t*` vars flip with the .dark/.light class so the
        SAME utility (e.g. text-foreground) reads "white-ish" in dark mode and
        "black-ish" in light mode. primary (blue) stays identical in both. */
@@ -93,7 +99,11 @@ a.hover\:text-white:hover {
   --color-foreground-900: var(--tfg-900);
   --color-foreground-950: var(--tfg-950);
   --color-primary: var(--tprimary);
+  --color-primary-accent: var(--tprimary-accent);
   --color-primary-foreground: var(--tprimary-fg);
+  --color-signature: var(--tsignature);
+  --color-note: var(--tmuted-note);
+  --color-rule: var(--trule);
   --color-secondary: var(--tsecondary);
   --color-secondary-foreground: var(--tsecondary-fg);
   --color-success: #10b981;
@@ -140,7 +150,12 @@ html[data-theme='light'] {
   --tfg-800: #18181b;
   --tfg-900: #09090b;
   --tfg-950: #000000;
+  /* Marka vurgusunun KURUMSAL kaynağı. Buton zemini `--tprimary`, koyu
+     temada kontrast için ayrı ton kullanır; metin/ikon/çizgi vurgusu ise
+     daima `--tprimary-accent` üzerinden bu jetona bağlanır. */
+  --tbrand: #1d4ed8;
   --tprimary: #3b82f6;
+  --tprimary-accent: var(--tbrand);
   /* Kullanıcı isteği (2026-10-05): açık temada primary buton yazısı ve
      * ikonu SİYAH. Önceden her iki temada da beyazdı; mavi zemin üstünde
      * beyaz okunuyordu ama istenen görünüm bu değil.
@@ -157,6 +172,9 @@ html[data-theme='light'] {
      * İki temada aynı mavi yerine iki farklı ton kullanılıyor çünkü
      * kontrast yönü temayla birlikte ters dönüyor. */
   --tprimary-fg: #000000;
+  --tsignature: #b8462b;
+  --tmuted-note: #6b6f6a;
+  --trule: #d6d4cc;
   --tsecondary: #3b82f6;
   --tsecondary-fg: #000000;
 }
@@ -188,8 +206,15 @@ html[data-theme='dark'] {
   --tfg-800: #e4e4e7;
   --tfg-900: #fafafa;
   --tfg-950: #ffffff;
+  /* Buton zemini beyaz metinle 5.17:1; ince mavi METİN/ÇİZGİ için #1d4ed8
+     koyu kartta 2.44:1 olduğundan AA altında kalır — o yüzden accent eşlemesi
+     #60a5fa. Marka jetonu hâlâ --tbrand (#1d4ed8), tek kaynak korunur. */
   --tprimary: #2563eb;
+  --tprimary-accent: #60a5fa;
   --tprimary-fg: #ffffff;
+  --tsignature: #ff6a45;
+  --tmuted-note: #9aa099;
+  --trule: #272b28;
   --tsecondary: #60a5fa;
   --tsecondary-fg: #ffffff;
 }
@@ -317,6 +342,8 @@ html {
   /* Overscroll/boşlukta görünen zemin — tema varsayılanı koyu, class'larla yönetilir */
   background-color: #000000;
   scroll-behavior: smooth;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Zoom (Ctrl+scroll) ve dar ekranlarda yatay taşma düzeni kaydırıyordu.
@@ -396,8 +423,8 @@ html.dark {
 */
 :root {
   --ant-color-link: #e4e4e7 !important;
-  --ant-color-link-hover: #0761d5 !important;
-  --ant-color-link-active: #0761d5 !important;
+  --ant-color-link-hover: var(--tprimary-accent) !important;
+  --ant-color-link-active: var(--tprimary-accent) !important;
 
   /*
       BÖLÜM BOŞLUK SİSTEMİ (2026-10-06, kullanıcı isteği).
@@ -429,7 +456,7 @@ html.dark {
       bu TEK sabit boşluk olur. Ayarlar da orta alanın içine bu boşluk kadar
       içeriden oturur (`inset: var(--layout-gap)`).
   */
-  --layout-gap: 10px;
+  --layout-gap: 12px;
   --layout-panel-width: 264px;
   --layout-right-width: 264px;
 }
@@ -449,8 +476,8 @@ html.dark {
 
 html[data-theme='light'] {
   --ant-color-link: #3f3f46 !important;
-  --ant-color-link-hover: #004dba !important;
-  --ant-color-link-active: #004dba !important;
+  --ant-color-link-hover: var(--tprimary-accent) !important;
+  --ant-color-link-active: var(--tprimary-accent) !important;
 }
 
 /*
@@ -460,14 +487,14 @@ html[data-theme='light'] {
 */
 [class*='css-var'] {
   --ant-color-link: #e4e4e7 !important;
-  --ant-color-link-hover: #0761d5 !important;
-  --ant-color-link-active: #0761d5 !important;
+  --ant-color-link-hover: var(--tprimary-accent) !important;
+  --ant-color-link-active: var(--tprimary-accent) !important;
 }
 
 html[data-theme='light'] [class*='css-var'] {
   --ant-color-link: #3f3f46 !important;
-  --ant-color-link-hover: #004dba !important;
-  --ant-color-link-active: #004dba !important;
+  --ant-color-link-hover: var(--tprimary-accent) !important;
+  --ant-color-link-active: var(--tprimary-accent) !important;
 }
 
 /*
@@ -526,19 +553,34 @@ html[data-theme='light'] a.text-foreground-600 {
 */
 footer nav a {
   color: #52525b !important;
+  text-decoration-line: none;
   transition: color var(--duration-fast, 200ms) var(--ease-out, ease);
 }
 
-footer nav a:hover {
-  color: #18181b !important;
+footer nav a:hover,
+footer nav a:focus-visible {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
+/* Footer links stay quiet at rest and become clearly actionable on interaction. */
 html[data-theme='dark'] footer nav a {
   color: #a1a1aa !important;
 }
 
-html[data-theme='dark'] footer nav a:hover {
-  color: #ffffff !important;
+footer nav a.footer-link {
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
+}
+
+footer nav a.footer-link:hover,
+footer nav a.footer-link:focus-visible {
+  color: var(--tprimary) !important;
+  text-decoration: underline;
 }
 
 html[data-theme='dark'] {
@@ -548,6 +590,182 @@ html[data-theme='dark'] {
 html[data-theme='light'] {
   background-color: #ffffff;
   color-scheme: light;
+}
+
+/* ── Form control — TEK design-system yüzeyi ─────────────────────
+   Kök neden (2026-12-06): LobeInput/LobeTextArea bir DIŞ div + gerçek
+   <input>/<textarea> çizer. Eski `.form-control [class*='input']` seçicisi
+   sarmalayıcıya da, iç öğeye de aynı zemin/çerçeveyi verdiği için çift kutu
+   oluşuyordu. Artık kuralın SAHİBİ açıkça `.form-control-box` ve `.auth-input`:
+   bunlar yalnızca Lobe sarmalayıcısını sıfırlar, gerçek kontrol yüzeyi tek
+   seviyede kalır. Ham <select> gibi doğrudan kontroller de aynı sınıfla
+   stillenir. Kenar 1px, radius 8px; padding tam 12/16, compact 8/12.
+*/
+.form-control {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.form-control-box,
+.form-control-box input,
+.form-control-box textarea,
+.form-control-box select,
+.auth-input input,
+.auth-input textarea,
+.auth-input [class*='input'] {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  color: var(--tfg-900) !important;
+  background-color: var(--tsurface-2) !important;
+  border: 1px solid var(--tsurface-border) !important;
+  border-radius: var(--radius-md) !important;
+  padding: 12px 16px !important;
+  box-shadow: none !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+/* Lobe sarmalayıcısı yalnızca taşıyıcı: kendi zemin/çerçeve/padding'i SIFIR,
+   gerçek <input>/<textarea> tek kutu olarak kalır. */
+.form-control-box.auth-input,
+.auth-input,
+.form-control-auth {
+  box-shadow: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  /* LobeInput dış div'i 32px'e sabitliyordu; gerçek input 46px olduğu için
+     flex `items-end` satırında 7-8px aşağı taşıyordu. Sarmalayıcı içeriğe
+     göre büyür, böylece select ve input aynı taban çizgisinde kalır. */
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.form-control-box input:focus,
+.form-control-box textarea:focus,
+.form-control-box select:focus,
+.auth-input input:focus,
+.auth-input textarea:focus,
+.auth-input [class*='input']:focus {
+  border-color: var(--tsurface-border) !important;
+  outline: var(--focus-ring) solid var(--tprimary) !important;
+  outline-offset: var(--focus-offset) !important;
+  box-shadow: none !important;
+}
+
+.form-control-box [data-invalid] input,
+.form-control-box [data-invalid] textarea,
+.form-control-box [data-invalid] select,
+.auth-input [data-invalid] input,
+.auth-input [data-invalid] textarea {
+  border-color: #ef4444 !important;
+}
+
+.form-control-box input::placeholder,
+.form-control-box textarea::placeholder,
+.auth-input input::placeholder,
+.auth-input textarea::placeholder {
+  color: var(--tfg-500);
+  opacity: 1;
+}
+
+.form-control-box input[type='checkbox'],
+.form-control-box input[type='radio'] {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  accent-color: var(--tprimary) !important;
+}
+
+/* Compact/arama sınıfı bazen doğrudan <select>/<input>, bazen Input/Textarea
+   sarmalayıcısının className'i olarak gelir. Yalnızca GERÇEK kontrolü boya:
+   sarmalayıcıdiv'i değil. `:is()` ile doğrudan kontroller, alt seçicilerle
+   Lobe sarmalayıcısının içindeki kontrol seçilir. */
+.form-control-search:is(input, textarea, select),
+.form-control-search input:not([type='checkbox']):not([type='radio']),
+.form-control-search textarea,
+.form-control-search [class*='input'],
+.form-control-compact:is(input, textarea, select),
+.form-control-compact input:not([type='checkbox']):not([type='radio']),
+.form-control-compact textarea,
+.form-control-compact [class*='input'] {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  color: var(--tfg-900) !important;
+  background-color: var(--tsurface-2) !important;
+  border: 1px solid var(--tsurface-border) !important;
+  border-radius: var(--radius-md) !important;
+  padding: 8px 12px !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+/* `.form-control-search` paddingi 8px/12px, yüksekliği içeriğe bağlı.
+   İletişim formundaki ham <select> gibi tam boyut alanlarda 41px çiziliyor;
+   o alan `.form-control` sözleşmesine alınır (12px/16px, 48px). */
+.form-control-search.form-control-full,
+.form-control-search.form-control-full input,
+.form-control-search.form-control-full textarea,
+.form-control-search.form-control-full select,
+html.dark .form-control-search.form-control-full,
+html.dark .form-control-search.form-control-full input,
+html.dark .form-control-search.form-control-full textarea,
+html.dark .form-control-search.form-control-full select {
+  padding: 12px 16px !important;
+}
+
+/* `form-control-full` tek başına da tam boy (12/16) sözleşmesi taşır:
+   PhoneInput satır içi kullanımda (iletişim formu) select ile aynı 46px'e
+   oturur. Compact/arama sınıfıyla birlikte geldiğinde bu kural sonra
+   geldiği için kazanır. */
+.form-control-full:is(input, textarea, select),
+.form-control-full input:not([type='checkbox']):not([type='radio']),
+.form-control-full textarea {
+  padding: 12px 16px !important;
+}
+
+/* İletişim yöntemi seçicisi: `.form-control-search` içindeki
+   `width:100% !important`, Tailwind `sm:w-44` sınıfını eziyordu — canlı
+   ölçümde select 176px yerine 900px çiziliyordu. Bu tek alan için genişliği
+   kutu sözleşmesine alıyoruz: mobilde tam satır, sm+ 176px. */
+.form-control-method.form-control-search {
+  width: 100% !important;
+  /* Input ile birebir: 20px satır + 24px padding + 2px kenar = 46px.
+     Ham <select> line-height'i yok saydığı için yükseklik açık verilir. */
+  height: 46px !important;
+}
+
+@media (min-width: 640px) {
+  .form-control-method.form-control-search {
+    width: 11rem !important;
+  }
+}
+
+.form-control-search:is(input, textarea, select):focus,
+.form-control-search:hover,
+.form-control-search:focus-visible,
+.form-control-search input:not([type='checkbox']):not([type='radio']):focus,
+.form-control-search textarea:focus,
+.form-control-search [class*='input']:focus,
+.form-control-compact:is(input, textarea, select):focus,
+.form-control-compact:hover,
+.form-control-compact:focus-visible,
+.form-control-compact input:not([type='checkbox']):not([type='radio']):focus,
+.form-control-compact textarea:focus,
+.form-control-compact [class*='input']:focus {
+  border-color: var(--tsurface-border) !important;
+  outline: var(--focus-ring) solid var(--tprimary) !important;
+  outline-offset: var(--focus-offset) !important;
+  box-shadow: none !important;
 }
 
 /* ---------- İmleç (cursor) düzeltmeleri ---------- */
@@ -594,12 +812,143 @@ textarea {
 }
 
 /* ---------- Metin seçimi ----------
-   Önce yarı saydam bir mavi vardı: textbox odaktayken tüm yazı seçili gibi
-   mavi görünüyordu. Artık yumuşak, açık tema uyumlu bir ton; input içinde
-   okunabilirliği bozmuyor. */
-::selection {
-  background: color-mix(in srgb, var(--tprimary) 22%, transparent);
-  color: inherit;
+   TEK KAYNAK `tokens.css`. Buradaki ikinci tanım kaldırıldı: tokens.css
+   globals.css'ten SONRA yükleniyor; iki kural site genelinde farklı seçim
+   rengi üretiyordu. Sarı vurgu LobeUI ThemeProvider'dan gelir. */
+
+/*
+ * Henry (21st.dev) referansından defter/hero dokusu (2026-12-08).
+ * Site jetonlarına bağlı: açık temada krem kağıt, koyu temada koyu defter;
+ * mavi vurgu `--tprimary`. Glow/yok, yalnız ince yatay çizgiler + kağıt dokusu.
+ */
+.hero-note {
+  background-color: color-mix(
+    in srgb,
+    var(--tsurface-0) 88%,
+    var(--tsignature) 3%
+  );
+}
+
+.hero-note__paper {
+  opacity: 0.8;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--trule) 70%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--trule) 70%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 56px 56px;
+  mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 35%,
+    black 30%,
+    transparent 78%
+  );
+}
+
+.hero-note__rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: var(--trule);
+}
+
+.hero-note__rule--a {
+  top: 28%;
+}
+.hero-note__rule--b {
+  bottom: 18%;
+}
+
+.hero-note__portrait {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  width: min(100%, 340px);
+  border: 1px solid var(--trule);
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--tsurface-1) 82%, transparent);
+  transform: rotate(-1.5deg);
+}
+
+.hero-note__portrait::before {
+  content: '';
+  position: absolute;
+  inset: 18px;
+  border: 1px dashed var(--trule);
+  border-radius: var(--radius-md);
+}
+
+.hero-note__stamp {
+  position: absolute;
+  right: -14px;
+  bottom: 18px;
+  padding: 6px 12px;
+  border: 2px solid var(--tsignature);
+  border-radius: var(--radius-md);
+  color: var(--tsignature);
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  background-color: var(--tsurface-0);
+  transform: rotate(-8deg);
+}
+
+/* ── Teknik Defter: mono meta etiketi + bölüm rayı (design-brief.md) ──
+   Yalnızca etiket, sayı ve kural çizgisi. Butonlar/glow yok; hareket
+   yalnızca kural çizgisinin `scaleX` genişlemesi (bkz. section-rail.tsx). */
+.meta-label {
+  font-family: var(--font-mono-stack);
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+  letter-spacing: var(--tracking-meta);
+  text-transform: uppercase;
+}
+
+.section-rail__rule {
+  height: 1px;
+  background-color: var(--trule);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-rail__rule {
+    transform: none !important;
+  }
+}
+
+/* Vitae kayıt satırı hover'ı: yalnızca zemin tonu, geometri kaymaz. */
+.note-row {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.note-row:hover {
+  background-color: color-mix(in srgb, var(--tfg) 4%, transparent);
+}
+
+/* Marka ayıracı: sola yaslı editoryal çizgi (Teknik Defter). */
+.brand-divider-area {
+  margin-top: 14px;
+  margin-bottom: 25px;
+  line-height: 14px;
+  text-align: left;
+}
+
+.brand-divider-text {
+  color: var(--tsignature);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 14px;
+  vertical-align: middle;
 }
 
 /* 2026-10-13: input/textarea için AYRI seçim rengi KALDIRILDI.
@@ -629,52 +978,22 @@ select:-webkit-autofill {
   }
 }
 
-/* ---------- Kaydırma çubuğu ---------- */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+/* ---------- Kaydırma çubuğu ----------
+   TEK KAYNAK `tokens.css` (2026-12-03). Buradaki ikinci tanım tokens.css'ten
+   ÖNCE yüklendiği için hiçbir zaman kazanmıyordu; kaldırıldı ki iki ayrı
+   renk tanımı birbirini ezmesin. */
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+/* ---------- Odak halkası ----------
+   TEK KAYNAK `tokens.css` — buradaki kapsamsız ikinci tanım kaldırıldı. */
 
-::-webkit-scrollbar-thumb {
-  background: rgba(7, 97, 213, 0.35);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(7, 97, 213, 0.6);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-html[data-theme='light'] ::-webkit-scrollbar-thumb {
-  background: rgba(0, 77, 186, 0.4);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-/* ---------- Odak halkası ---------- */
-:focus-visible {
-  outline: 2px solid #0761d5;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* Sohbet yazma alanı: odakta mavi halka/çerçeve ÇIKMAZ (2026-10-13 kullanıcı
-   isteği). Metin alanları tarayıcıda TIKLAMADA da `:focus-visible` eşler,
-   bu yüzden üstteki global halka bu alanda görünüyordu. Kapsam yalnız bu
-   alan: diğer sayfalardaki odak halkaları aynen kalır. Odak geri bildirimi
-   kabın kendi çok hafif zemin değişimiyle verilir (focus-within, mavi DEĞİL). */
+/* Sohbet yazma alanı da tek odak sözleşmesine bağlı. Kök neden: burada
+   outline'ı tamamen sıfırlamak WCAG 2.4.7 ihlaliydi ve kullanıcı "odak
+   görünmüyor" şikâyetinin kaynağıydı. Diğer form alanlarıyla aynı halka. */
 .chat-composer-field:focus,
 .chat-composer-field:focus-visible {
-  outline: none;
+  outline: var(--focus-ring) solid var(--tprimary);
+  outline-offset: var(--focus-offset);
   box-shadow: none;
-  border-color: transparent;
 }
 
 /* Admin sekme şeridi: yatay kaydırma ÇUBUĞU gizli — kaydırma oklarla ve
@@ -944,9 +1263,6 @@ html[data-theme='light'] .bg-\[\#16161a\] {
 html[data-theme='light'] .markdown-body code {
   background: rgba(0, 0, 0, 0.06);
 }
-html[data-theme='light'] .markdown-body pre {
-  background: #f4f4f6;
-}
 html[data-theme='light'] .markdown-body th {
   background: rgba(0, 0, 0, 0.04);
 }
@@ -1021,10 +1337,11 @@ html[data-theme='light'] .markdown-body th {
 }
 
 .markdown-body pre {
-  background: #16161a;
-  border: 1px solid var(--color-default-100);
-  border-radius: 8px;
-  padding: 1em;
+  position: relative;
+  background: var(--tsurface-2);
+  border: 1px solid var(--tsurface-border);
+  border-radius: var(--radius-md);
+  padding: 2.25rem 1rem 1.25rem;
   overflow-x: auto;
   margin: 1em 0;
 }
@@ -1069,15 +1386,19 @@ html[data-theme='light'] .markdown-body th {
 }
 
 /* ── Komut paleti (cmdk) focus sifirlama ─────────────────────────
-   Aranan input/kapsayici uzerinde mavi cerceve/halka cikmasini
-   kesin olarak engeller (tarayici + cmdk kendi stilleri dahil). */
-[cmdk-input-wrapper] input:focus,
-[cmdk-input-wrapper] input:focus-visible,
+   Arama kutusunda genel form dilinin 1px border'ı geçerli; odak halkası
+   aynı jetondan, fazla gölge yok (2026-12-06). */
+[cmdk-input-wrapper] input:focus-visible {
+  outline: var(--focus-ring) solid var(--tprimary) !important;
+  outline-offset: var(--focus-offset) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--tsurface-border) !important;
+}
+
 [cmdk-root]:focus {
   outline: none !important;
   outline-style: none !important;
   box-shadow: none !important;
-  border-color: transparent !important;
 }
 
 /* ── Admin paneli sekme yazilari SECILEBILIR (2026-10-07) ─────────────
@@ -1095,21 +1416,6 @@ html[data-theme='light'] .markdown-body th {
   user-select: text;
   cursor: pointer;
 }
-/*
- * Kod blokları — `pre` içine etiket + kopyala düğmesi sığar.
- * Stiller `code-copy-enhancer.tsx` tarafından eklenen sınıflara ait.
- * Sade koyu zemin, glow YOK.
- */
-.markdown-body pre {
-  position: relative;
-  padding: 1.25rem 1rem;
-  padding-top: 2.25rem;
-  border-radius: var(--radius-lg, 0.75rem);
-  border: 1px solid var(--tborder, rgba(255, 255, 255, 0.1));
-  background: var(--tsurface-2, #121214);
-  overflow-x: auto;
-}
-
 .markdown-body pre code {
   display: block;
   font-family:
@@ -1118,7 +1424,7 @@ html[data-theme='light'] .markdown-body th {
   line-height: 1.7;
   background: none;
   padding: 0;
-  color: var(--foreground);
+  color: var(--tfg-900);
   white-space: pre;
 }
 
@@ -1130,7 +1436,7 @@ html[data-theme='light'] .markdown-body th {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--foreground);
+  color: var(--tfg-900);
   opacity: 0.45;
 }
 
@@ -1143,10 +1449,10 @@ html[data-theme='light'] .markdown-body th {
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.2;
-  color: var(--foreground);
-  background: var(--background);
-  border: 1px solid var(--tborder, rgba(255, 255, 255, 0.12));
-  border-radius: 0.375rem;
+  color: var(--tfg-900);
+  background: var(--tsurface-3);
+  border: 1px solid var(--tsurface-border);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -1171,9 +1477,9 @@ html[data-theme='light'] .markdown-body th {
 /* Inline kod — blok kodlardan ayrışsın diye `pre code` hariç tutuldu */
 .markdown-body :not(pre) > code {
   padding: 0.15em 0.35em;
-  border-radius: 0.3rem;
-  background: var(--tsurface-2, #121214);
-  border: 1px solid var(--tborder, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-xs);
+  background: var(--tsurface-3);
+  border: 1px solid var(--tsurface-border);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
 }

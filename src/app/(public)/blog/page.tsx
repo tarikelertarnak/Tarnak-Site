@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb'
 import { RememberListPath } from '@/components/remember-list-path'
 import { BlogSection } from '@/components/sections/blog-section'
 import { getPosts } from '@/lib/blog'
+import { CRUMBS, resolveCrumbs } from '@/lib/breadcrumb'
+import { t } from '@/lib/i18n'
 import { getStaticLocale } from '@/lib/i18n-server'
-import { siteUrl } from '@/lib/site-url'
+import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
 // 2026-10-03: ISR KALDIRILDI. revalidate=300 incremental cache (KV) her render'da bir OKUMA+YAZMA yapiyordu; Workers Free 10 ms CPU limitinde bu I/O worker'i asiliyordu (/donate 20 sn+ sonsuz timeout, bazen 200). Sayfa artik tam statik: KV yok, render yok. Admin icerik degisikligi deploy ile yayinlanir.
 export const dynamic = 'force-static'
@@ -15,16 +18,30 @@ export const dynamic = 'force-static'
 // (self-canonical degil, cross-canonical) ve Google'a "bu sayfa / ile ayni"
 // sinyali gidiyordu. Asagida kendi kimligini aliyor.
 export const metadata: Metadata = {
-  title: 'Blog — TARIK ELER - TARNAK',
+  title: 'Blog — Tarık Eler (Tarnak)',
   description:
-    'TARIK ELER blog: posts on Next.js, TypeScript, React and AI. Software development notes, projects and learnings.',
-  alternates: { canonical: '/blog' },
+    'Tarık Eler (Tarnak) blogu: Next.js, TypeScript, React ve yapay zeka üzerine yazılar. Yazılım geliştirme notları, projeler ve öğrenilenler.',
+  alternates: { canonical: canonicalUrl('/blog') },
   openGraph: {
     type: 'website',
-    url: siteUrl('/blog'),
-    title: 'Blog — TARIK ELER - TARNAK',
+    url: canonicalSiteUrl('/blog'),
+    title: 'Blog — Tarık Eler (Tarnak)',
     description:
-      'Posts on Next.js, TypeScript, React and AI. Software development notes, projects and learnings.',
+      'Next.js, TypeScript, React ve yapay zeka üzerine yazılar. Yazılım geliştirme notları, projeler ve öğrenilenler.',
+    siteName: 'Tarık Eler (Tarnak)',
+    images: [
+      {
+        url: assetSiteUrl('/opengraph-image'),
+        width: 1200,
+        height: 630,
+        alt: 'TARIK ELER',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Blog — Tarık Eler (Tarnak)',
+    images: [assetSiteUrl('/opengraph-image')],
   },
 }
 
@@ -39,6 +56,7 @@ export default async function BlogPage() {
           (Lighthouse: "Document does not have a main landmark") → normal blok.
           İç `div` zaten boşluk/margin'ı taşıdığı için düzen değişmez. */}
       <main id="main" className="w-full">
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/blog'], k => t('tr', k))} />
         {/*
           ÜST BOŞLUK (2026-10-13, breadcrumb kaldırıldı): BlogSection'ın
           kendi `pt-16 sm:pt-24 lg:pt-32`'si + `framed` iç dolgusu

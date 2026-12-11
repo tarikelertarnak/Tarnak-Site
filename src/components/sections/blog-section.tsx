@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { LoadMoreButton } from '@/components/ui/load-more-button'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { SectionRail } from '@/components/ui/section-rail'
 import { StarRating } from '@/components/ui/star-rating'
 import { scrollToElement } from '@/lib/scroll'
 import { useRowPagination } from '@/lib/use-row-pagination'
@@ -210,8 +211,8 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
             <Button
               href="/blog"
               color="primary"
-              className="h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition-colors hover:bg-primary/90"
-              endContent={<span aria-hidden="true">→</span>}
+              className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90"
+              endContent={<span aria-hidden="true" className="inline-flex"><ArrowUpRightIcon size={15} /></span>}
             >
               {t('blog.all')}
             </Button>
@@ -245,7 +246,9 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
               onClear={() => setSort('newest')}
               placeholder={t('blog.sort')}
               searchPlaceholder={t('blog.searchSort')}
-              ariaLabel={t('blog.sort')}
+              /* label-content-name-mismatch: görünür seçili değer ("En Yeni")
+                 erişilebilir adın İÇİNDE geçmeli; sabit "Sırala" yetmiyor. */
+              ariaLabel={`${t('blog.sort')}: ${t(SORT_LABEL_KEYS[sort])}`}
             />
 
             {allTags.length > 0 && (
@@ -349,7 +352,7 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
                             />
                             <BlogStats slug={post.slug} />
                           </div>
-                          <span className="ml-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg transition-all duration-200 hover:bg-primary/90">
+                          <span className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90">
                             {t('projects.open')}
                             {' '}
                             <ArrowUpRightIcon size={16} />
@@ -395,13 +398,15 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
     )
   }
 
-  // Ana sayfa: tek kart (düzen korunur).
+  // Ana sayfa: tek kart (düzen korunur) + Teknik Defter rayı.
   return (
     <Section className="flex-col pt-[var(--section-space)]" id="blog" framed>
-      <FadeUpSection className="flex w-full flex-col">
-        {titleBlock}
-        {body}
-      </FadeUpSection>
+      <SectionRail index="03" label={t('blog.sub')}>
+        <FadeUpSection className="flex w-full flex-col">
+          {titleBlock}
+          {body}
+        </FadeUpSection>
+      </SectionRail>
     </Section>
   )
 }

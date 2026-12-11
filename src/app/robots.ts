@@ -76,6 +76,42 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: privateRoutes,
       },
+      /*
+       * Arama amaçlı AI crawler'ları AÇIK bırakıyoruz; `*` zaten izin veriyordu.
+       * Ayrı grup, ileride eğitim amaçlı botları ayrı yönetmeyi mümkün kılar.
+       * llms.txt Google tarafından yok sayılır; karar veri kaynağı robots.txt'tir.
+       * Lighthouse geçerliliği için her grupta TEK userAgent satırı.
+       */
+      {
+        userAgent: 'OAI-SearchBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'GPTBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'Claude-SearchBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'PerplexityBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'Google-Extended',
+        allow: '/',
+        disallow: privateRoutes,
+      },
     ],
     // Sitemap TEK kez bildirilir; cogaltmak gerekmez ve gürültü yaratır.
     sitemap: siteUrl('/sitemap.xml'),

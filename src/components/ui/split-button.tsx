@@ -100,7 +100,7 @@ const WRAP = `${HERO_BTN_SHELL} ${HERO_BTN_EDGE} ${HERO_BTN_FG} align-middle sel
  * Parçaya `bg-primary` eklenince `a.bg-primary` kuralı işe yarıyor ve
  * `color: var(--tprimary-fg)` uygulanıyor: light siyah, dark beyaz.
  */
-const PART = `inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-none border-0 bg-primary text-[13px] font-medium no-underline select-text transition-colors ${HERO_BTN_STATE} ${HERO_BTN_FG} focus-visible:outline-none`
+const PART = `relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-none border-0 bg-primary text-[13px] font-medium no-underline select-text transition-colors ${HERO_BTN_STATE} ${HERO_BTN_FG} focus-visible:outline-none`
 
 /** Sag yari: sabit kare + ince ayirici (dış çerçeveyle aynı renk). */
 const ICON_PART = HERO_BTN_DIVIDER
@@ -178,10 +178,17 @@ return null
         // de ikon oldugu icin `iconOnly` her ikisinde de verilmek zorunda.
         const isIcon
           = p.iconOnly ?? (i === lastIndex && !hasContentPart(parts, i))
-        const base = cn(PART,
-          i === 0 ? 'rounded-l-md' : i === lastIndex ? 'rounded-r-md' : '',
-          isIcon ? ICON_PART : MAIN_PART,
-          p.className)
+        // Border ve radius YALNIZCA dış sarmalayıcıda. Parçalar kendi
+        // köşesini yuvarlamaz; `overflow-hidden` dış köşeleri kırpar.
+        // AYIRICI YALNIZCA İKİNCİ+ parçada: ilk parçaya da `border-l`
+        // verilince kabuğun sol kenarıyla çift çizgi oluşuyor, genişlik
+        // 2px şişiyor ve indirme butonu "bozuk" görünüyordu (2026-12-07).
+        const base = cn(
+          PART,
+          i > 0 ? ICON_PART : '',
+          isIcon ? 'px-0' : MAIN_PART,
+          p.className,
+        )
 
         const inner = (
           <>

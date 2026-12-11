@@ -141,7 +141,7 @@ return null
       <div className="mt-8 flex justify-center">
         <Link
           href={ctaHref}
-          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90"
         >
           {ctaLabel}
           <span aria-hidden>→</span>
@@ -264,7 +264,7 @@ return null
             )}
             <span
               aria-hidden
-              className="relative z-10 mt-1.5 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-primary bg-background"
+              className="relative z-10 mt-1.5 h-[15px] w-[15px] shrink-0 rounded-full border border-primary bg-background"
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

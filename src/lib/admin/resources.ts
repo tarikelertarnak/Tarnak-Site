@@ -177,7 +177,7 @@ const PROJECTS: ResourceDef = {
     { name: 'title', label: 'Proje adı', type: 'text', required: true, inTable: true, searchable: true, maxLength: 120 },
     { name: 'slug', label: 'Slug (URL)', type: 'text', placeholder: 'boş bırakılırsa addan üretilir', maxLength: 120 },
     { name: 'description', label: 'Açıklama', type: 'textarea', maxLength: 1000 },
-    { name: 'tech', label: 'Teknolojiler', type: 'tags', inTable: true, help: 'Virgül ile ayır: Next.js, TypeScript' },
+    { name: 'tech', label: 'Teknolojiler', type: 'tags', inTable: true, help: 'Virgül ile ayır: React, Docker' },
     { name: 'repo_url', label: 'Repo bağlantısı', type: 'url' },
     { name: 'demo_url', label: 'Demo bağlantısı', type: 'url' },
     { name: 'image', label: 'Görsel', type: 'image' },

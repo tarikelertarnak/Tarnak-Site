@@ -65,6 +65,27 @@
   --duration-base: 200ms;
   --duration-slow: 320ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Tek odak sözleşmesi — formlar, cmdk ve sohbet yazma alanı bu jetonları
+     kullanır; ayrı ayrı 1px/2px offset veya outline-style sıfırlaması yok. */
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+
+  /* ── Teknik Defter / Editorial Field Notes (design-brief.md, 2026-12-10) ──
+     İmza rengi (rust/turuncu) yalnızca mono etiket, kural çizgisi ve küçük
+     işaretlerde kullanılır. BUTON SÖZLEŞMESİ (AGENTS.md §8) KORUNUR:
+     `--tprimary` mavi kalır; renk palet tablosundaki değişim jeton adına
+     değil ayrı `--tsignature` jetonuna yazılır, böylece tüm `bg-primary`
+     yüzeyleri maviliğini kaybetmez. */
+  --font-mono-stack:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+    'Liberation Mono', monospace;
+  --text-meta: 0.75rem;
+  --leading-meta: 1.4;
+  --tracking-meta: 0.12em;
+  --display-size: clamp(3rem, 9vw, 7.5rem);
+  --content-max: 1360px;
+  --page-gutter: clamp(20px, 5vw, 80px);
 }
 
 /* ── Metin dengeleme ───────────────────────────────────────────
@@ -96,50 +117,72 @@ time {
 }
 
 /* ── Metin seçim rengi ────────────────────────────────────────
-   Varsayılan mavi-siyah çok okunak; mavi tonu marka rengine yakın ve
-   seçili metni sayfadan ayırıyor. */
+   Boss (2026-12-07): "seçme rengi mavi olmuş ... eskisi gibi yap
+   sarımsı bişeydi". LobeUI'nin enjekte ettiği eski sarı (#ffef5c) geri
+   getirildi: sarı zemin + siyah metin. */
+/* LobeUI `ThemeProvider` her tema kutusu için SONRA bir inline
+   `::selection { color:#000; background:yellow9 }` enjekte ediyor. Normal
+   kural aynı özgüllükte olduğu için inline kural kazanıyordu. Kök nedeni
+   kapatmak için tek seçim rengini burada `!important` ile sabitliyoruz; giriş
+   alanları bir istisna değil, aynı renk. */
 ::selection {
-  background: color-mix(in srgb, var(--tprimary) 30%, transparent);
-  color: var(--foreground);
+  background: #ffef5c !important;
+  color: #000 !important;
 }
 
-/* ── Tema uyumlu ince scrollbar ───────────────────────────────
-   Webkit (Chrome/Edge) ve Firefox ayrı ayrı; koyu temada koyu, açık temada
-   açık iz çizgisi. `scrollbar-width: thin` modern Firefox'ta çalışır. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--tprimary) transparent;
+/* ── Kaydırma çubuğu — TEK KAYNAK (2026-12-03) ─────────────────
+   KÖK NEDEN: aynı çubuk İKİ dosyada tanımlıydı — burada %18 soluk gri,
+   globals.css'te mavi. tokens.css globals.css'ten SONRA yüklendiği için
+   soluk gri kazanıyordu; koyu zeminde çubuk GÖRÜNMÜYORDU.
+   Artık tek tanım: marka mavisi tutamak (`--tprimary`) + yüzey izi
+   (`--tsurface-1`). `scrollbar-color` hem Chrome 121+ hem Firefox'ta geçerli. */
+html {
+  scrollbar-color: var(--tprimary) var(--tsurface-1);
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--tsurface-1);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  min-height: 40px;
+  border: 3px solid var(--tsurface-1);
   border-radius: var(--radius-full);
-  border: 2px solid transparent;
-  background-clip: content-box;
+  background: var(--tprimary);
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--tprimary) 55%, transparent);
-  background-clip: content-box;
+  background: color-mix(in srgb, var(--tprimary) 80%, white);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--tsurface-1);
 }
 
 /* ── Tutarlı focus halkası (erişilebilirlik) ───────────────────
    Kenarlıklarda (buton, link) odak halkası `outline` ile çizilir; koyu
    zeminde kalın çizgi daha görünür. `outline-offset` kenarın Dışına çıkar,
    böylece butonun kendi çerçevesiyle karışmaz. */
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--tprimary);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+:where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  summary,
+  label[for],
+  [tabindex],
+  [contenteditable='true']
+):focus-visible {
+  outline: var(--focus-ring) solid var(--tprimary);
+  outline-offset: var(--focus-offset);
 }
 
 /* ── Basma geri bildirimi KALDIRILDI (2026-10-31) ───────────────
@@ -184,5 +227,5 @@ time {
 
 [data-active='true'] h2,
 [data-active='true'] h3 {
-  color: var(--foreground);
+  color: var(--tfg-900);
 }

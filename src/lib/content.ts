@@ -1001,13 +1001,7 @@ async function getDefaultContent(): Promise<SiteContent> {
       toolboxDescription:
         'Explore the technologies I use to build projects and websites.',
       toolbox: [
-        { label: 'Next.js', type: 'link', href: 'https://nextjs.org' },
         { label: 'Tailwind', type: 'link', href: 'https://tailwindcss.com' },
-        {
-          label: 'TypeScript',
-          type: 'link',
-          href: 'https://www.typescriptlang.org',
-        },
         { label: 'Docker', type: 'link', href: 'https://www.docker.com' },
         {
           label: 'PostgreSQL',
@@ -1021,11 +1015,6 @@ async function getDefaultContent(): Promise<SiteContent> {
           label: 'C#',
           type: 'link',
           href: 'https://dotnet.microsoft.com/languages/csharp',
-        },
-        {
-          label: 'npx create next-app',
-          type: 'command',
-          href: 'npx create-next-app@latest my-app',
         },
       ],
       beyondTitle: 'Beyond the Code',
@@ -1065,7 +1054,7 @@ async function getDefaultContent(): Promise<SiteContent> {
       cv: {
         href: '/cv/tarikeler-cv.pdf',
         summary:
-          'Web developer building modern, end-to-end web experiences with Next.js, TypeScript and AI. From design to deploy — I ship products people use.',
+          'Web developer building modern, end-to-end web experiences with AI. From design to deploy — I ship products people use.',
         experience: [],
         education: [
           {
@@ -1108,7 +1097,7 @@ async function getDefaultContent(): Promise<SiteContent> {
       displayName: 'TARIKELER',
       nickname: 'Tarnak',
       title: '',
-      profileImage: '/uploads/profile.png',
+      profileImage: '',
       experience: '',
       firstLanguage: 'Turkish',
       otherLanguages: 'English (A2), German (A1)',

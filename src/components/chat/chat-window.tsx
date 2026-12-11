@@ -341,7 +341,7 @@ return
         <div className="flex items-center gap-3 border-b border-foreground-200/10 px-3 py-2.5 sm:px-4">
           <div className="relative shrink-0">
             <ProfileAvatar profile={profile} size={40} />
-            <span className="border-foreground-200 absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 bg-emerald-500" />
+            <span className="border-foreground-200 absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border bg-emerald-500" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold sm:text-base">

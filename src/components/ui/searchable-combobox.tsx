@@ -175,10 +175,10 @@ setOpen(false)
             ref={panelRef as React.RefObject<HTMLDivElement>}
             data-drawer-portal=""
             style={portalStyle}
-            className="z-50 flex w-64 flex-col overflow-hidden rounded-xl border border-foreground-200/15 bg-background shadow-2xl shadow-black/20"
+            className="z-50 flex w-64 flex-col overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
           >
             {/* Search */}
-            <div className="border-b border-foreground-200/10 p-2">
+            <div className="border-b border-surface-border p-2">
               <div className="relative">
                 <SearchIcon
                   size={13}
@@ -189,7 +189,7 @@ setOpen(false)
                   onChange={e => setQ(e.target.value)}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className="h-8 w-full rounded-lg border border-foreground-200/15 bg-surface-3 pl-8 pr-7 text-xs text-foreground outline-none transition-colors focus:border-primary/60"
+                  className="form-control-search"
                 />
                 {q && (
                   <button

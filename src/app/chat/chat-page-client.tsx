@@ -34,7 +34,14 @@ export function ChatPageClient() {
 
   return (
     <div className="w-full h-[calc(100dvh-var(--header-height))] overflow-hidden flex flex-col">
-      <div className="flex-1 min-h-0 bg-background">
+      {/*
+        SAYFA ZEMİNİ (2026-12-03 Boss: "arka plan rengi bu bölümde yanlış").
+        Önce `bg-background` idi; o jeton KART yüzeyi (`--tsurface-2`, koyu
+        temada #1f1f26). Sonuç: sohbet alanının tamamı kocaman gri bir kart
+        gibi görünüyordu. Sayfa zemini `--tsurface-0` (#0a0a0c / #ffffff);
+        kartlar kendi `bg-background`'ını taşımaya devam eder.
+      */}
+      <div className="flex-1 min-h-0 bg-[var(--tsurface-0)]">
         <Chat
           onMessageClick={onMessageClick}
         />

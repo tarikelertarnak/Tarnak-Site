@@ -141,7 +141,7 @@ describe('contentSchema', () => {
     expect(discord.map(d => d.name)).toEqual(['Discord Channel', 'Discord User'])
     const kanal = discord.find(d => d.name === 'Discord Channel')
     const kullanici = discord.find(d => d.name === 'Discord User')
-    expect(kanal?.href).toBe('https://discord.gg/UFzppNZxDw')
+    expect(kanal?.href).toBe('https://discord.gg/Fp8WbUw4KB')
     expect(kanal?.value).toBe('Tarnak')
     expect(kullanici?.href).toBe('https://discord.com/users/1565472290236268605')
     expect(kullanici?.value).toBe('tarikelertarnak')

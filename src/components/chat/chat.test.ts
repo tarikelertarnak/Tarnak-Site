@@ -428,6 +428,27 @@ describe('chat arayüz sözleşmesi', () => {
       expect(SRC).not.toMatch(/>\s*\{t\('chat\.loading'\)\}\s*</)
     })
 
+    it('ilk yükleme iskeleti kalan ekranın tamamını kaplar', () => {
+      expect(SRC).toContain('h-full min-h-[calc(100dvh-var(--header-height))]')
+      expect(SRC).toContain('bg-[var(--tsurface-0)]')
+    })
+
+    it('mesaj tarihi tek sticky hap taşır; yan çizgi ve kopya yok', () => {
+      expect(SRC).toContain('data-date-badge')
+      expect(SRC).toContain('data-date-sticky')
+      expect(SRC).toContain('sticky top-4 z-20')
+      expect(SRC).toContain('pointer-events-none')
+      expect(SRC.match(/data-date-badge/g)?.length).toBe(1)
+      expect(SRC.match(/data-date-sticky/g)?.length).toBe(1)
+      expect(SRC).not.toContain('h-px min-w-0 flex-1 bg-foreground/15')
+    })
+
+    it('anket formu popup/modal olarak açılır', () => {
+      expect(SRC).toContain('role="dialog"')
+      expect(SRC).toContain('aria-modal="true"')
+      expect(SRC).toContain('fixed inset-0 z-[100]')
+    })
+
     it('hata TAM EKRANI KAPLAMAZ: sohbetin içinde uyarı bandı olur', () => {
       expect(SRC).toMatch(/role="alert"/)
       expect(SRC).not.toMatch(/<ChatNotice icon="❌"/)

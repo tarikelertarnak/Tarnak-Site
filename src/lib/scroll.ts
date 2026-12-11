@@ -55,6 +55,13 @@ export function scrollToTop(): void {
   scrollToY(0)
 }
 
+/** Gerçek rota değişiminde önceki sayfanın konumunu anında temizler. */
+export function resetScrollPosition(): void {
+  if (typeof window === 'undefined')
+    return
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+}
+
 /** Mevcut konumdan `delta` kadar kaydırır (Ctrl+↑/↓ kısayolları). */
 export function scrollByY(delta: number): void {
   if (typeof window === 'undefined')

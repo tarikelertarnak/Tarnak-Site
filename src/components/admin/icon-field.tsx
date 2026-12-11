@@ -201,7 +201,7 @@ export function IconField({
             <select
               value={manual}
               onChange={e => setManual(e.target.value as IconKind | 'auto')}
-              className="rounded-lg border border-foreground/15 bg-transparent px-2 py-1.5 text-xs"
+              className="form-control-search"
             >
               <option value="auto">Otomatik (varsayılan)</option>
               {ICON_KINDS.map(k => (

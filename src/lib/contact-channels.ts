@@ -200,13 +200,17 @@ export function filterChannels(
   })
 }
 
-/** Kanallari gruplayarak sirala: once yerlesik kanallar, sonra sosyal. */
+/** Kanallari kendi baslikli gruplarina ayir (arama sirasini korur). */
 export function groupChannels(channels: readonly ContactChannel[]): {
-  builtin: ContactChannel[]
+  email: ContactChannel[]
+  phone: ContactChannel[]
+  location: ContactChannel[]
   social: ContactChannel[]
 } {
   return {
-    builtin: channels.filter(c => c.kind !== 'social'),
+    email: channels.filter(c => c.kind === 'email'),
+    phone: channels.filter(c => c.kind === 'phone'),
+    location: channels.filter(c => c.kind === 'location'),
     social: channels.filter(c => c.kind === 'social'),
   }
 }

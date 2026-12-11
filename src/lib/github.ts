@@ -217,7 +217,20 @@ async function ghFetch(url: string, init?: RequestInit): Promise<Response> {
   if (token)
     h.Authorization = `Bearer ${token}`
 
-  const { status, body } = await httpsGet(url, h, 60_000)
+  let { status, body } = await httpsGet(url, h, 60_000)
+  /*
+   * 2026-12-10: `.env.local` içindeki GITHUB_TOKEN geçersiz/rotate edilmişse
+   * GitHub 401 döner ve TÜM GitHub uçları (profil, repo, release) ölür.
+   * Token YOK iken public API çalışır; bu yüzden 401/403'te token'sız
+   * bir kez retry ediyoruz. Token geçerliyse zaten ilk istek başarılı olur.
+   */
+  if ((status === 401 || status === 403) && token) {
+    const anonymous = { ...h }
+    delete anonymous.Authorization
+    const retry = await httpsGet(url, anonymous, 60_000)
+    status = retry.status
+    body = retry.body
+  }
   return new Response(body, { status, headers: { 'Content-Type': 'application/json' } })
 }
 

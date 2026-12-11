@@ -233,13 +233,17 @@ export function Drawer({
       {open && (
         <div
           className={
+            /* ORTA PANEL: TopBar'ın altından başlar (`pt-14`), böylece üst
+               çubuk erişilebilir kalır. `z-40` — sol panel (`z-50`) ve sağ
+               panel üstte kalıp tıklanabilir olur. */
             isMiddle
-              /*
-                ORTA PANEL: TopBar'ın altından başlar (`pt-14`), böylece üst
-                çubuk erişilebilir kalır. `z-40` — sol panel (`z-50`) ve sağ
-                panel üstte kalıp tıklanabilir olur.
-              */
-              ? 'fixed inset-0 z-40 pt-14'
+              /* ORTA PANEL YERLEŞİMİ (2026-12-03 Boss): "y ekseninde çok az
+                 alttan/üstten margin, içi o kadar dolu değil → yeniden
+                 boyutlandır". Eskiden `inset-[gap]` ile alanın TAMAMINA
+                 yayılıyordu. Artık dikeyde ortalanır, içeriğe göre boy alır:
+                 üst boşluk = 56px üst çubuk + 16px, alt boşluk 16px.
+                 `max-h-full` yalnız içerik taşarsa devreye girer. */
+              ? 'fixed inset-0 z-40 flex items-center justify-center px-[var(--layout-gap)] pb-4 pt-[4.5rem]'
               : 'fixed inset-0 z-[100]'
           }
         >
@@ -251,8 +255,8 @@ export function Drawer({
           <motion.div
             className={
               isMiddle
-                ? 'absolute inset-0 bg-black/35 backdrop-blur-[2px]'
-                : 'absolute inset-0 bg-black/45 backdrop-blur-[2px]'
+                ? 'absolute inset-0 z-0 bg-black/35 backdrop-blur-[2px]'
+                : 'absolute inset-0 z-0 bg-black/45 backdrop-blur-[2px]'
             }
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -288,8 +292,8 @@ export function Drawer({
                 })}
             className={
               isMiddle
-                ? `absolute inset-[var(--layout-gap)] mx-auto max-w-2xl flex flex-col overflow-hidden rounded-2xl border ${PANEL_SURFACE_BORDER} ${PANEL_SURFACE} shadow-2xl shadow-black/40 outline-none`
-                : `absolute top-0 ${side === 'right' ? 'right-0' : 'left-0'} flex h-full w-full ${width} flex-col border-${side === 'right' ? 'l' : 'r'} ${PANEL_SURFACE_BORDER} ${PANEL_SURFACE} shadow-2xl shadow-black/40 outline-none`
+                ? `relative z-10 w-full max-w-2xl max-h-full flex flex-col overflow-hidden rounded-md border ${PANEL_SURFACE_BORDER} ${PANEL_SURFACE} shadow-none outline-none`
+                : `absolute top-0 z-10 ${side === 'right' ? 'right-0' : 'left-0'} flex h-full w-full ${width} flex-col border-${side === 'right' ? 'l' : 'r'} ${PANEL_SURFACE_BORDER} ${PANEL_SURFACE} shadow-none outline-none`
             }
           >
             {header}

@@ -25,6 +25,7 @@ import { ProfileEditDrawer } from '@/components/profile/profile-edit-drawer'
 import { cn } from '@/components/ui/cn'
 import {
   ChatIcon,
+  ClockIcon,
   CogIcon,
   FolderIcon,
   HouseIcon,
@@ -113,6 +114,7 @@ const NAV_LINKS: NavItem[] = [
   { key: 'blog', labelKey: 'nav.blog', href: '/blog', icon: NewspaperIcon },
   { key: 'about', labelKey: 'nav.about', href: '/about', icon: UserIcon },
   { key: 'contact', labelKey: 'nav.contact', href: '/contact', icon: MailIcon },
+  { key: 'now', labelKey: 'nav.now', href: '/now', icon: ClockIcon },
   { key: 'donate', labelKey: 'nav.donate', href: '/donate', icon: DonateIcon },
   {
     key: 'credits',
@@ -137,6 +139,9 @@ export function Sidebar() {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null)
   const [sessionChecked, setSessionChecked] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  // Alt Giriş/Kayıt pill'i: varsayılan Giriş; fare/klavye hangisine gelirse
+  // aktiflik animasyonla ona kayar, ayrı hover vurgusu YOK (Boss 2026-12-07).
+  const [authHover, setAuthHover] = useState<'login' | 'signup' | null>(null)
 
   useEffect(() => {
     const handler = () => setIsOpen(o => !o)
@@ -291,16 +296,8 @@ setIsOpen(false)
         */}
         <SiteLogo size={28} className="shrink-0 transition-all duration-200 group-hover:opacity-80" />
         <span className="min-w-0 truncate text-sm font-bold tracking-tight whitespace-nowrap sm:text-base">
-          <span className="inline select-text text-foreground transition-colors duration-200 group-hover:text-primary group-focus-visible:text-primary">
-            TARIK ELER
-          </span>
-          {' '}
-          <span className="inline select-text text-foreground/30 transition-colors duration-200 group-hover:text-primary group-focus-visible:text-primary">
-            —
-          </span>
-          {' '}
-          <span className="inline select-text text-foreground transition-colors duration-200 group-hover:text-primary group-focus-visible:text-primary">
-            TARNAK
+          <span className="inline select-text text-foreground transition-colors duration-200 group-hover:text-primary group-focus-visible:text-primary whitespace-nowrap">
+            TARIK ELER - TARNAK
           </span>
         </span>
       </Link>
@@ -351,8 +348,8 @@ setIsOpen(false)
                 'flex items-center gap-3.5 rounded-xl px-3.5 py-3 text-base font-medium',
                 'transition-colors duration-200',
                 active
-                  ? 'bg-primary/15 text-primary'
-                  : 'text-foreground/70 hover:bg-white/5 hover:text-foreground',
+                  ? 'bg-primary text-primary-fg font-bold'
+                  : 'font-medium text-foreground/70 hover:bg-foreground/10 hover:text-foreground',
               )}
             >
               <Icon size={20} />
@@ -375,8 +372,8 @@ setIsOpen(false)
             className={cn(
               'flex items-center gap-3.5 rounded-xl px-3.5 py-3 text-base font-medium transition-colors duration-200',
               isActive('/admin')
-                ? 'bg-primary/15 text-primary'
-                : 'text-foreground/70 hover:bg-white/5 hover:text-foreground',
+                ? 'bg-primary text-primary-fg font-bold'
+                : 'font-medium text-foreground/70 hover:bg-foreground/10 hover:text-foreground',
             )}
           >
             <PanelIcon size={20} />
@@ -388,24 +385,49 @@ setIsOpen(false)
             üstteki armanın altından buraya taşındı — konum artık giriş/kayıt
             satırıyla aynı, kullanıcı onu arıyor bulamıyordu). */}
         {sessionChecked && !sessionUser && (
-          <div className="flex flex-row items-center gap-2">
+          <div
+            role="tablist"
+            aria-label={t('auth.login')}
+            className="relative grid grid-cols-2 gap-1 rounded-[var(--radius-md)] border border-surface-border bg-surface-1 p-1"
+            onMouseLeave={() => setAuthHover(null)}
+          >
+            {/*
+              2026-12-07 (Boss): alt kısımdaki Giriş/Kayıt artık İKİ AYRI
+              buton değil, /login sayfasındaki gibi TEK pill. Varsayılan
+              Giriş seçili; fare hangisinin üzerine gelirse mavi aktiflik
+              animasyonla ona kayar (hover'dan ayrı "ikinci seçili" yok).
+            */}
+            <motion.span
+              aria-hidden="true"
+              initial={false}
+              className="pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-[var(--radius-md)] border border-primary-fg bg-primary"
+              animate={{ x: authHover === 'signup' ? '100%' : '0%' }}
+              transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+            />
             <Link
               href="/login"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-foreground-200/15 bg-background px-3.5 py-3 text-base font-medium text-foreground/80 transition-colors duration-200 hover:border-primary/40 hover:text-foreground"
+              aria-current={pathname === '/login' ? 'page' : undefined}
+              onMouseEnter={() => setAuthHover('login')}
+              onFocus={() => setAuthHover('login')}
+              className="relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-md)] text-[13px] font-semibold text-foreground/70 hover:text-primary transition-colors"
             >
-              <LoginIcon size={18} />
-              <span>{t('nav.login')}</span>
+              <LoginIcon size={16} />
+              <span>{t('auth.login')}</span>
             </Link>
             <Link
               href="/sign"
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3.5 py-3 text-base font-semibold text-primary-foreground transition-colors duration-200 hover:bg-primary/90"
+              aria-current={pathname === '/sign' ? 'page' : undefined}
+              onMouseEnter={() => setAuthHover('signup')}
+              onFocus={() => setAuthHover('signup')}
+              className="relative z-10 flex h-9 items-center justify-center rounded-[var(--radius-md)] text-[13px] font-semibold text-foreground/70 hover:text-primary transition-colors"
             >
-              <span>{t('nav.signup') ?? 'Kayıt Ol'}</span>
+              <span>{t('auth.register')}</span>
             </Link>
           </div>
         )}
         {sessionChecked && sessionUser && (
-          <div className="flex items-center gap-1">
+          <>
+            {/* Profil düğmesi: fotoğraf + ad, sağdan açılan menüyü tetikler. */}
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
@@ -427,19 +449,111 @@ setIsOpen(false)
                 {sessionUser.fullName
                   || sessionUser.username
                   || sessionUser.email
-                  || 'Profil'}
+                  || 'TARIK ELER TARNAK'}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={logout}
-              aria-label={t('nav.logout') ?? 'Çıkış'}
-              title={t('nav.logout') ?? 'Çıkış'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground/60 transition-colors hover:bg-white/5 hover:text-danger"
-            >
-              <LogoutIcon size={19} />
-            </button>
-          </div>
+
+            {/* Sağdan açılan profil menüsü (overlay popup). */}
+            {profileOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+                  onClick={() => setProfileOpen(false)}
+                  aria-hidden="true"
+                />
+                <motion.aside
+                  initial={{ x: '100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '100%' }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+                  style={{ width: 320, maxWidth: '90vw' }}
+                  className="fixed top-0 right-0 z-50 h-full flex flex-col"
+                >
+                  <div className="flex h-full flex-col bg-surface-1 border-l border-surface-border">
+                    {/* Menü başlığı */}
+                    <div className="flex items-center gap-3 rounded-b-xl border-b border-surface-border bg-surface-2 p-5">
+                      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5">
+                        {sessionUser.avatarUrl ? (
+                          <img
+                            src={sessionUser.avatarUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <UserIcon size={22} className="text-foreground/50" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-bold text-foreground">
+                          {sessionUser.fullName
+                            || sessionUser.username
+                            || sessionUser.email
+                            || 'TARIK ELER TARNAK'}
+                        </p>
+                        <p className="text-xs text-foreground/50 truncate">
+                          {sessionUser.email || ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Menü öğeleri */}
+                    <nav className="flex-1 flex flex-col px-4 py-4 overflow-y-auto">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          setIsOpen(false)
+                          window.dispatchEvent(new CustomEvent('settings:open'))
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-white/5"
+                      >
+                        <CogIcon size={18} />
+                        <span>{t('profile.title')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false)
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-white/5"
+                      >
+                        <UserIcon size={18} />
+                        <span>Hesap Ekle</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          setIsOpen(false)
+                          window.dispatchEvent(new CustomEvent('settings:open'))
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-white/5"
+                      >
+                        <PanelIcon size={18} />
+                        <span>Profil</span>
+                      </button>
+                    </nav>
+
+                    {/* Çıkış Yap — en altta */}
+                    <div className="p-4 border-t border-surface-border">
+                      <button
+                        type="button"
+                        onClick={logout}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-danger transition-colors hover:bg-danger-50"
+                      >
+                        <LogoutIcon size={18} />
+                        <span>Çıkış Yap</span>
+                      </button>
+                    </div>
+                  </div>
+                </motion.aside>
+              </>
+            )}
+          </>
         )}
 
         <div className="my-1 border-t border-white/5" />
@@ -490,7 +604,7 @@ setIsOpen(false)
               style={{ width: SIDEBAR_WIDTH, maxWidth: '85vw' }}
               className={cn(
                 'fixed top-0 left-0 z-50 h-full',
-                'border-r border-white/10 bg-[#0a0a0e] shadow-2xl',
+                `border-r ${PANEL_SURFACE_BORDER} ${PANEL_SURFACE}`,
               )}
               role="dialog"
               aria-modal="true"

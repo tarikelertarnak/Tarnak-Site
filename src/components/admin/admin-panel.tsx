@@ -12,7 +12,6 @@ import type {
 import type { GitHubRepo } from '@/lib/github'
 import { Icon } from '@iconify/react'
 import { Tabs } from '@lobehub/ui/base-ui'
-import { useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AiConfigEditor } from '@/components/admin/ai-config-editor'
 import { DataManager } from '@/components/admin/data-manager'
@@ -55,7 +54,6 @@ export function AdminPanel({
   /** Locale'e göre çevrilmiş rol adı (permissions.roleLabel). */
   roleLabel?: string
 }) {
-  const router = useRouter()
   const [content, setContent] = useState<SiteContent>(initialContent)
   const [status, setStatus] = useState<SaveStatus>(null)
   const [saving, setSaving] = useState(false)
@@ -319,11 +317,6 @@ return
     }
   }
 
-  const logout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST' })
-    router.refresh()
-  }
-
   const setHero = (field: keyof SiteContent['hero'], value: string) => {
     setContent(prev => ({ ...prev, hero: { ...prev.hero, [field]: value } }))
   }
@@ -510,10 +503,12 @@ return
     />
   )
 
-  /** Eski "profile" sekmesinin gövdesi — artık bir grubun alt bölümü.
+  /**
+   * Eski "profile" sekmesinin gövdesi — artık bir grubun alt bölümü.
    *  2026-11-08 (kullanıcı isteği): Profil sekmesi TEK yerde genişletildi —
    *  Kişisel Bilgiler · Diller · İletişim · Who Am I? · My Toolbox · CV ·
-   *  Beyond Code · Siber Güvenlik — /about sayfasında görünen her şey. */
+   *  Beyond Code · Siber Güvenlik — /about sayfasında görünen her şey.
+   */
   const profilePane = (
     <div className="space-y-4 pt-4">
       <ProfilePhotoUploader
@@ -1726,23 +1721,6 @@ return tabItems
               TAMAMEN kaldırıldı. Görsel sayfa düzenleyici (Puck) kullanılmıyor;
               içerik artık içerik dosyası + admin formları üzerinden yönetiliyor.
               Bu düğme kaldırılınca `router` de bu blokta kullanılmaz oldu. */}
-          <Button
-            as="a"
-            href="/"
-            color="primary"
-            variant="solid"
-            startContent={<Icon icon="mdi:eye" width={18} height={18} />}
-          >
-            Siteyi Görüntüle
-          </Button>
-          <Button
-            onPress={logout}
-            color="danger"
-            variant="solid"
-            startContent={<Icon icon="mdi:logout" width={18} height={18} />}
-          >
-            Çıkış
-          </Button>
         </div>
       </div>
       {/* İçerik kabı: SADECE dikey kaydırma. Yatayda `clip` kullanılıyor —

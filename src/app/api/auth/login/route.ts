@@ -213,6 +213,16 @@ export async function POST(req: Request) {
     }
   }
 
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    // 2026-12-07 (Boss): yapılandırma yokken createClient() fırlatıyor ve
+    // istemci "Bir hata oluştu. Lütfen tekrar deneyin." alıyordu. Bu bir
+    // kullanıcı hatası değil, sunucu yapılandırması eksikliği → 503.
+    return NextResponse.json(
+      { success: false, message: 'Giriş servisi şu anda yapılandırılmamış. Lütfen daha sonra tekrar deneyin.' },
+      { status: 503 },
+    )
+  }
+
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
