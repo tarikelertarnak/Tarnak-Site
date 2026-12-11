@@ -77,9 +77,10 @@
      `--tprimary` mavi kalır; renk palet tablosundaki değişim jeton adına
      değil ayrı `--tsignature` jetonuna yazılır, böylece tüm `bg-primary`
      yüzeyleri maviliğini kaybetmez. */
+  /* Öncelik: next/font değişkeni (gerçek JetBrains Mono) → stack fallback. */
   --font-mono-stack:
-    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
-    'Liberation Mono', monospace;
+    var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular,
+    Menlo, Consolas, 'Liberation Mono', monospace;
   --text-meta: 0.75rem;
   --leading-meta: 1.4;
   --tracking-meta: 0.12em;

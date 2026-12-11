@@ -8,8 +8,8 @@ export const dynamic = 'force-static'
 // Sunucuda kalan metadata sabit TR'dir (getStaticLocale 'tr' → SEO sinyali Turkce).
 export function generateMetadata() {
   const locale = 'tr' as const
-  // <title> sabit Ingilizce (2026-10-30, kullanici listesi).
-  const title = 'Contributors — Tarık Eler'
+  // <title> TR (SEO dil tutarlılığı, 2026-12-11 güvenlik/SEO denetimi).
+  const title = 'Katkıda Bulunanlar — Tarık Eler'
   return {
     title,
     description: t(locale, 'credits.metaDescription'),

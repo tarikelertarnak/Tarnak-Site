@@ -233,7 +233,8 @@ export function TopBar() {
               onClick={openSidebar}
               aria-label={t('common.toggleSidebar')}
               className={`flex shrink-0 items-center justify-center rounded-lg text-foreground/70 transition-[height,width,color] duration-300 ease-out hover:text-foreground ${
-                scrolled ? 'h-8 w-8' : 'h-9 w-9'
+                // 44px dokunma hedefi (UI eleştirisi 2026-12-11); başlık yüksekliğiyle aynı 44px.
+                'h-11 w-11'
               }`}
             >
               <MenuIcon size={scrolled ? 18 : 20} />
@@ -316,7 +317,8 @@ export function TopBar() {
                  adın parçası olmalı; aksi halde Lighthouse uyarı veriyor. */
               aria-label={`${t('common.search')} ⌘ K`}
               className={`flex shrink-0 min-w-0 items-center justify-between gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-foreground/70 transition-[height,width,color,background-color,border-color] duration-300 ease-out hover:border-white/20 hover:text-foreground min-w-[44px] sm:min-w-[64px] sm:max-w-[220px] md:max-w-[280px] ${
-                scrolled ? 'h-9' : 'h-10'
+                // 44px dokunma hedefi (UI eleştirisi 2026-12-11; 36/40px AA hedef altındaydı).
+                'h-11'
               }`}
             >
               <SearchIcon size={scrolled ? 14 : 16} />

@@ -101,3 +101,41 @@ export const montserrat = localFont({
   ],
   adjustFontFallback: 'Arial',
 })
+
+/*
+ * JetBrains Mono — Teknik Defter etiket/kod/meta sesi (design-brief.md).
+ *
+ * ÖNCE: `--font-mono-stack` yalnızca sistem monospace'lerine düşüyordu; brief'teki
+ * "ikinci font" adımı hiç uygulanmamıştı (2026-12-11 UI eleştirisi). Şimdi aynı
+ * self-hosted desenle latin + latin-ext, 400/700. `preload: false` — yalnızca
+ * mono istenen öğe gerçekten render edilince yüklenir.
+ */
+export const jetbrainsMono = localFont({
+  src: [
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-400-normal.woff2',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+      weight: '700',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff2',
+      weight: '700',
+      style: 'normal',
+    },
+  ],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+  preload: false,
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+  // adjustFontFallback yalnızca 'Arial' | 'Times New Roman' kabul ediyor (TS2322); mono'da metrik eşleştirme yok.
+})

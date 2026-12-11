@@ -126,7 +126,8 @@ export function SectionTitle({
 
   return (
     <div className={cn('flex flex-col items-center justify-center space-y-1.5 sm:space-y-2 text-center', 'pb-8 sm:pb-10 lg:pb-12', gap)}>
-      <p className="animate-gradient bg-gradient-to-r from-[#FBBF24] to-[#00C950] bg-size-300 bg-clip-text font-bold text-transparent text-xs sm:text-sm">
+      {/* İmza rengi mono etiket — gradient slop kaldırıldı (design-brief: "sarı-yeşil gradient yok"). */}
+      <p className="font-mono text-[var(--text-meta)] uppercase tracking-[var(--tracking-meta)] text-signature">
         {subTitle}
       </p>
       <Heading id={headingId} className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">{title}</Heading>

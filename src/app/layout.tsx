@@ -22,7 +22,7 @@ import { VisitTracker } from '@/components/visit-tracker'
 import { VisualEditor } from '@/components/visual-editor'
 import { getContent } from '@/lib/content'
 import { generateCspNonce } from '@/lib/csp-nonce'
-import { montserrat } from '@/lib/fonts'
+import { jetbrainsMono, montserrat } from '@/lib/fonts'
 import { getLocaleDirection, getStaticLocale } from '@/lib/i18n-server'
 import {
   BING_VERIFICATION,
@@ -245,7 +245,7 @@ export default async function RootLayout({
       lang={locale}
       dir={getLocaleDirection(locale)}
       suppressHydrationWarning
-      className={`${initialThemeClass} ${montserrat.variable}`}
+      className={`${initialThemeClass} ${montserrat.variable} ${jetbrainsMono.variable}`}
       data-theme={initialThemeData}
       data-scroll-behavior="smooth"
     >

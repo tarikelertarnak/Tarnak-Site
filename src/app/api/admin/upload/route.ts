@@ -32,6 +32,20 @@ function looksLikeImage(data: Buffer, ext: string): boolean {
   return false
 }
 
+/**
+ * Video imza kontrolü (2026-12-11 güvenlik denetimi LOW) — önceden video
+ * uzantıları içerik kontrolsüz geçiyordu; script gömülü dosya `.mp4` uzantısıyla
+ * yüklenebilirdi. EBML (webm), ftyp kutusu (mp4/mov) imzaları aranır.
+ */
+function looksLikeVideo(data: Buffer, ext: string): boolean {
+  if (data.length < 12)
+    return false
+  if (ext === '.webm')
+    return data[0] === 0x1A && data[1] === 0x45 && data[2] === 0xDF && data[3] === 0xA3
+  // MP4/MOV: 4. baytta 'ftyp' kutu tipi
+  return data.toString('latin1', 4, 8) === 'ftyp'
+}
+
 /** Dosya adını güvenli hale getirir (yol geçişi / tuhaf karakter yok). */
 function safeName(name: string): string {
   const base = path.basename(name).replace(/[^\w.-]/g, '-').slice(-60)
@@ -76,9 +90,10 @@ export async function POST(req: Request) {
   try {
     const buffer = Buffer.from(await file.arrayBuffer())
     const isVideo = ext === '.webm' || ext === '.mp4' || ext === '.mov'
-    if (!isVideo && !looksLikeImage(buffer, ext)) {
+    const contentOk = isVideo ? looksLikeVideo(buffer, ext) : looksLikeImage(buffer, ext)
+    if (!contentOk) {
       return NextResponse.json(
-        { success: false, message: 'Dosya içeriği geçerli bir görsel değil.' },
+        { success: false, message: 'Dosya içeriği geçerli bir görsel/video değil.' },
         { status: 400 },
       )
     }

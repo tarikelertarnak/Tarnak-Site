@@ -32,6 +32,10 @@ export function TechIcon({
   const value = (icon ?? '').trim()
 
   if (/^<svg[\s>]/i.test(value)) {
+    // Sink guard (2026-12-11 güvenlik denetimi): SVG içinde script/event-handler
+    // geçerse içe gömme; sanitize etme fırsatı olmadan yerel ikona düş.
+    if (/<script|on\w+\s*=|javascript:/i.test(value))
+      return null
     return (
       <span
         aria-hidden
