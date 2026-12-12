@@ -1,7 +1,8 @@
-# HANDOVER — Audit Fix (audit-fix branch)
+# HANDOVER — Audit Fix → Production
 
-> Son güncelleme: 2026-12-12 · Branch `audit-fix` · Baseline tag `pre-audit` (`ae645d8`)
-> Tüm ölçümler bu oturumda yeniden alındı; ezbere “bitti” yok.
+> Son güncelleme: 2026-12-12 · Branch `master` (`9e424ca`) · Baseline tag `pre-audit` (`ae645d8`)
+> `audit-fix` (`c7efa4e`) → `master` merge `cd42564` yapıldı, `origin/master` push edildi.
+> Cloudflare production deploy `7f622bf0` başarılı. Tüm ölçümler yeniden alındı; ezbere “bitti” yok.
 
 ## 1. Bu turda yapılanlar
 
@@ -20,34 +21,29 @@
 - Preview `b0712708` (ikinci düzeltme, commit `55d0fe0`): `/api/health` **200**, `/api/admin/session` **200**, `/opengraph-image.png` **200**; `og:image`/`twitter:image` artık `.png` (hashed yok); `/` header'larında HSTS + CSP Report-Only + X-Frame-Options DENY + Permissions-Policy + nosniff + referrer-policy ✅.
 - ego-browser canlı ölçümü (`b0712708`): PROJELER `rgb(37,99,235)` mavi = HAKKIMDA ile aynı; `/now` başlık+içerik ortalı; intro sırasında `body.overflow=hidden`, merkez overlay içinde, Tab engelli (focus değişmiyor), klik navigasyon yapmıyor; NBSP son karakteri 13.3px — görselde `Hi, I'm TARIK ELER` boşluklu.
 - Preview `27b309ca` (çerez düzeltmesi, commit `5837e41`): canlı doğrulandı — intro bitince `site-intro-seen=1` yazılıyor, reload'da overlay **gelmiyor**. Kök neden: `markIntroSeen()` yalnızca reduced-motion dalındaydı; normal yolda hiç çağrılmıyordu.
-- **Yapılacak (bir sonraki adım):** aşağıdaki komutlarla üretim öncesi son kontrol + A–J çift geçişi:
-
-```bash
-BASE=https://<yeni-preview>.tarikelertarnak.pages.dev
-for p in /api/health /api/admin/session /opengraph-image.png /opengraph-image?e4bb80339ee5b08d /; do
-  printf "%s -> " "$p"
-  curl -sS -o /dev/null -w "%{http_code} %{size_download}\n" "$BASE$p"
-done
-curl -sSI "$BASE/" | grep -iE 'strict-transport-security|content-security-policy|x-frame-options|permissions-policy|x-content-type-options|referrer-policy|x-robots-tag'
-```
-
-Beklenen: ilk dört yol 200; `/` 200; header'larda HSTS + CSP Report-Only + XFO + Permissions-Policy + nosniff + referrer-policy görünmeli (A-03).
+- **PRODUCTION (2026-12-12, deploy `7f622bf0`, master `9e424ca`):**
+  - Statik: `/` **200 481837B**, `/blog/` **200 240721B**, `/now/` **200 406924B**, `/opengraph-image.png` **200 34209B**, `/sitemap.xml` **200 2679B**.
+  - Header (`/`): HSTS ✅ · CSP Report-Only (nonce) ✅ · XFO DENY ✅ · Permissions-Policy ✅ · nosniff ✅ · referrer-policy ✅.
+  - HTML: `og:image` ve `twitter:image` = `/opengraph-image.png`, hashed `_next/static/media/` **yok**.
+  - ego-browser canlı (`production-final.mjs`): intro overlay görünür, `body.overflow=hidden`, Tab sonrası focus **BODY** (kilit çalışıyor), intro bitince overlay yok + `site-intro-seen=1` çerezi ✅. `PROJELER`/`HAKKIMDA`/`Now` başlıkları `rgb(59,130,246)` = aynı mavi ✅. `/now` başlık merkez sapması **10px** (görsel olarak ortalı) ✅. Screenshot: `ego/audit-preview-20261212/production-home.png`.
+  - **KRİTİK AÇIK:** `/api/health`, `/api/admin/session`, `/api/content`, `/blog/x/`, `/github/...`, `/admin/`, `/auth/callback` → **500 21B** (canonical host). Dinamik rotalar worker'da ölüyor; A-01'in production'a taşınması başarısız. Ayrıntı + denemeler: `docs/audit-log.md` A-01 "PRODUCTION DOĞRULAMA" bloğu.
 
 ## 3. Hâlâ açık olanlar (NOT DONE)
 
-| #   | Konu                                     | Neden                                                                                      | Çözüm yolu                                                                |
-| --- | ---------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| 1   | A–J çift geçiş + production merge/deploy | Preview'lar (`75cb8ac8`, `b0712708`, `27b309ca`) doğrulandı; kalan canlı A–J + merge onayı | `audit-fix` → `master` merge (onay) → production deploy → canlı A–J       |
-| 2   | A-03 canlı header doğrulama              | ✅ `b0712708`'de doğrulandı (HSTS/CSP/XFO/Permissions/nosniff/referrer)                    | —                                                                         |
-| 3   | Supabase RLS/advisor (A-23)              | Bu ortamda Supabase SQL/PAT/CLI erişimi yok, panel gerekli                                 | Supabase panel → SQL editor → migration dosyalarını uygula, sonucu kaydet |
-| 4   | Lighthouse ≥90 + JS/CSS bütçesi (A-24)   | Prod mobil ölçüm 62 / TBT 610ms; bütçe aşıldı                                              | Chunk analizi + decision-log gerekçe veya gerçek diyet                    |
-| 5   | Google OAuth secret rotation             | Geçmişte sızdı (`0d1f2dc`, `49da9b0`); rotation durumu bilinmiyor                          | Google Cloud Console → credentials rotate → env güncelle                  |
-| 6   | CI `audit-fix` kapsamı                   | `ci.yml` yalnız `master` çalıştırıyor; `gh` oturumu yok                                    | Branch kapsamını genişlet veya master merge sonrası CI'yı oku             |
-| 7   | Search Console / Bing sitemap            | Deploy sonrası submits gerekir                                                             | Production deploy sonrası manuel panel                                    |
+| #   | Konu                                    | Neden                                                                                                                                                                                                                     | Çözüm yolu                                                                                                                                                                                                |
+| --- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A-01 production dinamik rotalar 500** | Canonical host'ta tüm `/api/*` + dinamik sayfalar 500; 4 deploy + en dış try/catch + tanı route denendi, exception modül import aşamasında. Pages internal worker log'una erişim yok; Windows build sharp `.node` hatası. | WSL'de taze `pages:build` + `wrangler pages dev` ile Cloudflare bundle farkını izole et; Pages Functions log'unu Cloudflare dashboard'dan aç; gerekirse OpenNext sürümünü 1.20.6 → bilinen iyi sürüme çek |
+| 2   | A-03 canlı header doğrulama             | ✅ Production `7f622bf0` üzerinde doğrulandı (HSTS/CSP/XFO/Permissions/nosniff/referrer)                                                                                                                                  | —                                                                                                                                                                                                         |
+| 3   | Supabase RLS/advisor (A-23)             | Bu ortamda Supabase SQL/PAT/CLI erişimi yok, panel gerekli                                                                                                                                                                | Supabase panel → SQL editor → migration dosyalarını uygula, sonucu kaydet                                                                                                                                 |
+| 4   | Lighthouse ≥90 + JS/CSS bütçesi (A-24)  | Prod mobil ölçüm 62 / TBT 610ms; bütçe aşıldı                                                                                                                                                                             | Chunk analizi + decision-log gerekçe veya gerçek diyet                                                                                                                                                    |
+| 5   | Google OAuth secret rotation            | Geçmişte sızdı (`0d1f2dc`, `49da9b0`); rotation durumu bilinmiyor                                                                                                                                                         | Google Cloud Console → credentials rotate → env güncelle                                                                                                                                                  |
+| 6   | CI `audit-fix` kapsamı                  | `ci.yml` yalnız `master` çalıştırıyor; `gh` oturumu yok                                                                                                                                                                   | Branch kapsamını genişlet veya master merge sonrası CI'yı oku                                                                                                                                             |
+| 7   | Search Console / Bing sitemap           | Deploy sonrası submits gerekir                                                                                                                                                                                            | Production deploy sonrası manuel panel                                                                                                                                                                    |
 
 ## 4. Yapılmayan (kasıtlı)
 
 - `public/` dizinine dokunulmadı (sadece zaten var olan `public/_headers` korundu).
 - Untracked junk dosyalar (`.playwright-mcp/`, `critique*.mjs`, `site/`, `vault/`, `designer-outbox.md`, `ui-critique-report.md`, `audit-round1.mjs`) commit'e **alınmadı** — denetim artefaktları, ürün kodu değil.
-- Push/deploy otomatik yapılmadı (proje kuralı: deploy kullanıcı onayı ister); ancak mevcut `audit-fix` branch'i zaten push'lı, bu commit push edilecek.
+- Boss açık onayıyla `audit-fix` → `master` merge, remote push ve production deploy yapıldı (Rule 0 preview doğrulaması tamamlandıktan sonra).
+- Geçici diagnostic commit'leri (`3f45526`, `d2a12fd`, `1a9078c`) revert edildi (`9e424ca`); production'da tanı kodu yok.
 - İçerik uydurulmadı: blog feed hâlâ 0 item.
