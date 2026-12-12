@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { contentSchema } from '@/lib/validations'
+import { contactFormSchema, contentSchema } from '@/lib/validations'
 import contentJson from '../../data/content.json'
 
 /**
@@ -214,5 +214,48 @@ describe('contentSchema', () => {
       return
     }
     expect(r.data.hero.logo).toBe('/uploads/logo.png')
+  })
+})
+
+/**
+ * Contact form validation tests (A-04: Turkish name regex).
+ * The regex /^[a-z\s]+$/i rejected Turkish characters (ğ, ü, ş, ı, ö, ç).
+ * Fixed to /^[\p{L}\s]+$/u to support Unicode letters.
+ */
+describe('contactFormSchema — name validation (A-04)', () => {
+  const validBase = {
+    contactMethod: 'email' as const,
+    contactValue: 'test@example.com',
+    message: 'This is a test message with enough length',
+  }
+
+  it('ascii name passes', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'John Doe' }).success).toBe(true)
+  })
+
+  it('turkish name with ğüşiöç passes', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'Denetim Kullanıcı' }).success).toBe(true)
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'Ahmet Yılmaz' }).success).toBe(true)
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'Şebnem Güneş' }).success).toBe(true)
+  })
+
+  it('mixed script name passes', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'John Yılmaz' }).success).toBe(true)
+  })
+
+  it('name with numbers fails', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'John123' }).success).toBe(false)
+  })
+
+  it('name with symbols fails', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'John@Doe' }).success).toBe(false)
+  })
+
+  it('name too short fails', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'A' }).success).toBe(false)
+  })
+
+  it('name too long fails', () => {
+    expect(contactFormSchema.safeParse({ ...validBase, name: 'A'.repeat(51) }).success).toBe(false)
   })
 })

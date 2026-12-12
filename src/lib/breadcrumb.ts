@@ -114,4 +114,7 @@ export const PERMANENT_REDIRECTS: Record<string, string> = {
   // domain değişikliği DNS seviyesinde yapılır.)
   '/profil': '/about',
   '/cv': '/about',
+  // A-18: /rss.xml kullanıcılar/okuyucular için /feed.xml'in eski adı.
+  // Hedef canonical ve sitemap'te (feed alternates üzerinden) mevcut.
+  '/rss.xml': '/feed.xml',
 }

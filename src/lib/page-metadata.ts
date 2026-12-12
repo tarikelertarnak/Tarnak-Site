@@ -59,7 +59,7 @@ export function pageMetadata({
       locale: 'tr_TR',
       images: [
         {
-          url: assetSiteUrl('/opengraph-image'),
+          url: assetSiteUrl('/opengraph-image.png'),
           width: 1200,
           height: 630,
           alt: title,
@@ -70,7 +70,7 @@ export function pageMetadata({
       card: 'summary_large_image',
       title: tamTitle,
       description,
-      images: [assetSiteUrl('/opengraph-image')],
+      images: [assetSiteUrl('/opengraph-image.png')],
     },
   }
 }

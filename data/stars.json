@@ -30,5 +30,13 @@
   "project:Media Player Test": {
     "total": 0,
     "count": 0
+  },
+  "project:db-public": {
+    "total": 3,
+    "count": 1
+  },
+  "project:ActivaterWindows": {
+    "total": 5,
+    "count": 1
   }
 }

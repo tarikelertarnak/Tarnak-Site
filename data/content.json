@@ -1,6 +1,6 @@
 {
   "hero": {
-    "name": "TARIK ELER",
+    "name": "Tarık Eler",
     "tagline": "Yazılımcı & Sistem Mimarı",
     "badge": "",
     "description": "",
@@ -53,28 +53,36 @@
     {
       "name": "GitHub",
       "href": "https://github.com/tarikelertarnak",
-      "icon": "mdi:github"
+      "icon": "mdi:github",
+      "label": "GitHub",
+      "value": "tarikelertarnak"
     },
     {
       "name": "Instagram",
       "href": "https://www.instagram.com/tarikeler_tarnak/",
-      "icon": "mdi:instagram"
+      "icon": "mdi:instagram",
+      "label": "Instagram",
+      "value": "tarikeler_tarnak"
     },
     {
       "name": "LinkedIn",
       "href": "https://www.linkedin.com/in/tar%C4%B1k-eler-238698394/",
-      "icon": "mdi:linkedin"
+      "icon": "mdi:linkedin",
+      "label": "LinkedIn",
+      "value": "Tarık Eler"
     },
     {
       "name": "YouTube",
       "href": "https://www.youtube.com/channel/UCuyBHNFeTvBkZryFRfk4CQg",
-      "icon": "mdi:youtube"
+      "icon": "mdi:youtube",
+      "label": "YouTube",
+      "value": "TARIKELER-TARNAK"
     },
     {
       "name": "Discord Channel",
-      "href": "https://discord.gg/UFzppNZxDw",
+      "href": "https://discord.gg/Fp8WbUw4KB",
       "icon": "mdi:discord",
-      "label": "Discord Channel",
+      "label": "Discord Grup",
       "value": "Tarnak"
     },
     {
@@ -96,37 +104,37 @@
     "toolbox": [
       {
         "label": "HTML",
-        "icon": "",
+        "icon": "simple-icons:html5",
         "type": "link",
         "href": "https://developer.mozilla.org/en-US/docs/Web/HTML"
       },
       {
         "label": "CSS",
-        "icon": "",
+        "icon": "simple-icons:css3",
         "type": "link",
         "href": "https://developer.mozilla.org/en-US/docs/Web/CSS"
       },
       {
         "label": "JavaScript",
-        "icon": "",
+        "icon": "simple-icons:javascript",
         "type": "link",
         "href": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"
       },
       {
         "label": "C#",
-        "icon": "",
+        "icon": "simple-icons:csharp",
         "type": "link",
         "href": "https://learn.microsoft.com/en-us/dotnet/csharp/"
       },
       {
         "label": "Python",
-        "icon": "",
+        "icon": "simple-icons:python",
         "type": "link",
         "href": "https://www.python.org"
       },
       {
         "label": "SQL",
-        "icon": "",
+        "icon": "simple-icons:postgresql",
         "type": "link",
         "href": "https://www.postgresql.org/docs/current/sql.html"
       }
@@ -135,9 +143,14 @@
     "beyondDescription": "Kod yazmadığım zamanlarda neler yaptığımı, ilgi alanlarımı ve hobilerimi keşfet.",
     "interests": [
       {
-        "label": "Donanım",
-        "icon": "mdi:laptop",
-        "content": "Bilgisayarlar ve diğer teknolojilerle uğraşmayı seviyorum."
+        "label": "Koşmak",
+        "icon": "simple-icons:runkeeper",
+        "content": "Doğada ve pistlerde koşmak, zihni ferahlatıyor ve energimi yeniliyor."
+      },
+      {
+        "label": "Müzik Dinlemek",
+        "icon": "simple-icons:musicbrainz",
+        "content": "Çeşitli türlerde müzik dinlemek, kod yazarken odaklanmamı sağlıyor."
       },
       {
         "label": "Yapay Zeka",
@@ -173,7 +186,7 @@
     ],
     "cv": {
       "href": "/cv/tarikeler-cv.pdf",
-      "summary": "Next.js, TypeScript ve yapay zeka ile modern, uçtan uca web deneyimleri üreten web geliştirici. Tasarımdan deploy'a — insanların kullandığı ürünler geliştiriyorum.",
+      "summary": "Yapay zeka ile modern, uçtan uca web deneyimleri üreten web geliştirici. Tasarımdan deploy'a — insanların kullandığı ürünler geliştiriyorum.",
       "experience": [],
       "education": [
         {
@@ -202,12 +215,12 @@
     "description": "Bir mesaj bırakın ya da merhaba deyin. Anında görünür."
   },
   "profile": {
-    "firstName": "TARIK",
-    "lastName": "ELER",
-    "displayName": "TARIK ELER",
+    "firstName": "Tarık",
+    "lastName": "Eler",
+    "displayName": "Tarık Eler",
     "nickname": "TARNAK",
     "title": "Yazılımcı & Sistem Mimarı",
-    "profileImage": "/uploads/profile.png",
+    "profileImage": "",
     "experience": "",
     "firstLanguage": "Türkçe",
     "otherLanguages": "İngilizce (A2), Almanca (A1)"
@@ -221,8 +234,8 @@
     "successText": "Bana ulaştığın için teşekkürler! Mesajını aldım, en kısa sürede sana döneceğim.",
     "email": "tarikelertarnak@gmail.com",
     "phone": "+90 5518957215",
-    "location": "https://www.google.com/maps/place/Fetih,+S%C3%B6nmez+Sk.+No:5,+42030+Karatay%2FKonya/@37.8750305,32.5391801,17z/data=!4m6!3m5!1s0x14d09ab31a659e3d:0x594d704ce1aa1698!8m2!3d37.8750305!4d32.5391801!16s%2Fg%2F11c4h6twdh?entry=ttu&g_ep=EgoyMDI2MDkwMi4wIKXMDSoASAFQAw%3D%3D",
-    "locationYandex": "https://yandex.com.tr/maps/101474/konya/?ll=32.539234%2C37.875019&mode=whatshere&utm_source=share&whatshere%5Bpoint%5D=32.539225%2C37.875038&whatshere%5Bzoom%5D=17&z=21"
+    "location": "https://www.google.com/maps",
+    "locationYandex": "https://yandex.com/maps"
   },
   "settings": {
     "githubUsername": "tarikelertarnak",
@@ -230,7 +243,7 @@
     "backgroundImage": ""
   },
   "footer": {
-    "copyright": "TARIK ELER"
+    "copyright": "Tarık Eler"
   },
   "phase6": {
     "now": {
@@ -238,8 +251,8 @@
       "intro": "Bu sayfa ne yaptığımı kısa tutar: öğrendiğim konular, üzerinde çalıştığım işler ve takip ettiklerim. Alttaki GitHub bloğu build sırasında otomatik güncellenir.",
       "updated": "31 Ekim 2026",
       "learning": [
-        "Next.js 16 App Router: force-static sınırları, prerender ve cache davranışı",
-        "TypeScript strict modda zod ile API sözleşmeleri ve doğrulama katmanları",
+        "App Router: force-static sınırları, prerender ve cache davranışı",
+        "zod ile API sözleşmeleri ve doğrulama katmanları",
         "Cloudflare Workers'ta 10 ms CPU bütçesine sığan static-first mimari"
       ],
       "building": [
