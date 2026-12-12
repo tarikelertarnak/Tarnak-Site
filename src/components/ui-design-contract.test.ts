@@ -31,6 +31,13 @@ describe('açılış ekranı (intro-overlay)', () => {
     expect(src).toContain('INTRO_REPLAY_EVENT')
     expect(src).toContain('markIntroSeen()')
   })
+
+  it('normal (reduced-motion dışı) yol da bitince çerezi yazıyor', () => {
+    // 2026-12-12 canlı ölçüm: markIntroSeen() yalnızca reduced-motion
+    // dalında çağrılıyordu -> çerez hiç yazılmıyor, animasyon her
+    // ziyarette tekrar oynuyordu. `out -> gone` geçişi de yazmak zorunda.
+    expect(src).toContain('setTimeout(() => {\n      played.current = true\n      markIntroSeen()')
+  })
 })
 
 describe('pROJELER ve signature rengi mavi', () => {

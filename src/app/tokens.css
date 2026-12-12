@@ -72,7 +72,7 @@
   --focus-offset: 2px;
 
   /* ── Teknik Defter / Editorial Field Notes (design-brief.md, 2026-12-10) ──
-     İmza rengi (rust/turuncu) yalnızca mono etiket, kural çizgisi ve küçük
+     İmza rengi (mavi, site DNA; Boss 2026-12-12) yalnızca mono etiket, kural çizgisi ve küçük
      işaretlerde kullanılır. BUTON SÖZLEŞMESİ (AGENTS.md §8) KORUNUR:
      `--tprimary` mavi kalır; renk palet tablosundaki değişim jeton adına
      değil ayrı `--tsignature` jetonuna yazılır, böylece tüm `bg-primary`
