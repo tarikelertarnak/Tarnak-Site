@@ -67,6 +67,8 @@ yarn-error.log*
 !/scripts/schema-ads.sql
 # Onarim migration'i — sir icermez, surumlenmeli.
 !/scripts/schema-fixes.sql
+# Windows next build'i icin gerekli OG font patch'i (A-02; sır icermez).
+!/scripts/patch-og-font.cjs
 
 # Bunlar sir/sema iceriyor — repoda kalmasin (SUPABASE_DB_PW kullanirlar)
 scripts/pg-test.mjs

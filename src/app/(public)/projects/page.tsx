@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     siteName: 'Tarık Eler (Tarnak)',
     images: [
       {
-        url: assetSiteUrl('/opengraph-image'),
+        url: assetSiteUrl('/opengraph-image.png'),
         width: 1200,
         height: 630,
         alt: 'TARIK ELER',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Projects — Tarık Eler (Tarnak)',
-    images: [assetSiteUrl('/opengraph-image')],
+    images: [assetSiteUrl('/opengraph-image.png')],
   },
 }
 

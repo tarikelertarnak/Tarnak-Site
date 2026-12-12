@@ -51,7 +51,7 @@ export async function generateMetadata() {
       siteName: 'Tarık Eler (Tarnak)',
       images: [
         {
-          url: assetSiteUrl('/opengraph-image'),
+          url: assetSiteUrl('/opengraph-image.png'),
           width: 1200,
           height: 630,
           alt: 'Tarık Eler (Tarnak)',
@@ -61,7 +61,7 @@ export async function generateMetadata() {
     twitter: {
       card: 'summary_large_image',
       title: `${baslik} — Tarık Eler (Tarnak)`,
-      images: [assetSiteUrl('/opengraph-image')],
+      images: [assetSiteUrl('/opengraph-image.png')],
     },
   }
 }

@@ -114,7 +114,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: [
         {
-          url: assetSiteUrl('/opengraph-image'),
+          url: assetSiteUrl('/opengraph-image.png'),
           width: 1200,
           height: 630,
           alt: 'Tarık Eler — Portfolio',
@@ -193,7 +193,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: [assetSiteUrl('/opengraph-image')],
+      images: [assetSiteUrl('/opengraph-image.png')],
     },
   }
 }
@@ -293,7 +293,7 @@ export default async function RootLayout({
                   'Tarık Eler Tarnak',
                 ],
                 'url': SITE_URL,
-                'image': `${SITE_URL}/opengraph-image`,
+                'image': `${SITE_URL}/opengraph-image.png`,
                 // Profil "Meslek / Rol" ile TEK değer (2026-10-12 kullanıcı isteği):
                 // ana sayfa alt başlığı, `profile.title` ve yapısal veri aynı metni söyler.
                 'jobTitle': 'Programmer & Vibe Coder',

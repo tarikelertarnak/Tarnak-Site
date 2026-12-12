@@ -26,7 +26,7 @@ export const contactFormSchema = z
       .string()
       .min(2, 'Name must be at least 2 characters')
       .max(50, 'Name must not exceed 50 characters')
-      .regex(/^[a-z\s]+$/i, 'Name can only contain letters and spaces'),
+      .regex(/^[\p{L}\s]+$/u, 'Name can only contain letters and spaces'),
     contactMethod: z.enum(['email', 'phone']),
     contactValue: z
       .string()

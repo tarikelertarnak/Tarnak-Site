@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     locale: 'tr_TR',
     images: [
       {
-        url: assetSiteUrl('/opengraph-image'),
+        url: assetSiteUrl('/opengraph-image.png'),
         width: 512,
         height: 512,
         alt: 'TARNAK logo',

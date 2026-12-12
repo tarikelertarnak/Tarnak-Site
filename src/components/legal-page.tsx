@@ -102,8 +102,8 @@ export async function legalMetadata(
       url: canonicalSiteUrl(yol),
       type: 'website',
       siteName: 'Tarık Eler (Tarnak)',
-      images: [{ url: assetSiteUrl('/opengraph-image'), width: 1200, height: 630, alt: baslik }],
+      images: [{ url: assetSiteUrl('/opengraph-image.png'), width: 1200, height: 630, alt: baslik }],
     },
-    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image')] },
+    twitter: { card: 'summary_large_image', title, images: [assetSiteUrl('/opengraph-image.png')] },
   }
 }

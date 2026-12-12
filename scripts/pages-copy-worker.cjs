@@ -232,6 +232,26 @@ if (fs.existsSync(handlerPath)) {
   fs.writeFileSync(handlerPath, code);
   console.log(`[pages-copy-worker] injected ${imported.length} isomorphic imports (nodejs_compat_v2 dynamic require fix)`);
   }
+  // A-01 (2026-12-12): bu patch YUKARIDAKI idempotency guard'IN DISINDA olmali.
+  // Cloudflare taze build'de alsMarker yok -> else calisir, ama onceki denemede
+  // bu blok else ICINDEydi ve marker varsa (local) atlaniyordu; Cloudflare'de ise
+  // `code` yazildiktan SONRA uygulanmali ki taze handler uzerinde de islesin.
+  // Next 16.5.0 getMiddlewareConfig() require(join(distDir,"server",
+  // FUNCTIONS_CONFIG_MANIFEST)) yapiyor; workerd "No such module" firlatir,
+  // err.code TASIMADIGI icin Next'in ENOENT catch'i yakalayamaz -> tum dinamik
+  // rotalar 500 (env'siz /api/health dahil). Yalniz bu catch'e mesaj kontrolu ekle.
+  {
+    let fresh = fs.readFileSync(handlerPath, 'utf8');
+    const needle = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware(){}';
+    const repl = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND"&&!/No such module/.test(String(err2&&err2.message)))throw err2}}async loadNodeMiddleware(){}';
+    const n = fresh.split(needle).length - 1;
+    if (n === 1) {
+      fs.writeFileSync(handlerPath, fresh.replace(needle, repl));
+      console.log('[pages-copy-worker] workerd No such module catch genisletildi (A-01)');
+    } else {
+      console.log(`[pages-copy-worker] WARN: No such module catch bulunamadi/ambig (${n}) — A-01 yamasi atlandi`);
+    }
+  }
 } else {
   console.log('[pages-copy-worker] handler.mjs not found — nothing to patch');
 }
@@ -435,7 +455,7 @@ ensureModule('picocolors');
   const buildIds = fs.existsSync(cacheRoot)
     ? fs.readdirSync(cacheRoot).filter((d) => !d.startsWith('__') && fs.statSync(path.join(cacheRoot, d)).isDirectory())
     : [];
-  for (const name of ['sitemap.xml', 'feed.xml']) {
+  for (const name of ['sitemap.xml', 'feed.xml', 'opengraph-image']) {
     let written = false;
     for (const b of buildIds) {
       const c = path.join(cacheRoot, b, name + '.cache');
@@ -443,8 +463,10 @@ ensureModule('picocolors');
       try {
         const j = JSON.parse(fs.readFileSync(c, 'utf8'));
         if (typeof j.body === 'string' && j.body.length) {
-          fs.writeFileSync(path.join(openNextDir, name), j.body);
-          console.log(`[pages-copy-worker] extracted ${name} (${j.body.length} bayt) -> static asset`);
+          const outName = name === 'opengraph-image' ? 'opengraph-image.png' : name;
+          const encoding = name === 'opengraph-image' ? 'base64' : 'utf8';
+          fs.writeFileSync(path.join(openNextDir, outName), j.body, encoding);
+          console.log(`[pages-copy-worker] extracted ${name} (${j.body.length} bayt) -> static asset ${outName}`);
           written = true;
           break;
         }
@@ -587,7 +609,9 @@ const routesExclude = [];
   const routesPath = path.join(openNextDir, '_routes.json');
   const routes = {
     version: 1,
-    include: ['/admin', '/admin/*', '/api/*', '/auth/*', '/blog/*', '/github/*'],
+    // A-02: /opengraph-image (Next file-convention URL, ?hash ile) worker'a
+    // duser; cache'deki PNG govdesini dondurur. Statik .png varyanti exclude'da.
+    include: ['/admin', '/admin/*', '/api/*', '/auth/*', '/blog/*', '/github/*', '/opengraph-image'],
     exclude: [
       // pages-copy-worker ustunde prerender edilen sayfalar (/, /about, ...)
       // onceki blokta toplandi; onlar da static servise veriliyor.
@@ -606,8 +630,10 @@ const routesExclude = [];
       // govdeden yaziyor (yukaridaki blok). Bu yuzden iki dosya artik guvenle
       // exclude edilebilir: statik servis, 0 CPU, 500 yok. Wildcard
       // ('/*.xml') yerine dosya adi — var olmayan XML'leri kapsam dişi birakir.
+      // 2026-12-11: /opengraph-image.png eklendi (A-02 fix).
       '/sitemap.xml',
       '/feed.xml',
+      '/opengraph-image.png',
       // 2026-10-02: /site.webmanifest 404 veriyordu — .webmanifest uzantisi exclude
       // listesinde yoktu, dosya worker'a dusuyordu. PWA manifest'i de Pages'in
       // static servisine verilmeli.
