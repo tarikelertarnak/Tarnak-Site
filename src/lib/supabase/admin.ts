@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import 'server-only'
 
 /**
  * Service-role Supabase client — yalnızca sunucu tarafında (API route).
@@ -23,8 +24,11 @@ export function createAdminClient(): SupabaseClient {
       persistSession: false,
     },
     global: {
-      fetch: (input, init) =>
-        fetch(input, { ...init, signal: AbortSignal.timeout(25_000) }),
+      fetch: Object.assign(
+        (input: RequestInfo | URL, init?: RequestInit) =>
+          globalThis.fetch(input, { ...(init || {}), signal: AbortSignal.timeout(25_000) }),
+        { preconnect: () => {} },
+      ) as unknown as typeof globalThis.fetch,
     },
   })
   return adminClient

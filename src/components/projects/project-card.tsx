@@ -24,12 +24,12 @@ import {
   SearchIcon,
   StarOutlineIcon,
 } from '@/components/ui/icons'
+import { ProjectFeedback } from '@/components/ui/project-feedback'
 import { SplitButton } from '@/components/ui/split-button'
-import { StarRating } from '@/components/ui/star-rating'
 import {
-  readProjectStats,
-  recordDownload,
-  recordProjectView,
+  fetchProjectStats,
+  recordDownloadAsync,
+  recordProjectViewAsync,
 } from '@/lib/project-stats'
 
 function useProjectStats(title: string) {
@@ -37,19 +37,24 @@ function useProjectStats(title: string) {
   const [downloads, setDownloads] = useState(0)
 
   useEffect(() => {
-    const s = readProjectStats(title)
-    setViews(s.views)
-    setDownloads(s.downloads)
+    let alive = true
+    fetchProjectStats(title).then((s) => {
+      if (alive) {
+        setViews(s.views)
+        setDownloads(s.downloads)
+      }
+    })
+    return () => { alive = false }
   }, [title])
 
   // View count: Open Page / Open in GitHub / /github/OWNER/REPO visit —
   // the same user counts only ONCE per project (dedup flag).
   const recordView = () => {
-    setViews(recordProjectView(title))
+    recordProjectViewAsync(title).then(setViews)
   }
 
   const trackDownload = () => {
-    setDownloads(recordDownload(title))
+    recordDownloadAsync(title).then(setDownloads)
   }
 
   return { views, downloads, recordView, trackDownload }
@@ -105,29 +110,45 @@ return null
   return m ? { owner: m[1], repo: m[2] } : null
 }
 
-/** Release asset adından hedef platform — bilinmeyenler (zip/yml/blockmap vb.) OS'siz kalır. */
-function assetOS(name: string): OSKey | undefined {
+/**
+ * Release asset adından hedef platform.
+ *
+ * ⚠️ Windows SCRIPT'leri de Windows'tur (2026-10-21 düzeltmesi): canlıda
+ * `ActivaterWindows`'un v2.5.0/.cmd/.ps1 asset'leri "Other" grubuna düşüyordu
+ * çünkü yalnizca `.exe` taniniyordu. Sonuç: en yeni sürümler Windows altinda
+ * hiç görünmüyor, "Latest" ise yanlislikla eski `.exe`'yi (v1.0.0) gosteriyordu.
+ * `.cmd`/`.bat`/`.ps1`/`.msi`/`.msix` → Windows. Bilinmeyenler (zip/yml/…) OS'siz.
+ */
+export function assetOS(name: string): OSKey | undefined {
   const n = name.toLowerCase()
-  if (n.endsWith('.exe'))
-return 'windows'
-  if (n.endsWith('.dmg'))
-return 'macos'
+  if (
+    n.endsWith('.exe')
+    || n.endsWith('.msi')
+    || n.endsWith('.msix')
+    || n.endsWith('.cmd')
+    || n.endsWith('.bat')
+    || n.endsWith('.ps1')
+  ) {
+    return 'windows'
+  }
+  if (n.endsWith('.dmg') || n.endsWith('.pkg'))
+    return 'macos'
   if (n.endsWith('.appimage') || n.endsWith('.deb') || n.endsWith('.rpm'))
     return 'linux'
   if (n.endsWith('.apk'))
-return 'android'
+    return 'android'
   if (n.includes('ios'))
-return 'ios'
+    return 'ios'
   return undefined
 }
 
-interface ReleaseDto {
+export interface ReleaseDto {
   tagName: string
   assets: Array<{ name: string, downloadUrl: string }>
 }
 
 /** Her release'i TAG önekiyle ayrıştırır: "v1.0.0 — Player-1.0.0-mac-arm64.dmg". */
-function releaseOptions(releases: ReleaseDto[]): DownloadOption[] {
+export function releaseOptions(releases: ReleaseDto[]): DownloadOption[] {
   const opts: DownloadOption[] = []
   for (const release of releases) {
     for (const asset of release.assets) {
@@ -179,7 +200,7 @@ interface DownloadComboboxProps {
  */
 function GroupLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky top-0 z-[1] border-b border-foreground/10 bg-background/95 px-3 pb-1.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/60 backdrop-blur">
+    <div className="sticky top-0 z-[1] border-b border-surface-border bg-surface-1 px-3 pb-1.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/60">
       {children}
     </div>
   )
@@ -267,7 +288,7 @@ return
 
       let top: number
       if (spaceAbove >= MENU_H + GAP) {
-        top = r.top - GAP
+        top = r.top - GAP - MENU_H
       }
  else if (spaceBelow >= MENU_H + GAP) {
         top = r.bottom + GAP
@@ -441,7 +462,7 @@ next.delete(opt.url)
           type="button"
           onClick={toggle}
           onMouseDown={e => e.stopPropagation()}
-          aria-label={isSelected ? 'Kaldır' : 'Seç'}
+          aria-label={isSelected ? t('projects.deselectItem') : t('projects.selectItem')}
           className={cn(
             'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
             isSelected
@@ -490,9 +511,9 @@ next.delete(opt.url)
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.12, ease: 'easeOut' }}
       style={pos ?? undefined}
-      className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-foreground/15 bg-background/95 shadow-2xl shadow-black/20 backdrop-blur-xl"
+      className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
     >
-      <div className="border-b border-foreground/10 p-2">
+      <div className="border-b border-surface-border p-2">
         <div className="relative">
           <SearchIcon
             size={14}
@@ -504,7 +525,7 @@ next.delete(opt.url)
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={t('projects.searchVersion')}
-            className="h-8 w-full rounded-lg border border-foreground/15 bg-foreground/[0.05] pl-7 pr-2 text-xs text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/25 focus:ring-0 focus-visible:ring-0"
+            className="form-control-search pl-7"
           />
         </div>
         {/* Two filters: type (OS) and version. Both searchable, both default to "All". */}
@@ -546,12 +567,10 @@ next.delete(opt.url)
           <>
             {/* Batch download bar — visible when at least one is selected */}
             {selected.size > 0 && (
-              <div className="mx-1.5 mb-1.5 flex items-center gap-2 rounded-lg border border-foreground/15 bg-foreground/[0.06] px-2.5 py-2">
+              <div className="mx-1.5 mb-1.5 flex items-center gap-2 rounded-[var(--radius-md)] border border-surface-border bg-surface-2 px-2.5 py-2">
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
-                  {selected.size}
-{' '}
-seçildi
-</span>
+                  {t('projects.selectedCount', { count: selected.size })}
+                </span>
                 <button
                   type="button"
                   onMouseDown={e => e.stopPropagation()}
@@ -563,16 +582,16 @@ seçildi
                     setSelected(new Set())
                     onSelect([...selected][0] ?? '')
                   }}
-                  className="shrink-0 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 shrink-0 items-center rounded-[var(--radius-md)] border border-primary-fg bg-primary px-2.5 text-[11px] font-medium text-primary-fg transition-colors hover:bg-primary/90"
                 >
-                  ↓ Toplu İndir
+                  {t('projects.batchDownload')}
                 </button>
                 <button
                   type="button"
                   onMouseDown={e => e.stopPropagation()}
                   onClick={() => setSelected(new Set())}
-                  aria-label="Temizle"
-                  className="shrink-0 rounded-md border border-foreground/20 px-1.5 py-1 text-[11px] text-foreground/80 transition-colors hover:text-foreground"
+                  aria-label={t('projects.clearSelection')}
+                  className="shrink-0 rounded-[var(--radius-md)] border border-surface-border px-1.5 py-1 text-[11px] text-foreground/80 transition-colors hover:text-foreground"
                 >
                   <CloseIcon size={12} />
                 </button>
@@ -664,7 +683,7 @@ setOpen(false)
         onClick={() => setOpen(o => !o)}
         aria-label={label}
         title={label}
-        className="flex h-7 w-full items-center justify-between gap-1 rounded-lg border border-foreground/15 bg-foreground/[0.05] px-2 text-[11px] font-medium text-foreground/90 transition-colors hover:border-foreground/25"
+        className="form-control-compact flex w-full items-center justify-between gap-1 text-[11px] font-medium text-foreground/90"
       >
         <span className="min-w-0 truncate">
           {value === 'all' ? allLabel : (current?.label ?? allLabel)}
@@ -672,14 +691,14 @@ setOpen(false)
         <ChevronDownIcon size={12} className="shrink-0 opacity-60" />
       </button>
       {open && (
-        <div className="absolute left-0 top-8 z-20 max-h-56 w-full min-w-[9rem] overflow-hidden rounded-lg border border-foreground/15 bg-popover shadow-2xl shadow-black/25 backdrop-blur-xl">
-          <div className="border-b border-foreground/10 p-1.5">
+        <div className="absolute left-0 top-11 z-20 max-h-56 w-full min-w-[9rem] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none">
+          <div className="border-b border-surface-border p-1.5">
             <input
               type="text"
               value={query}
               onChange={e => onQuery(e.target.value)}
               placeholder={placeholder}
-              className="h-7 w-full rounded-md border border-foreground/15 bg-foreground/[0.05] px-2 text-[11px] text-foreground outline-none placeholder:text-foreground/40 focus:border-foreground/25"
+              className="form-control-search"
             />
           </div>
           <div className="max-h-40 overflow-y-auto py-1">
@@ -1076,7 +1095,7 @@ continue
       ?? t('projects.download')
 
   return (
-    <Card className="group h-full overflow-visible rounded-2xl border-surface-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5">
+    <Card className="group h-full overflow-visible rounded-md border-surface-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-primary/30">
       <CardBody className="flex flex-col gap-3 rounded-2xl p-3 sm:p-4">
         {/* Media box — rectangular, multi-media player */}
         <ProjectMedia project={project} isGithub={isGithub} />
@@ -1123,9 +1142,36 @@ continue
             </div>
           )}
 
+          {/*
+            Dil + lisans — yalnızca GERÇEKTEN varsa çizilir (uydurma yok).
+            Eskiden `githubRepoToProject` bu iki alanı hiç taşımıyordu, bu
+            yüzden her GitHub kartı etiketsiz görünüyordu (2026-10-21).
+          */}
+          {(project.language || project.license) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-600">
+              {project.language && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-foreground-200/15 bg-background px-2 py-0.5 font-medium">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                  />
+                  {project.language}
+                </span>
+              )}
+              {project.license && project.license !== 'NOASSERTION' && (
+                <span
+                  title={t('projects.license')}
+                  className="inline-flex items-center rounded-full border border-foreground-200/15 bg-background px-2 py-0.5 font-medium"
+                >
+                  {project.license}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Stats */}
           <div className="mt-auto flex flex-row flex-wrap items-center gap-1.5 text-[11px] text-foreground/75">
-            {isGithub ? (
+            {isGithub && (
               <a
                 href={`${project.srcLink ?? ''}/stargazers`}
                 target="_blank"
@@ -1136,9 +1182,8 @@ continue
                 <StarOutlineIcon size={12} />
                 {project.stars ?? 0}
               </a>
-            ) : (
-              <StarRating itemId={project.title} itemType="project" size={14} />
             )}
+            <ProjectFeedback projectId={project.title} />
 
             {isGithub && (
               <a
@@ -1153,20 +1198,34 @@ continue
               </a>
             )}
 
-            <span
-              className="inline-flex items-center gap-1 rounded-full border border-foreground-200/15 bg-background px-1.5 py-0.5 text-foreground/80"
-              title={t('projects.downloadsTitle')}
-            >
-              <DownloadIcon size={12} />
-              {downloads}
-            </span>
-            <span
-              className="inline-flex items-center gap-1 rounded-full border border-foreground-200/15 bg-background px-1.5 py-0.5 text-foreground/80"
-              title={t('projects.viewsTitle')}
-            >
-              <EyeIcon size={12} />
-              {views}
-            </span>
+          {/*
+            Sayaçlar yalnızca bir değer varsa çizilir. İndirme/görüntüleme
+            `project-stats` ile ZİYARETÇİ BAŞINA yerel tutulur (backend yok),
+            yani ilk ziyarette her kart "0 0" gösteriyordu — bozuk sanılıyordu
+            (2026-10-21). Sıfır "veri yok" demektir, "sıfır tıklandı" değil.
+          */}
+          {(downloads > 0 || views > 0) && (
+            <>
+              {downloads > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border border-foreground-200/15 bg-background px-1.5 py-0.5 text-foreground/80"
+                  title={t('projects.downloadsTitle')}
+                >
+                  <DownloadIcon size={12} />
+                  {downloads}
+                </span>
+              )}
+              {views > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border border-foreground-200/15 bg-background px-1.5 py-0.5 text-foreground/80"
+                  title={t('projects.viewsTitle')}
+                >
+                  <EyeIcon size={12} />
+                  {views}
+                </span>
+              )}
+            </>
+          )}
           </div>
 
           {/* Buttons: Open (GitHub link for repos, project page otherwise) → Download. */}
@@ -1211,35 +1270,28 @@ continue
 
             {downloadOptions.length > 0 && (
               <div className="relative shrink-0 self-center" ref={comboboxRef}>
-                {/* Indir + acilir liste TEK yuvarlak kutu: ayirici ince cizgi,
-                    birlese ic koseler duz (geometri: `SplitButton`, bkz. split-button.tsx).
-
-                    `ref={splitWrapRef}`: acilir menunun yatay hizasi AYIRICI
-                    CIZGIYE baglanacak (kullanici isteği) ve o cizgi sarmalayicinin
-                    solu + sol parcanin genisligi. Sarmalayici olmadan bu olcum
-                    yapilamaz. */}
                 <SplitButton
                   ref={splitWrapRef}
                   parts={[
-                    {
-                      'href': currentDownloadUrl ?? '#',
-                      'title': currentDownloadLabel,
-                      'aria-label': currentDownloadLabel,
-                      'onClick': () => trackDownload(),
-                      'iconOnly': true,
-                      'children': <DownloadIcon size={15} />,
-                    },
-                    {
-                      'onClick': () => setComboboxOpen(o => !o),
-                      'title': t('projects.selectVersion'),
-                      'aria-label': t('projects.selectVersion'),
-                      'aria-expanded': comboboxOpen,
-                      'aria-haspopup': true,
-                      'iconOnly': true,
-                      'ref': triggerRef,
-                      'children': <ChevronDownIcon size={13} />,
-                    },
-                  ]}
+                      {
+                        'href': currentDownloadUrl ?? '#',
+                        'title': currentDownloadLabel,
+                        'aria-label': currentDownloadLabel,
+                        'onClick': () => trackDownload(),
+                        'iconOnly': true,
+                        'children': <DownloadIcon size={15} />,
+                      },
+                      {
+                        'onClick': () => setComboboxOpen(o => !o),
+                        'title': t('projects.selectVersion'),
+                        'aria-label': t('projects.selectVersion'),
+                        'aria-expanded': comboboxOpen,
+                        'aria-haspopup': true,
+                        'iconOnly': true,
+                        'ref': triggerRef,
+                        'children': <ChevronDownIcon size={13} />,
+                      },
+                    ]}
                 />
                 {comboboxOpen && (
                   <DownloadCombobox

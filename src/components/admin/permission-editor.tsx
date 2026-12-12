@@ -234,15 +234,33 @@ export function PermissionEditor({
         )
       })}
 
-      <Button
-        size="sm"
-        color="primary"
-        className="mt-1 w-full"
-        isDisabled={busy}
-        onPress={onSave}
-      >
-        Kaydet
-      </Button>
+      {/* Kaydet + İptal popup'ın ALTINDA sabit (2026-10-20, kullanıcı isteği:
+          "özel yetkilerdeki Kaydet yanında da iptal olacak ve altta position
+          fixed sabit şekilde, değişiklik yapılmadıysa gözükmez"). `sticky`
+          kullanılır: popup zaten kendi kaydırma kutusu içinde; `position:
+          fixed` sayfaya değil viewport'a yapışır ve popup'ı yanlış yerde
+          bırakırdı. Değişiklik yoksa (overrideCount === 0) HİÇ render edilmez. */}
+      {overrideCount > 0 && (
+        <div className="sticky bottom-0 -mx-1 mt-2 flex items-center gap-2 border-t border-foreground-200/10 bg-background/95 px-1 pt-2 backdrop-blur">
+          <Button
+            size="sm"
+            color="primary"
+            className="flex-1"
+            isDisabled={busy}
+            onPress={onSave}
+          >
+            Kaydet
+          </Button>
+          <Button
+            size="sm"
+            variant="light"
+            isDisabled={busy}
+            onPress={onReset}
+          >
+            İptal Et
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

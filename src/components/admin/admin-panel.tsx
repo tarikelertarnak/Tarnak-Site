@@ -1,27 +1,28 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { ProjectDraft } from '@/components/admin/project-modal'
 import type {
   BlogPost,
-  ChatMessage,
   InterestItem,
   ProjectItem,
   SiteContent,
-  SocialItem,
   ToolboxItem,
 } from '@/lib/content'
 import type { GitHubRepo } from '@/lib/github'
 import { Icon } from '@iconify/react'
 import { Tabs } from '@lobehub/ui/base-ui'
-import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
-import { AboutPageEditor } from '@/components/admin/about-page-editor'
-import { ChatPanel } from '@/components/admin/chat-panel'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AiConfigEditor } from '@/components/admin/ai-config-editor'
 import { DataManager } from '@/components/admin/data-manager'
 import { GitHubReposAdmin } from '@/components/admin/github-repos-admin'
+import { HeroLogoField } from '@/components/admin/hero-logo-field'
 import { OverviewPanel } from '@/components/admin/overview-panel'
+import { PageTextEditor } from '@/components/admin/page-text-editor'
 import { PanelCard } from '@/components/admin/panel-card'
 import { ProfilePhotoUploader } from '@/components/admin/profile-photo-uploader'
+import { draftToProject, emptyProjectDraft, ProjectModal, projectToDraft } from '@/components/admin/project-modal'
+import { SaveBar } from '@/components/admin/save-bar'
 import { ScrollableTabs } from '@/components/admin/scrollable-tabs'
 import { SectionsEditor } from '@/components/admin/sections-editor'
 import { TabLabel } from '@/components/admin/tab-label'
@@ -29,33 +30,34 @@ import { UsersPanel } from '@/components/admin/users-panel'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Modal } from '@/components/ui/modal'
+import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { SectionTitle } from '@/components/ui/section'
 import { Textarea } from '@/components/ui/textarea'
 import { aboutPageErrors, normalizeAboutPage } from '@/lib/about-page'
 import { clientFetchUserRepos } from '@/lib/github-client'
+import { PAGE_SPECS } from '@/lib/page-text-specs'
+import { scrollToElement } from '@/lib/scroll'
 import { SECTION_SPECS } from '@/lib/section-fields'
 
 type SaveStatus = { type: 'success' | 'error', text: string } | null
 
 export function AdminPanel({
   initialContent,
-  initialMessages,
   initialBlogPosts,
   username,
   roleLabel,
 }: {
   initialContent: SiteContent
-  initialMessages: ChatMessage[]
   initialBlogPosts?: BlogPost[]
   username: string
   /** Locale'e göre çevrilmiş rol adı (permissions.roleLabel). */
   roleLabel?: string
 }) {
-  const router = useRouter()
   const [content, setContent] = useState<SiteContent>(initialContent)
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [status, setStatus] = useState<SaveStatus>(null)
   const [saving, setSaving] = useState(false)
+  const [blogModalOpen, setBlogModalOpen] = useState(false)
   /**
    * Kaydedilmemiş değişiklik takibi (2026-10-13, kullanıcı isteği): sekme
    * değiştirirken uyarabilsin diye son kaydedilen içerik saklanır.
@@ -64,13 +66,78 @@ export function AdminPanel({
   const [dirty, setDirty] = useState(false)
   const [backgroundUploading, setBackgroundUploading] = useState(false)
   const backgroundFileRef = useRef<HTMLInputElement>(null)
+  const [backgroundMode, setBackgroundMode] = useState<'upload' | 'link'>('upload')
+  const [backgroundUrl, setBackgroundUrl] = useState('')
   const [githubRepos, setGithubRepos] = useState<GitHubRepo[]>([])
   // Sekme kontrollu: "Genel Bakis"taki tablo kartlari "Veri Yonetimi"
   // sekmesine ve ilgili tabloya atlayabilsin diye activeKey'i biz tutuyoruz.
-  const [tab, setTab] = useState('overview')
+  const HASH_TO_TAB: Record<string, string> = {
+    '#overview': 'overview',
+    '#profile': 'profile',
+    '#pages': 'pages',
+    '#settings': 'settings',
+    '#data': 'data',
+    '#users': 'users',
+  }
+
+  // Hash'ten başlangıç sekmesi: AdminGate async yükleme bittikten SONRA
+  // AdminPanel mount edilir; o anda hash hâlâ okunaklı olur.
+  // SSR'da window yok → 'profile' döner; useLayoutEffect mount'ta düzeltir.
+  // Desteklenen hash'ler: #overview #profile #pages #settings #data #users
+  // Alt sayfa açmak için #pages/about gibi kullanılabilir: ilk parça tab,
+  // ikinci parça PageEditTabs iç-sekmesi olarak kullanılır
+  // (örn. #pages/about → tab=pages, activePageKey=about)
+  const [tab, setTab] = useState<string>(() => {
+    if (typeof window === 'undefined')
+      return 'profile'
+    return HASH_TO_TAB[window.location.hash] ?? 'profile'
+  })
+  const [hashPageKey, setHashPageKey] = useState<string | undefined>(undefined)
   const [dataResource, setDataResource] = useState<string | undefined>(
     undefined,
   )
+  const [tabSearch, setTabSearch] = useState('')
+  const [pageEditSearch, setPageEditSearch] = useState('')
+  const [dataSearch, setDataSearch] = useState('')
+  /** Aktif "Sayfa Düzenle" iç-sekmesinin ID'si ve yolu (SaveBar'da Önizle butonu için). */
+  const [activePageKey, setActivePageKey] = useState<string>('about')
+  const [activePagePath, setActivePagePath] = useState<string>('/about')
+
+  /** Sayfa ID'sinden previewPath'e eşleme (PAGE_SPECS'den). */
+  const pagePathById = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const page of PAGE_SPECS) map[page.id] = page.path
+    return map
+  }, [])
+
+  const setTabWithHash = (next: string) => {
+    setTab(next)
+    if (typeof window !== 'undefined')
+      window.location.hash = next
+  }
+
+  // Mount'ta hash'i bir kez daha oku: strict-mode çift render veya
+  // hydration'dan sonra hash'in değiştiği durumları yakalar.
+  // `#pages/about` gibi alt-hash'ler: tab=pages, activePageKey=about
+  useLayoutEffect(() => {
+    const hash = window.location.hash
+    const fromHash = HASH_TO_TAB[hash]
+    if (fromHash) {
+      setTabSearch('')
+      setTab(fromHash)
+      setHashPageKey(undefined)
+      setActivePageKey(fromHash === 'pages' ? 'ai' : fromHash)
+      setActivePagePath(pagePathById[fromHash === 'pages' ? 'ai' : fromHash] ?? '')
+    }
+ else if (hash.startsWith('#pages/')) {
+      const pageId = hash.slice('#pages/'.length)
+      setTabSearch('')
+      setTab('pages')
+      setHashPageKey(pageId)
+      setActivePageKey(pageId)
+      setActivePagePath(pagePathById[pageId] ?? '')
+    }
+  }, [])
 
   // 2026-10-08: Sekme seridinin kaydirma/gosterge isleri `ScrollableTabs`
   // icine tasindi (oklar + kenar solmasi + bölüm noktalari). Buradaki takma kod
@@ -86,6 +153,26 @@ return
       .then(setGithubRepos)
       .catch(() => setGithubRepos([]))
     // Load only on mount (repo count rarely changes)
+  }, [])
+
+  /**
+   * GitHub kartındaki "Düzenle": proje formunun bulunduğu "Sayfa Düzenle"
+   * sekmesine geçer ve ilgili karta kaydırır (2026-10-20). Kart ayrı bir
+   * bileşen (GitHubReposAdmin) olduğu için olay üzerinden haberleşiyoruz.
+   */
+  useEffect(() => {
+    const onEditProject = (e: Event) => {
+      const index = (e as CustomEvent<{ index: number }>).detail?.index
+      if (typeof index !== 'number')
+        return
+      setTabWithHash('pages')
+      // Sekme paneli çizildikten sonra elemanın DOM'da olmasını bekle.
+      requestAnimationFrame(() => {
+        scrollToElement(document.getElementById(`admin-project-${index}`))
+      })
+    }
+    window.addEventListener('admin:edit-project', onEditProject)
+    return () => window.removeEventListener('admin:edit-project', onEditProject)
   }, [])
 
   /**
@@ -160,6 +247,23 @@ return
   }
 
   /**
+   * Link (URL) yöntemiyle arka plan görselini ayarlar. Dosya yüklemesine
+   * gerek kalmadan doğrudan bir resim URL si atanir; kaydetme SaveBar ile
+   * diske/ Supabase e yazilir.
+   */
+  const applyBackgroundUrl = () => {
+    const url = backgroundUrl.trim()
+    if (!url)
+return
+    setContent(prev => ({
+      ...prev,
+      settings: { ...prev.settings, backgroundImage: url },
+    }))
+    setBackgroundUrl('')
+    setBackgroundMode('upload')
+  }
+
+  /**
    * @param override Kaydedilecek içerik. Verilmezse paneldeki `content`
    *   state'i kullanılır. Fotoğraf yüklemesi gibi state güncellemesinden
    *   HEMEN SONRA kaydetmek gereken akışlar bunu verir: `setContent` asenkron
@@ -213,30 +317,16 @@ return
     }
   }
 
-  const logout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST' })
-    router.refresh()
-  }
-
   const setHero = (field: keyof SiteContent['hero'], value: string) => {
     setContent(prev => ({ ...prev, hero: { ...prev.hero, [field]: value } }))
   }
-  const setNav = (field: keyof SiteContent['nav'], value: string) => {
-    setContent(prev => ({ ...prev, nav: { ...prev.nav, [field]: value } }))
-  }
+  // setHeroI18n KALDIRILDI (2026-10-21): hero dil combobox'ları panelden
+  // çıkarıldı; `hero.i18n` sözlüğü veri olarak korunur ama panelden her dil
+  // için ayrı metin girilmez.
   const setAbout = (field: keyof SiteContent['about'], value: string) => {
     setContent(prev => ({
       ...prev,
       about: { ...prev.about, [field]: value },
-    }))
-  }
-  const setProjectsMeta = (
-    field: 'subtitle' | 'title' | 'description',
-    value: string,
-  ) => {
-    setContent(prev => ({
-      ...prev,
-      projects: { ...prev.projects, [field]: value },
     }))
   }
   const setContact = (field: keyof SiteContent['contact'], value: string) => {
@@ -245,26 +335,11 @@ return
       contact: { ...prev.contact, [field]: value },
     }))
   }
-  const setFooter = (field: keyof SiteContent['footer'], value: string) => {
-    setContent(prev => ({
-      ...prev,
-      footer: { ...prev.footer, [field]: value },
-    }))
-  }
   const setSettings = (field: keyof SiteContent['settings'], value: string) => {
     setContent(prev => ({
       ...prev,
       settings: { ...prev.settings, [field]: value },
     }))
-  }
-  const setGithub = (field: keyof SiteContent['github'], value: string) => {
-    setContent(prev => ({
-      ...prev,
-      github: { ...prev.github, [field]: value },
-    }))
-  }
-  const setChat = (field: keyof SiteContent['chat'], value: string) => {
-    setContent(prev => ({ ...prev, chat: { ...prev.chat, [field]: value } }))
   }
   const setProfile = (field: keyof SiteContent['profile'], value: string) => {
     setContent(prev => ({
@@ -273,23 +348,9 @@ return
     }))
   }
 
-  const clearMessages = async () => {
-    setSaving(true)
-    try {
-      for (const message of messages) {
-        await fetch(`/api/chat?id=${encodeURIComponent(message.id)}`, {
-          method: 'DELETE',
-        })
-      }
-      setMessages([])
-      setStatus({ type: 'success', text: 'Tüm mesajlar silindi.' })
-    }
- catch {
-      setStatus({ type: 'error', text: 'Bir hata oluştu.' })
-    }
- finally {
-      setSaving(false)
-    }
+  /** Üst menü (nav) alanları — 2026-11-11 merge: uzak branch'teki menü düzenleyici. */
+  const setNav = (field: keyof SiteContent['nav'], value: string) => {
+    setContent(prev => ({ ...prev, nav: { ...prev.nav, [field]: value } }))
   }
 
   const setNavItem = (
@@ -345,6 +406,16 @@ return
     }))
   }
 
+  const addLanguage = () => {
+    // Yeni dil satırı ekleme — mevcut şema tek string alanla sınırlı,
+    // kullanıcı "Ana Dil" / "Diğer Diller" inputlarını manuel doldurur.
+  }
+
+  const addContact = () => {
+    // Yeni iletişim kanalı ekleme — mevcut şema tek string alanlarla sınırlı,
+    // kullanıcı input alanlarını manuel doldurur.
+  }
+
   const removeInterest = (index: number) => {
     setContent(prev => ({
       ...prev,
@@ -391,73 +462,24 @@ return
     }))
   }
 
-  const setProject = (
-    index: number,
-    field: keyof ProjectItem,
-    value: string,
-  ) => {
-    setContent((prev) => {
-      const items = prev.projects.items.map((item, i) =>
-        i === index ? { ...item, [field]: value } : item,
-      )
-      return { ...prev, projects: { ...prev.projects, items } }
-    })
-  }
+  /** "Yeni Proje Ekle" popup'u için ham taslak (2026-11-08, kullanıcı isteği). */
+  const [projectModalOpen, setProjectModalOpen] = useState(false)
+  /** "Yeni Proje Ekle" modalının başlangıç taslağı (modal kendi durumunu yönetir). */
+  const [projectModalDraft, setProjectModalDraft] = useState<ProjectDraft>(emptyProjectDraft)
 
-  const setProjectDownloadMode = (index: number, mode: 'global' | 'per-os') => {
-    setContent((prev) => {
-      const items = prev.projects.items.map((item, i) => {
-        if (i !== index)
-return item
-        if (mode === 'global') {
-          const { downloads: _drop, ...rest } = item
-          return { ...rest, downloadMode: 'global' as const }
-        }
-        return {
-          ...item,
-          downloadMode: 'per-os' as const,
-          downloads: item.downloads ?? {},
-        }
-      })
-      return { ...prev, projects: { ...prev.projects, items } }
-    })
-  }
-
-  const setProjectDownloadOs = (
-    index: number,
-    os: 'windows' | 'macos' | 'linux' | 'ios' | 'android',
-    value: string,
-  ) => {
-    setContent((prev) => {
-      const items = prev.projects.items.map((item, i) => {
-        if (i !== index)
-return item
-        const downloads = { ...(item.downloads ?? {}), [os]: value }
-        return { ...item, downloads }
-      })
-      return { ...prev, projects: { ...prev.projects, items } }
-    })
-  }
-
-  const addProject = () => {
-    setContent(prev => ({
-      ...prev,
-      projects: {
-        ...prev.projects,
-        items: [
-          ...prev.projects.items,
-          {
-            title: '',
-            notice: '',
-            description: '',
-            projectLink: '',
-            srcLink: '',
-            image: '',
-          },
-        ],
-      },
-    }))
-  }
+  /** Proje linki önerileri (mevcut projelerden) — modalın "Proje" alanında. */
+  const linkSuggestions = useMemo(() => {
+    const set = new Set<string>()
+    for (const p of content.projects.items) {
+      const a = p.projectLink?.trim()
+      const b = p.srcLink?.trim()
+      if (a)
+        set.add(a)
+      if (b)
+        set.add(b)
+    }
+    return [...set]
+  }, [content.projects.items])
 
   const removeProject = (index: number) => {
     setContent(prev => ({
@@ -469,66 +491,24 @@ return item
     }))
   }
 
-  const addGithubRepo = (repo: GitHubRepo) => {
-    setContent((prev) => {
-      if (prev.projects.items.some(p => p.title === repo.name))
-return prev
-      const [owner, repoName] = repo.fullName.split('/')
-      const item: ProjectItem = {
-        title: repo.name,
-        notice: '',
-        description: repo.description ?? '',
-        projectLink: `/github/${owner}/${repoName}`,
-        srcLink: repo.url,
-        image: '',
-        stars: repo.stars,
-        forks: repo.forks,
-        updatedAt: repo.updatedAt,
-        tags: repo.topics ?? [],
-        visible: true,
-        isVisible: true,
-      }
-      return {
-        ...prev,
-        projects: { ...prev.projects, items: [item, ...prev.projects.items] },
-      }
-    })
-  }
-
-  const setSocial = (index: number, field: keyof SocialItem, value: string) => {
-    setContent((prev) => {
-      const social = prev.social.map((item, i) =>
-        i === index ? { ...item, [field]: value } : item,
-      )
-      return { ...prev, social }
-    })
-  }
-
-  const addSocial = () => {
-    setContent(prev => ({
-      ...prev,
-      social: [...prev.social, { name: '', href: '', icon: 'mdi:github' }],
-    }))
-  }
-
-  const removeSocial = (index: number) => {
-    setContent(prev => ({
-      ...prev,
-      social: prev.social.filter((_, i) => i !== index),
-    }))
-  }
-
   /** Eski "overview" sekmesinin gövdesi — artık bir grubun alt bölümü. */
   const overviewPane = (
     <OverviewPanel
       onNavigate={(key) => {
+        // Genel Bakış'taki tablo kartları "Veri Yönetimi" sekmesine atlar
+        // (2026-10-20: sekme 'content'ten 'data'ya taşındı).
         setDataResource(key)
-        setTab('content')
+        setTab('data')
       }}
     />
   )
 
-  /** Eski "profile" sekmesinin gövdesi — artık bir grubun alt bölümü. */
+  /**
+   * Eski "profile" sekmesinin gövdesi — artık bir grubun alt bölümü.
+   *  2026-11-08 (kullanıcı isteği): Profil sekmesi TEK yerde genişletildi —
+   *  Kişisel Bilgiler · Diller · İletişim · Who Am I? · My Toolbox · CV ·
+   *  Beyond Code · Siber Güvenlik — /about sayfasında görünen her şey.
+   */
   const profilePane = (
     <div className="space-y-4 pt-4">
       <ProfilePhotoUploader
@@ -549,7 +529,7 @@ return prev
         }}
         onStatus={setStatus}
       />
-      <PanelCard title="Profil Bilgileri">
+      <PanelCard title="Kişisel Bilgiler">
         <Grid>
           <Field label="Ad (First Name)">
             <Input
@@ -586,326 +566,88 @@ return prev
               onValueChange={value => setProfile('title', value)}
             />
           </Field>
-        </Grid>
-        <p className="mt-3 text-xs text-foreground-500">
-          Bu bilgiler Chat üzerinde profil olarak görünür.
-        </p>
-      </PanelCard>
-    </div>
-  )
-
-  /** Eski "general" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const generalPane = (
-    <div className="space-y-4 pt-4">
-      <PanelCard title="Hero (Ana Ekran)">
-        <Grid>
-          <Field label="İsim">
+          <Field label="Deneyim (örn. 5+ yıl)">
             <Input
               variant="faded"
-              value={content.hero.name}
-              onValueChange={value => setHero('name', value)}
-            />
-          </Field>
-          <Field label="Emoji / Logo">
-            <Input
-              variant="faded"
-              value={content.hero.emoji}
-              onValueChange={value => setHero('emoji', value)}
-            />
-          </Field>
-          <Field label="Alt Başlık (Tagline)">
-            <Input
-              variant="faded"
-              value={content.hero.tagline}
-              onValueChange={value => setHero('tagline', value)}
-            />
-          </Field>
-          <Field label="Proje Butonu Yazısı">
-            <Input
-              variant="faded"
-              value={content.hero.exploreLabel}
-              onValueChange={value => setHero('exploreLabel', value)}
-            />
-          </Field>
-          <Field label="İletişim Butonu Yazısı">
-            <Input
-              variant="faded"
-              value={content.hero.connectLabel}
-              onValueChange={value => setHero('connectLabel', value)}
-            />
-          </Field>
-        </Grid>
-      </PanelCard>
-      <PanelCard title="Menü (Navigation)">
-        <Grid>
-          <Field label="CTA Buton Yazısı (üst menü)">
-            <Input
-              variant="faded"
-              value={content.nav.ctaLabel}
-              onValueChange={value => setNav('ctaLabel', value)}
-            />
-          </Field>
-          <Field label="CTA Link (örn. GitHub)">
-            <Input
-              variant="faded"
-              value={content.nav.githubRepo}
-              onValueChange={value => setNav('githubRepo', value)}
-            />
-          </Field>
-        </Grid>
-        <div className="mt-4 flex flex-col gap-3">
-          {content.nav.items.map((item, index) => (
-            <ItemCard
-              key={index}
-              title={`Menü Öğesi #${index + 1}`}
-              onRemove={() => removeNavItem(index)}
-            >
-              <Grid>
-                <Field label="Başlık">
-                  <Input
-                    variant="faded"
-                    value={item.title}
-                    onValueChange={value =>
-                      setNavItem(index, 'title', value)}
-                  />
-                </Field>
-                <Field label="Link (örn. /projects/)">
-                  <Input
-                    variant="faded"
-                    value={item.href}
-                    onValueChange={value =>
-                      setNavItem(index, 'href', value)}
-                  />
-                </Field>
-              </Grid>
-            </ItemCard>
-          ))}
-          <AddButton onPress={addNavItem} label="Menü Öğesi Düzenle" />
-        </div>
-      </PanelCard>
-      <PanelCard title="İletişim Bölümü">
-        <Grid>
-          <Field label="Başlık">
-            <Input
-              variant="faded"
-              value={content.contact.title}
-              onValueChange={value => setContact('title', value)}
-            />
-          </Field>
-          <Field label="Alt Başlık">
-            <Input
-              variant="faded"
-              value={content.contact.subtitle}
-              onValueChange={value => setContact('subtitle', value)}
-            />
-          </Field>
-          <Field label="Açıklama">
-            <Input
-              variant="faded"
-              value={content.contact.description}
-              onValueChange={value => setContact('description', value)}
-            />
-          </Field>
-          <Field label="Buton Altı Yazısı">
-            <Input
-              variant="faded"
-              value={content.contact.footerText}
-              onValueChange={value => setContact('footerText', value)}
-            />
-          </Field>
-          <Field label="Başarı Başlığı">
-            <Input
-              variant="faded"
-              value={content.contact.successTitle}
-              onValueChange={value => setContact('successTitle', value)}
-            />
-          </Field>
-          <Field label="Başarı Metni">
-            <Input
-              variant="faded"
-              value={content.contact.successText}
-              onValueChange={value => setContact('successText', value)}
-            />
-          </Field>
-        </Grid>
-      </PanelCard>
-      <PanelCard title="Footer">
-        <Field label="Telif Hakkı İsmi">
-          <Input
-            variant="faded"
-            value={content.footer.copyright}
-            onValueChange={value => setFooter('copyright', value)}
-          />
-        </Field>
-      </PanelCard>
-      <PanelCard title="GitHub Bölümü">
-        <Grid>
-          <Field label="Alt Başlık">
-            <Input
-              variant="faded"
-              value={content.github.subtitle}
-              onValueChange={value => setGithub('subtitle', value)}
-            />
-          </Field>
-          <Field label="Başlık">
-            <Input
-              variant="faded"
-              value={content.github.title}
-              onValueChange={value => setGithub('title', value)}
-            />
-          </Field>
-          <Field label="Açıklama">
-            <Input
-              variant="faded"
-              value={content.github.description}
-              onValueChange={value => setGithub('description', value)}
-            />
-          </Field>
-          <Field label="GitHub Kullanıcı Adı (projeler otomatik çekilir)">
-            <Input
-              variant="faded"
-              value={content.settings.githubUsername}
-              onValueChange={value =>
-                setSettings('githubUsername', value)}
+              value={content.profile.experience ?? ''}
+              onValueChange={value => setProfile('experience', value)}
             />
           </Field>
         </Grid>
         <p className="mt-3 text-xs text-foreground-500">
-          Kullanıcı adı (örn.
-{' '}
-<span className="font-mono">TARIKTR1099</span>
-          ) yazarsan sitendeki "GitHub Projects" bölümü bu hesabın public
-          repolarını gösterir. Boş bırakırsan bölüm gizlenir.
+          Bu bilgiler /about sayfasında ve chat profillerinde görünür.
         </p>
       </PanelCard>
-      <PanelCard title="Chat Bölümü">
+      <PanelCard title="Diller">
         <Grid>
-          <Field label="Alt Başlık">
+          <Field label="Ana Dil">
             <Input
               variant="faded"
-              value={content.chat.subtitle}
-              onValueChange={value => setChat('subtitle', value)}
+              value={content.profile.firstLanguage ?? ''}
+              onValueChange={value => setProfile('firstLanguage', value)}
             />
           </Field>
-          <Field label="Başlık">
+          <Field label="Diğer Diller">
             <Input
               variant="faded"
-              value={content.chat.title}
-              onValueChange={value => setChat('title', value)}
-            />
-          </Field>
-          <Field label="Açıklama">
-            <Input
-              variant="faded"
-              value={content.chat.description}
-              onValueChange={value => setChat('description', value)}
+              value={content.profile.otherLanguages ?? ''}
+              onValueChange={value => setProfile('otherLanguages', value)}
+              placeholder="İngilizce (A2), Almanca (A1)"
             />
           </Field>
         </Grid>
+        <AddButton onPress={addLanguage} label="Dil Ekle" />
+        <p className="mt-3 text-xs text-foreground-500">
+          /about sayfasındaki "Diller" tablosu
+          {' '}
+          <strong>Veri Yönetimi → Bildiğim Diller</strong>
+          {' '}
+          tablosundan beslenir (seviye, ikon, sıralama). Yukarıdaki metinler
+          kişisel bilgi satırlarında görünür.
+        </p>
       </PanelCard>
-      <PanelCard title="Arka Plan">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div
-              className="flex h-28 w-full sm:w-48 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10"
-              style={{
-                backgroundColor: content.settings.backgroundImage
-                  ? 'transparent'
-                  : '#0d0d12',
-                backgroundImage: content.settings.backgroundImage
-                  ? `url(${content.settings.backgroundImage})`
-                  : undefined,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
-            >
-              {!content.settings.backgroundImage && (
-                <p className="text-xs text-foreground-500">
-                  Görsel yok — düz tema
-                </p>
-              )}
-            </div>
-            <div className="flex flex-col items-center sm:items-start gap-3">
-              <input
-                ref={backgroundFileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                className="hidden"
-                onChange={uploadBackground}
-              />
-              <div className="flex flex-row gap-2">
-                <Button
-                  color="primary"
-                  onPress={() => backgroundFileRef.current?.click()}
-                  isLoading={backgroundUploading}
-                  startContent={
-                    <Icon icon="mdi:image-plus" width={18} height={18} />
-                  }
-                >
-                  Görsel Yükle
-                </Button>
-                {content.settings.backgroundImage && (
-                  <Button
-                    variant="bordered"
-                    color="danger"
-                    onPress={removeBackground}
-                    isLoading={backgroundUploading}
-                    startContent={(
-                      <Icon
-                        icon="mdi:trash-can-outline"
-                        width={18}
-                        height={18}
-                      />
-                    )}
-                  >
-                    Kaldır
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs text-foreground-500">
-                Sitenin arka planına tam ekran görsel koyar (kaplama).
-                Görsel yoksa düz siyah (koyu tema) / beyaz (açık tema)
-                kullanılır. PNG, JPG, WEBP, GIF veya SVG — en fazla 8 MB.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-500">
-            <span className="flex items-center gap-1.5">
-              Varsayılan tema:
-            </span>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                name="defaultTheme"
-                checked={content.settings.defaultTheme === 'dark'}
-                onChange={() => setSettings('defaultTheme', 'dark')}
-              />
-              Koyu (siyah)
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                name="defaultTheme"
-                checked={content.settings.defaultTheme === 'light'}
-                onChange={() => setSettings('defaultTheme', 'light')}
-              />
-              Açık (beyaz)
-            </label>
-            <span className="w-full text-foreground-500">
-              Ziyaretçi üst menüden istediği an koyu/açık arasında geçiş
-              yapabilir; bu ayar ilk açılışta hangisinin gösterileceğini
-              belirler.
-            </span>
-          </div>
-        </div>
+      <PanelCard title="İletişim Bilgileri">
+        <Grid>
+          <Field label="E-posta">
+            <Input
+              variant="faded"
+              value={content.contact.email ?? ''}
+              onValueChange={value => setContact('email', value)}
+              placeholder="ornek@gmail.com"
+            />
+          </Field>
+          <Field label="Telefon">
+            <Input
+              variant="faded"
+              value={content.contact.phone ?? ''}
+              onValueChange={value => setContact('phone', value)}
+              placeholder="+90 5xx xxx xx xx"
+            />
+          </Field>
+          <Field label="Konum (adres satırı)">
+            <Input
+              variant="faded"
+              value={content.contact.location ?? ''}
+              onValueChange={value => setContact('location', value)}
+              placeholder="Örn. İstanbul, Türkiye"
+            />
+          </Field>
+          <Field label="Yandex Maps Linki">
+            <Input
+              variant="faded"
+              value={content.contact.locationYandex ?? ''}
+              onValueChange={value => setContact('locationYandex', value)}
+              placeholder="https://yandex.com/maps/..."
+            />
+          </Field>
+        </Grid>
+        <AddButton onPress={addContact} label="İletişim Ekle" />
+        <p className="mt-3 text-xs text-foreground-500">
+          E-posta ve telefon /about Kişisel Bilgiler kartında; Yandex linki
+          iletişim kanalları bölümünde kullanılır.
+        </p>
       </PanelCard>
-    </div>
-  )
-
-  /** Eski "about" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const aboutPane = (
-    <div className="space-y-4 pt-4">
-      <PanelCard title="Bölüm Başlıkları">
+      <PanelCard title="Who Am I?">
         <Grid>
           <Field label="Alt Başlık">
             <Input
@@ -928,14 +670,14 @@ return prev
               onValueChange={value => setAbout('description', value)}
             />
           </Field>
-          <Field label="'Kimim Ben?' Başlığı">
+          <Field label="'Who Am I?' Başlığı">
             <Input
               variant="faded"
               value={content.about.whoTitle}
               onValueChange={value => setAbout('whoTitle', value)}
             />
           </Field>
-          <Field label="'Kimim Ben?' Metni">
+          <Field label="'Who Am I?' Metni">
             <Textarea
               variant="faded"
               value={content.about.whoText}
@@ -945,19 +687,90 @@ return prev
           </Field>
         </Grid>
       </PanelCard>
-      <PanelCard title="Toolbox (Kullandığım Teknolojiler)">
+      <PanelCard title="My Toolbox">
         <div className="rounded-lg border border-foreground/10 bg-foreground/[0.03] p-3 text-xs text-foreground/60">
           <p>
             Sitedeki "Kullandığım Teknolojiler" şeridi artık
-{' '}
-<strong>Veri Yönetimi → Yetenekler</strong>
-{' '}
-tablosundan
+            {' '}
+            <strong>Veri Yönetimi → Yetenekler</strong>
+            {' '}
+            tablosundan
             yönetiliyor (seviye, açıklama ve ikon otomatik algılama ile). Bu bölümdeki eski JSON editörü kaldırıldı.
-</p>
+          </p>
         </div>
       </PanelCard>
-      <PanelCard title="İlgi Alanları (Beyond the Code)">
+      <PanelCard title="Siber Güvenlik Bölümü">
+        <Grid>
+          <Field label="Başlık">
+            <Input
+              variant="faded"
+              value={content.about.securityTitle}
+              onValueChange={value => setAbout('securityTitle', value)}
+            />
+          </Field>
+          <Field label="Metin">
+            <Input
+              variant="faded"
+              value={content.about.securityText}
+              onValueChange={value => setAbout('securityText', value)}
+            />
+          </Field>
+        </Grid>
+        <div className="mt-4 flex flex-col gap-3">
+          {content.about.securityTools.map((item, index) => (
+            <ItemCard
+              key={index}
+              title={`Araç #${index + 1}`}
+              onRemove={() => removeSecurityTool(index)}
+            >
+              <Grid>
+                <Field label="İsim">
+                  <Input
+                    variant="faded"
+                    value={item.label}
+                    onValueChange={value =>
+                      setSecurityTool(index, 'label', value)}
+                  />
+                </Field>
+                <Field label="Tip">
+                  <select
+                    value={item.type ?? 'link'}
+                    onChange={e =>
+                      setSecurityTool(index, 'type', e.target.value)}
+                    className="h-10 w-full rounded-lg border border-foreground/20 bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
+                  >
+                    <option value="link">Link</option>
+                    <option value="command">
+                      Komut (SVG + tıklayınca kopyala)
+                    </option>
+                  </select>
+                </Field>
+                <Field
+                  label={
+                    item.type === 'command'
+                      ? 'Komut (tıklanınca kopyalanır)'
+                      : 'URL'
+                  }
+                >
+                  <Input
+                    variant="faded"
+                    placeholder={
+                      item.type === 'command'
+                        ? 'örn. nmap -sV target'
+                        : 'https://...'
+                    }
+                    value={item.href ?? ''}
+                    onValueChange={value =>
+                      setSecurityTool(index, 'href', value)}
+                  />
+                </Field>
+              </Grid>
+            </ItemCard>
+          ))}
+          <AddButton onPress={addSecurityTool} label="Araç Düzenle" />
+        </div>
+      </PanelCard>
+      <PanelCard title="Beyond Code (İlgi Alanlarım)">
         <Grid>
           <Field label="Başlık">
             <Input
@@ -1013,77 +826,6 @@ tablosundan
           <AddButton onPress={addInterest} label="İlgi Alanı Düzenle" />
         </div>
       </PanelCard>
-      <PanelCard title="Siber Güvenlik Bölümü">
-        <Grid>
-          <Field label="Başlık">
-            <Input
-              variant="faded"
-              value={content.about.securityTitle}
-              onValueChange={value => setAbout('securityTitle', value)}
-            />
-          </Field>
-          <Field label="Metin">
-            <Input
-              variant="faded"
-              value={content.about.securityText}
-              onValueChange={value => setAbout('securityText', value)}
-            />
-          </Field>
-        </Grid>
-        <div className="mt-4 flex flex-col gap-3">
-          {content.about.securityTools.map((item, index) => (
-            <ItemCard
-              key={index}
-              title={`Araç #${index + 1}`}
-              onRemove={() => removeSecurityTool(index)}
-            >
-              <Grid>
-                <Field label="İsim">
-                  <Input
-                    variant="faded"
-                    value={item.label}
-                    onValueChange={value =>
-                      setSecurityTool(index, 'label', value)}
-                  />
-                </Field>
-                <Field label="Tip">
-                  <select
-                    value={item.type ?? 'link'}
-                    onChange={e =>
-                      setSecurityTool(index, 'type', e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#3F3F46] bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="link">Link</option>
-                    <option value="command">
-                      Komut (SVG + tıklayınca kopyala)
-                    </option>
-                  </select>
-                </Field>
-                <Field
-                  label={
-                    item.type === 'command'
-                      ? 'Komut (tıklanınca kopyalanır)'
-                      : 'URL'
-                  }
-                >
-                  <Input
-                    variant="faded"
-                    placeholder={
-                      item.type === 'command'
-                        ? 'örn. nmap -sV target'
-                        : 'https://...'
-                    }
-                    value={item.href ?? ''}
-                    onValueChange={value =>
-                      setSecurityTool(index, 'href', value)}
-                  />
-                </Field>
-              </Grid>
-            </ItemCard>
-          ))}
-          <AddButton onPress={addSecurityTool} label="Araç Düzenle" />
-        </div>
-      </PanelCard>
       <PanelCard title="CV (Özgeçmiş)">
         <Field label="CV Dosya Yolu">
           <Input
@@ -1111,8 +853,8 @@ tablosundan
         </Field>
         <p className="mt-3 text-xs text-foreground-500">
           CV PDF dosyasını
-{' '}
-<code>public/cv/tarikeler-cv.pdf</code>
+          {' '}
+          <code>public/cv/tarikeler-cv.pdf</code>
           konumuna koy; yukarıdaki yolu bu dosyaya göre ayarla. Özgeçmiş
           verisi aşağıdan güncellenir.
         </p>
@@ -1221,30 +963,32 @@ tablosundan
                 } as any)}
             >
               <Grid>
-                <Field label="Rol / Bölüm">
+                <Field label="Kurum">
                   <Input
                     variant="faded"
                     value={entry.role}
                     onValueChange={value =>
                       setAbout('cv', {
                         ...(content.about.cv ?? {}),
-                        education: (content.about.cv?.education ?? []).map(
-                          (e, i) =>
-                            i === index ? { ...e, role: value } : e,
+                        education: (
+                          content.about.cv?.education ?? []
+                        ).map((e, i) =>
+                          i === index ? { ...e, role: value } : e,
                         ),
                       } as any)}
                   />
                 </Field>
-                <Field label="Kurum">
+                <Field label="Bölüm / Derece">
                   <Input
                     variant="faded"
                     value={entry.company}
                     onValueChange={value =>
                       setAbout('cv', {
                         ...(content.about.cv ?? {}),
-                        education: (content.about.cv?.education ?? []).map(
-                          (e, i) =>
-                            i === index ? { ...e, company: value } : e,
+                        education: (
+                          content.about.cv?.education ?? []
+                        ).map((e, i) =>
+                          i === index ? { ...e, company: value } : e,
                         ),
                       } as any)}
                   />
@@ -1256,9 +1000,10 @@ tablosundan
                     onValueChange={value =>
                       setAbout('cv', {
                         ...(content.about.cv ?? {}),
-                        education: (content.about.cv?.education ?? []).map(
-                          (e, i) =>
-                            i === index ? { ...e, period: value } : e,
+                        education: (
+                          content.about.cv?.education ?? []
+                        ).map((e, i) =>
+                          i === index ? { ...e, period: value } : e,
                         ),
                       } as any)}
                   />
@@ -1270,9 +1015,10 @@ tablosundan
                     onValueChange={value =>
                       setAbout('cv', {
                         ...(content.about.cv ?? {}),
-                        education: (content.about.cv?.education ?? []).map(
-                          (e, i) =>
-                            i === index ? { ...e, description: value } : e,
+                        education: (
+                          content.about.cv?.education ?? []
+                        ).map((e, i) =>
+                          i === index ? { ...e, description: value } : e,
                         ),
                       } as any)}
                   />
@@ -1296,321 +1042,398 @@ tablosundan
     </div>
   )
 
-  /** Eski "social" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const socialPane = (
+  /** Eski "general" sekmesinin gövdesi — artık bir grubun alt bölümü. */
+  const generalPane = (
     <div className="space-y-4 pt-4">
-      <PanelCard title="Sosyal Medya Linkleri">
-        <div className="flex flex-col gap-3">
-          {content.social.map((item, index) => (
-            <ItemCard
-              key={index}
-              title={`${item.name || `Sosyal #${index + 1}`}`}
-              onRemove={() => removeSocial(index)}
-            >
-              <Grid>
-                <Field label="İsim">
-                  <Input
-                    variant="faded"
-                    value={item.name}
-                    onValueChange={value =>
-                      setSocial(index, 'name', value)}
-                  />
-                </Field>
-                <Field label="Link">
-                  <Input
-                    variant="faded"
-                    value={item.href}
-                    onValueChange={value =>
-                      setSocial(index, 'href', value)}
-                  />
-                </Field>
-                <Field label="Platform (SVG)">
-                  <select
-                    value={item.icon}
-                    onChange={e =>
-                      setSocial(index, 'icon', e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#3F3F46] bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="mdi:github">GitHub</option>
-                    <option value="mdi:twitter">X / Twitter</option>
-                    <option value="mdi:instagram">Instagram</option>
-                    <option value="mdi:youtube">YouTube</option>
-                    <option value="ic:baseline-tiktok">TikTok</option>
-                    <option value="mdi:discord">Discord</option>
-                    <option value="mdi:linkedin">LinkedIn</option>
-                    <option value="mdi:telegram">Telegram</option>
-                    <option value="mdi:link">Link (jenerik)</option>
-                  </select>
-                </Field>
-              </Grid>
-            </ItemCard>
-          ))}
-          <AddButton onPress={addSocial} label="Sosyal Medya Düzenle" />
-        </div>
-      </PanelCard>
-    </div>
-  )
-
-  /** Eski "projects" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const projectsPane = (
-    <div className="space-y-4 pt-4">
-      <PanelCard title="Bölüm Başlıkları">
+      <PanelCard title="Hero (Ana Ekran)">
         <Grid>
-          <Field label="Alt Başlık">
+          <Field label="İsim">
             <Input
               variant="faded"
-              value={content.projects.subtitle}
-              onValueChange={value => setProjectsMeta('subtitle', value)}
+              value={content.hero.name}
+              onValueChange={value => setHero('name', value)}
             />
           </Field>
-          <Field label="Başlık">
-            <Input
-              variant="faded"
-              value={content.projects.title}
-              onValueChange={value => setProjectsMeta('title', value)}
+          <Field label="Logo (dosya yükle veya link)">
+            <HeroLogoField
+              value={content.hero.logo ?? ''}
+              onChange={value => setHero('logo', value)}
+              onStatus={setStatus}
             />
           </Field>
-          <Field label="Açıklama">
+          {/*
+            Alt Başlık / Proje Butonu / İletişim Butonu dil combobox'ları
+            KALDIRILDI (2026-10-21, kullanıcı isteği: "şunları sil").
+            Düz TR alanları (hero.tagline / exploreLabel / connectLabel) zaten
+            hero'da düzenlenebiliyor; `hero.i18n` sözlüğü ise HÂLÂ çalışıyor
+            (içerik korunur, başka dillerde varsa gösterilir) — yalnızca panelde
+            dil başına metin girme arayüzü kaldırıldı.
+          */}
+        </Grid>
+      </PanelCard>
+      <PanelCard title="Menü (Navigation)">
+        <Grid>
+          <Field label="CTA Buton Yazısı (üst menü)">
             <Input
               variant="faded"
-              value={content.projects.description}
-              onValueChange={value =>
-                setProjectsMeta('description', value)}
+              value={content.nav.ctaLabel}
+              onValueChange={value => setNav('ctaLabel', value)}
+            />
+          </Field>
+          <Field label="CTA Link (örn. GitHub)">
+            <Input
+              variant="faded"
+              value={content.nav.githubRepo}
+              onValueChange={value => setNav('githubRepo', value)}
             />
           </Field>
         </Grid>
-      </PanelCard>
-      <PanelCard title="Projeler">
-        <div className="flex flex-col gap-3">
-          {content.projects.items.map((item, index) => (
+        <div className="mt-4 flex flex-col gap-3">
+          {content.nav.items.map((item, index) => (
             <ItemCard
               key={index}
-              title={`${item.title || `Proje #${index + 1}`}`}
-              onRemove={() => removeProject(index)}
+              title={`Menü Öğesi #${index + 1}`}
+              onRemove={() => removeNavItem(index)}
             >
               <Grid>
                 <Field label="Başlık">
                   <Input
                     variant="faded"
                     value={item.title}
-                    onValueChange={value =>
-                      setProject(index, 'title', value)}
+                    onValueChange={value => setNavItem(index, 'title', value)}
                   />
                 </Field>
-                <Field label="Rozet (örn. [Under Development])">
+                <Field label="Link (örn. /projects/)">
                   <Input
                     variant="faded"
-                    value={item.notice || ''}
-                    onValueChange={value =>
-                      setProject(index, 'notice', value)}
-                  />
-                </Field>
-                <Field label="Açıklama">
-                  <Textarea
-                    variant="faded"
-                    value={item.description}
-                    onValueChange={value =>
-                      setProject(index, 'description', value)}
-                    minRows={2}
-                  />
-                </Field>
-                <Field label="Proje Linki">
-                  <Input
-                    variant="faded"
-                    value={item.projectLink}
-                    onValueChange={value =>
-                      setProject(index, 'projectLink', value)}
-                  />
-                </Field>
-                <Field label="Kaynak Kod Linki (opsiyonel)">
-                  <Input
-                    variant="faded"
-                    value={item.srcLink || ''}
-                    onValueChange={value =>
-                      setProject(index, 'srcLink', value)}
-                  />
-                </Field>
-                <Field label="Görsel Yolu (örn. /projects/portfolyo.png)">
-                  <Input
-                    variant="faded"
-                    value={item.image}
-                    onValueChange={value =>
-                      setProject(index, 'image', value)}
+                    value={item.href}
+                    onValueChange={value => setNavItem(index, 'href', value)}
                   />
                 </Field>
               </Grid>
-              <div className="mt-4 flex flex-col gap-3 rounded-lg border border-foreground-200/10 p-3">
-                <p className="text-xs font-semibold text-foreground">
-                  İndirme (Download butonu)
-                </p>
-                <div className="flex flex-row flex-wrap items-center gap-3 text-xs text-foreground-500">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`downloadMode-${index}`}
-                      checked={(item.downloadMode ?? 'global') === 'global'}
-                      onChange={() =>
-                        setProjectDownloadMode(index, 'global')}
-                    />
-                    Global (tek link)
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`downloadMode-${index}`}
-                      checked={item.downloadMode === 'per-os'}
-                      onChange={() =>
-                        setProjectDownloadMode(index, 'per-os')}
-                    />
-                    İşletim sistemine özel (Windows / macOS / Linux / iOS /
-                    Android)
-                  </label>
-                </div>
-                {(item.downloadMode ?? 'global') === 'global' ? (
-                  <Field label="İndirme Linki / Dosya Yolu">
-                    <Input
-                      variant="faded"
-                      placeholder="/downloads/app.zip veya https://..."
-                      value={item.downloadUrl || ''}
-                      onValueChange={value =>
-                        setProject(index, 'downloadUrl', value)}
-                    />
-                  </Field>
-                ) : (
-                  <Grid>
-                    <Field label="Windows">
-                      <Input
-                        variant="faded"
-                        placeholder="/downloads/setup.exe"
-                        value={item.downloads?.windows || ''}
-                        onValueChange={value =>
-                          setProjectDownloadOs(index, 'windows', value)}
-                      />
-                    </Field>
-                    <Field label="macOS">
-                      <Input
-                        variant="faded"
-                        placeholder="/downloads/app.dmg"
-                        value={item.downloads?.macos || ''}
-                        onValueChange={value =>
-                          setProjectDownloadOs(index, 'macos', value)}
-                      />
-                    </Field>
-                    <Field label="Linux">
-                      <Input
-                        variant="faded"
-                        placeholder="/downloads/app.AppImage"
-                        value={item.downloads?.linux || ''}
-                        onValueChange={value =>
-                          setProjectDownloadOs(index, 'linux', value)}
-                      />
-                    </Field>
-                    <Field label="iOS">
-                      <Input
-                        variant="faded"
-                        placeholder="https://apps.apple.com/..."
-                        value={item.downloads?.ios || ''}
-                        onValueChange={value =>
-                          setProjectDownloadOs(index, 'ios', value)}
-                      />
-                    </Field>
-                    <Field label="Android">
-                      <Input
-                        variant="faded"
-                        placeholder="/downloads/app.apk"
-                        value={item.downloads?.android || ''}
-                        onValueChange={value =>
-                          setProjectDownloadOs(index, 'android', value)}
-                      />
-                    </Field>
-                  </Grid>
-                )}
-                <p className="text-xs text-foreground-500">
-                  Boş bırakırsan Download butonu görünmez. Kullanıcının
-                  işletim sistemi otomatik algılanır ve uygun link/dosya
-                  açılır.
-                </p>
-              </div>
             </ItemCard>
           ))}
-          <AddButton onPress={addProject} label="Yeni Proje Ekle" />
+          <AddButton onPress={addNavItem} label="Menü Öğesi Düzenle" />
+        </div>
+      </PanelCard>
+      <PanelCard title="Arka Plan">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div
+              className="flex h-28 w-full sm:w-48 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10"
+              style={{
+                backgroundColor: content.settings.backgroundImage
+                  ? 'transparent'
+                  : '#0d0d12',
+                backgroundImage: content.settings.backgroundImage
+                  ? `url(${content.settings.backgroundImage})`
+                  : undefined,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
+            >
+              {!content.settings.backgroundImage && (
+                <p className="text-xs text-foreground-500">
+                  Görsel yok — düz tema
+                </p>
+              )}
+            </div>
+            <Field label="Görsel yöntemi">
+              <SearchableCombobox
+                multiple={false}
+                options={[
+                  { value: 'upload', label: 'Yükle (dosya)' },
+                  { value: 'link', label: 'Link (URL)' },
+                ]}
+                selected={[backgroundMode]}
+                onSelect={v => setBackgroundMode(v as 'upload' | 'link')}
+                onClear={() => {}}
+                placeholder="Yöntem seçin"
+                searchPlaceholder="Ara..."
+                ariaLabel="Arka plan görsel yöntemi"
+              />
+            </Field>
+            <div className="flex flex-col items-center sm:items-start gap-3">
+              {backgroundMode === 'upload'
+                ? (
+                <>
+                  <input
+                    ref={backgroundFileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    className="hidden"
+                    onChange={uploadBackground}
+                  />
+                  <div className="flex flex-row gap-2">
+                    <Button
+                      color="primary"
+                      onPress={() => backgroundFileRef.current?.click()}
+                      isLoading={backgroundUploading}
+                      startContent={
+                        <Icon icon="mdi:image-plus" width={18} height={18} />
+                      }
+                    >
+                      Görsel Yükle
+                    </Button>
+                    {content.settings.backgroundImage && (
+                      <Button
+                        variant="bordered"
+                        color="danger"
+                        onPress={removeBackground}
+                        isLoading={backgroundUploading}
+                        startContent={(
+                          <Icon
+                            icon="mdi:trash-can-outline"
+                            width={18}
+                            height={18}
+                          />
+                        )}
+                      >
+                        Kaldır
+                      </Button>
+                    )}
+                  </div>
+                </>
+                  )
+                : (
+                <>
+                  <Input
+                    placeholder="https://örnek.com/görsel.jpg"
+                    value={backgroundUrl}
+                    onValueChange={setBackgroundUrl}
+                  />
+                  <Button
+                    color="primary"
+                    onPress={applyBackgroundUrl}
+                    isDisabled={!backgroundUrl.trim()}
+                    startContent={<Icon icon="mdi:link" width={16} height={16} />}
+                  >
+                    Uygula
+                  </Button>
+                  {content.settings.backgroundImage && (
+                    <Button
+                      variant="bordered"
+                      color="danger"
+                      onPress={removeBackground}
+                      isLoading={backgroundUploading}
+                      startContent={(
+                        <Icon
+                          icon="mdi:trash-can-outline"
+                          width={18}
+                          height={18}
+                        />
+                      )}
+                    >
+                      Kaldır
+                    </Button>
+                  )}
+                </>
+                  )}
+              <p className="text-xs text-foreground-500">
+                Sitenin arka planına tam ekran görsel koyar (kaplama).
+                Görsel yoksa düz siyah (koyu tema) / beyaz (açık tema)
+                kullanılır. PNG, JPG, WEBP, GIF veya SVG — en fazla 8 MB.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <Field label="Arka plan gösterim teması">
+              <SearchableCombobox
+                multiple={false}
+                options={[
+                  { value: 'all', label: 'Hepsi' },
+                  { value: 'dark', label: 'Sadece koyu' },
+                  { value: 'light', label: 'Sadece açık' },
+                ]}
+                selected={[content.settings.backgroundTheme ?? 'all']}
+                onSelect={(v) => {
+                  setContent(prev => ({
+                    ...prev,
+                    settings: { ...prev.settings, backgroundTheme: v as 'all' | 'dark' | 'light' },
+                  }))
+                }}
+                onClear={() => {}}
+                placeholder="Hepsi"
+                searchPlaceholder="Ara..."
+                ariaLabel="Arka plan gösterim teması"
+              />
+            </Field>
+            <Field label="Arka plan gösterilecek sayfalar">
+              <SearchableCombobox
+                multiple
+                options={[
+                  { value: '/chat', label: '/chat' },
+                  { value: '/about', label: '/about' },
+                  { value: '/projects', label: '/projects' },
+                  { value: '/blog', label: '/blog' },
+                  { value: '/contact', label: '/contact' },
+                  { value: '/admin', label: '/admin' },
+                  { value: '/now', label: '/now' },
+                ]}
+                selected={content.settings.backgroundPages ?? []}
+                onSelect={(v) => {
+                  setContent((prev) => {
+                    const current = prev.settings.backgroundPages ?? []
+                    const exists = current.includes(v)
+                    return {
+                      ...prev,
+                      settings: {
+                        ...prev.settings,
+                        backgroundPages: exists ? current.filter(x => x !== v) : [...current, v],
+                      },
+                    }
+                  })
+                }}
+                onClear={() => {
+                  setContent(prev => ({
+                    ...prev,
+                    settings: { ...prev.settings, backgroundPages: [] },
+                  }))
+                }}
+                placeholder="Tüm sayfalar"
+                searchPlaceholder="Ara..."
+                ariaLabel="Arka plan gösterilecek sayfalar"
+                showAllOption
+                allLabel="Hepsi"
+                badge={(content.settings.backgroundPages ?? []).length}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-500">
+            <span className="flex items-center gap-1.5">
+              Varsayılan tema:
+            </span>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="radio"
+                name="defaultTheme"
+                checked={content.settings.defaultTheme === 'dark'}
+                onChange={() => setSettings('defaultTheme', 'dark')}
+              />
+              Koyu (siyah)
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="radio"
+                name="defaultTheme"
+                checked={content.settings.defaultTheme === 'light'}
+                onChange={() => setSettings('defaultTheme', 'light')}
+              />
+              Açık (beyaz)
+            </label>
+            <span className="w-full text-foreground-500">
+              Ziyaretçi üst menüden istediği an koyu/açık arasında geçiş
+              yapabilir; bu ayar ilk açılışta hangisinin gösterileceğini
+              belirler.
+            </span>
+          </div>
+        </div>
+      </PanelCard>
+    </div>
+  )
+
+  /** Eski "projects" sekmesinin gövdesi — artık bir grubun alt bölümü. */
+  /**
+   * "Sayfa Düzenle" → PROJELER sekmesi (2026-11-11 yeniden tasarım).
+   *
+   * Satırlar kompakt kart görünümünde; düzenleme ORTAK proje modalında
+   * ("Yeni Proje Ekle" ile aynı bileşen, içerik otomatik dolu).
+   */
+  const projectsPane = (
+    <div className="space-y-4">
+      <PanelCard title="Projeler">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-foreground-500">
+              Sitede görünen projeler. Düzenlemek için satırdaki &quot;Düzenle&quot;ye bas.
+            </p>
+            <Button
+              color="primary"
+              onPress={() => {
+                setProjectModalDraft(emptyProjectDraft())
+                setProjectModalOpen(true)
+              }}
+            >
+              Yeni Proje Ekle
+            </Button>
+          </div>
+
+          {content.projects.items.length === 0 ? (
+            <p className="text-xs text-foreground-500">Henüz proje yok.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {content.projects.items.map((item, index) => (
+                <li
+                  key={index}
+                  className="flex items-center gap-3 rounded-lg border border-foreground-200/10 p-3"
+                >
+                  {item.image && (
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="size-10 shrink-0 rounded-md object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {item.title || `Proje #${index + 1}`}
+                    </p>
+                    <p className="truncate text-xs text-foreground-500">
+                      {item.description || '—'}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="bordered"
+                    className="h-8 shrink-0 rounded-md text-xs"
+                    startContent={<Icon icon="mdi:pencil" width={14} height={14} />}
+                    onPress={() => {
+                      setProjectModalDraft(projectToDraft(item))
+                      setProjectModalOpen(true)
+                    }}
+                  >
+                    Düzenle
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="bordered"
+                    color="danger"
+                    className="h-8 shrink-0 rounded-md text-xs"
+                    startContent={<Icon icon="mdi:trash-can-outline" width={14} height={14} />}
+                    onPress={() => removeProject(index)}
+                  >
+                    Sil
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </PanelCard>
 
       <GitHubReposAdmin githubRepos={githubRepos} content={content} setContent={setContent} />
 
-      <PanelCard title={`GitHub Repoları (${githubRepos.length})`}>
-        <p className="mb-3 text-xs text-foreground-500">
-          GitHub hesabındaki public repo'lar. 'Eksik' olanlar sitede
-          görünmüyor — tek tıkla ekleyebilirsin. Düzenledikten sonra Kaydet'e
-          bas.
-        </p>
-        {githubRepos.length === 0 ? (
-          <p className="text-xs text-foreground-500">
-            Repo listesi yükleniyor veya alınamıyor (GitHub kullanıcı adı
-            ayarla: Site › GitHub Kullanıcı Adı).
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {githubRepos.map((repo) => {
-              const inSite = content.projects.items.some(
-                p => p.title === repo.name,
-              )
-              return (
-                <div
-                  key={repo.name}
-                  className="flex flex-row items-center gap-3 rounded-lg border border-foreground-200/10 p-2.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {repo.name}
-                    </p>
-                    {repo.description && (
-                      <p className="truncate text-xs text-foreground-500">
-                        {repo.description}
-                      </p>
-                    )}
-                    <p className="mt-0.5 text-[10px] text-foreground-600">
-                      ★
-{' '}
-{repo.stars}
-{' '}
-·
-{' '}
-{repo.forks}
-{' '}
-fork ·
-{' '}
-                      {repo.language ?? '—'}
-                    </p>
-                  </div>
-                  {inSite ? (
-                    <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                      Sitede var
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => addGithubRepo(repo)}
-                      className="shrink-0 h-8 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-fg hover:bg-primary/90"
-                    >
-                      Düzenle
-                    </button>
-                  )}
-                  <a
-                    href={repo.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 text-xs text-foreground-500 hover:text-primary"
-                  >
-                    GitHub ↗
-                  </a>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </PanelCard>
+      {/* ORTAK proje modalı — "Yeni Proje Ekle" ile aynı bileşen */}
+      <ProjectModal
+        key={projectModalOpen ? 'open' : 'closed'}
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        initial={projectModalDraft}
+        suggestions={linkSuggestions}
+        title="Yeni Proje Ekle"
+        saveLabel="Ekle"
+        onSave={(draft) => {
+          setContent(prev => ({
+            ...prev,
+            projects: {
+              ...prev.projects,
+              items: [...prev.projects.items, draftToProject(draft) as ProjectItem],
+            },
+          }))
+          setProjectModalOpen(false)
+          setProjectModalDraft(emptyProjectDraft())
+        }}
+      />
     </div>
   )
 
@@ -1619,109 +1442,173 @@ fork ·
     <BlogManager
       onStatus={setStatus}
       saving={saving}
+      blogModalOpen={blogModalOpen}
+      setBlogModalOpen={setBlogModalOpen}
       initialPosts={initialBlogPosts ?? []}
     />
   )
 
-  /** Eski "messages" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const messagesPane = (
-    <div className="space-y-4 pt-4">
-      <div className="flex flex-row items-center justify-between">
-        <p className="text-sm text-foreground-500">
-          {messages.length}
-{' '}
-mesaj
-</p>
-        {messages.length > 0 && (
-          <Button
-            size="sm"
-            color="danger"
-            variant="bordered"
-            onPress={clearMessages}
-            isLoading={saving}
-          >
-            Tümünü Sil
-          </Button>
-        )}
+  /**
+   * "Sayfa Düzenle" sekmesinin gövdesi (2026-11-08, kullanıcı isteği; 2026-11-11
+   * güncelleme: PROJELER metin alanları panelden kaldırıldı — yalnızca proje
+   * yönetimi kaldı): şimdilik YALNIZCA İKİ sayfa — PROJELER ve BLOGLAR.
+   */
+  const projectsMatch = { id: 'projects', label: 'PROJELER' }
+  const blogSpec = PAGE_SPECS.find(p => p.id === 'blog')!
+  const pagesMatch = (q: string, page: { label: string, id: string }) =>
+    !q
+    || page.label.toLowerCase().includes(q)
+    || page.id.toLowerCase().includes(q)
+  const pageQ = pageEditSearch.trim().toLowerCase()
+  const pagesPane = (
+    <div className="space-y-3">
+      <div className="pt-2">
+        <Input
+          variant="faded"
+          value={pageEditSearch}
+          onValueChange={setPageEditSearch}
+          placeholder="Sayfa ara (Projeler, Bloglar...)"
+          aria-label="Sayfa düzenle arama"
+          className="w-full"
+        />
       </div>
-      <ChatPanel
-        initialMessages={messages}
-        displayName={content.profile.displayName}
-        onStatus={setStatus}
+      <PageEditTabs
+        initial={hashPageKey ?? 'projects'}
+        onActiveChange={(key) => {
+          setActivePageKey(key)
+          setActivePagePath(pagePathById[key] ?? '')
+        }}
+        items={[
+          ...(pagesMatch(pageQ, { id: 'ai', label: 'YAPAY ZEKA' })
+            ? [{
+                key: 'ai',
+                label: 'YAPAY ZEKA',
+                icon: 'mdi:robot-outline',
+                node: (
+                  <PanelCard title="YAPAY ZEKA">
+                    <AiConfigEditor
+                      content={content}
+                      onChange={setContent}
+                      onSave={() => void save()}
+                    />
+                  </PanelCard>
+                ),
+              }]
+            : []),
+          ...(pagesMatch(pageQ, { id: 'sections', label: 'EK BÖLÜMLERİ' })
+            ? [{
+                key: 'sections',
+                label: 'EK BÖLÜMLERİ',
+                icon: 'mdi:view-grid-plus-outline',
+                node: (
+                  <PanelCard title="EK BÖLÜMLERİ">
+                    <SectionsEditor
+                      specs={SECTION_SPECS}
+                      value={(content.phase6 ?? {}) as Record<string, unknown>}
+                      onChange={phase6 => setContent(prev => ({ ...prev, phase6 }))}
+                    />
+                  </PanelCard>
+                ),
+              }]
+            : []),
+          ...(pagesMatch(pageQ, projectsMatch)
+            ? [{
+                key: 'projects',
+                label: 'PROJELER',
+                icon: 'mdi:folder-outline',
+                node: (
+                  <PanelCard title="PROJELER">
+                    <div className="space-y-4 border-t border-surface-border pt-4">
+                      {projectsPane}
+                    </div>
+                  </PanelCard>
+                ),
+              }]
+            : []),
+          ...(pagesMatch(pageQ, blogSpec)
+            ? [{
+                key: 'blog',
+                label: 'BLOGLAR',
+                icon: blogSpec.icon,
+                node: (
+                  <div className="space-y-4">
+                    {/* PROJELER ile aynı kurgu: içerik kartı + metin kartı */}
+                    <PanelCard title="Bloglar">
+                      {blogPane}
+                    </PanelCard>
+                    <PanelCard title="Blog Metinleri">
+                      <PageTextEditor
+                        content={content}
+                        _pageId="blog"
+                        groups={blogSpec.groups}
+                        _previewPath={blogSpec.path}
+                        onChange={setContent}
+                      />
+                    </PanelCard>
+                  </div>
+                ),
+              }]
+            : []),
+        ]}
       />
     </div>
   )
 
-  /** Eski "phase6" sekmesinin gövdesi — artık bir grubun alt bölümü. */
-  const sectionsPane = (
-    <SectionsEditor
-      specs={SECTION_SPECS}
-      value={(content.phase6 ?? {}) as Record<string, unknown>}
-      onChange={phase6 => setContent(prev => ({ ...prev, phase6 }))}
-    />
-  )
-
-  /** Eski "data" sekmesinin gövdesi — artık bir grubun alt bölümü. */
   const dataPane = (
-    <DataManager key={dataResource} initialResource={dataResource} />
+    <PanelCard className="w-full p-4">
+      <div className="space-y-4 w-full">
+        <Input
+          variant="faded"
+          value={dataSearch}
+          onValueChange={setDataSearch}
+          placeholder="Tablo ara (Blog Yazıları, Projeler, Yetenekler...)"
+          aria-label="Veri yönetimi arama"
+          className="w-full"
+          startContent={<Icon icon="mdi:magnify" width={16} height={16} />}
+        />
+        <DataManager key={`${dataResource ?? 'all'}:${dataSearch}`} initialResource={dataResource} />
+      </div>
+    </PanelCard>
   )
 
-  /** Eski "settings" sekmesinin gövdesi — artık bir grubun alt bölümü. */
+  /** Şifre & Güvenlik sekmesinin gövdesi (yeniden tasarlanmış). */
   const securityPane = (
-    <div className="space-y-4 pt-4">
-      <PasswordCard />
+    <div className="space-y-6 pt-4">
+      <PanelCard title="Şifre Değiştir">
+        <PasswordCard />
+      </PanelCard>
+      <PanelCard title="Oturum Bilgisi">
+        <SessionInfoCard username={username} roleLabel={roleLabel} />
+      </PanelCard>
     </div>
   )
 
-  /** Kullanıcı yönetimi — "Mesajlar & Kullanıcılar" sekmesinin alt bölümü. */
+  /** Kullanıcı yönetimi — "Kullanıcılar" sekmesinin içeriği. */
   const usersPane = (
     <div className="space-y-4 pt-4">
       <UsersPanel />
     </div>
   )
 
-  const tabItems = [
+  const tabItems = useMemo(() => [
     {
       key: 'overview',
       label: <TabLabel icon="mdi:view-dashboard-outline" text="Genel Bakış" />,
-      children: <div className="min-w-0">{overviewPane}</div>,
-    },
-    {
-      key: 'profile',
-      label: <TabLabel icon="mdi:account-circle" text="Profil & Hakkımda" />,
       children: (
         <div className="min-w-0 space-y-8">
-        <SubSection title="Profil" icon="mdi:account-circle">
-          {profilePane}
-        </SubSection>
-        <SubSection title="Hakkımda" icon="mdi:information-outline">
-          {aboutPane}
-        </SubSection>
-        <SubSection title="Hakkımda Sayfası (/about)" icon="mdi:card-account-details-outline">
-          <AboutPageEditor
-            value={content.aboutPage}
-            onChange={aboutPage => setContent(prev => ({ ...prev, aboutPage }))}
-          />
+        <SubSection title="Genel Bakış" icon="mdi:view-dashboard-outline">
+          {overviewPane}
         </SubSection>
         </div>
       ),
     },
     {
-      key: 'content',
-      label: <TabLabel icon="mdi:file-document-multiple-outline" text="İçerik & Veri" />,
+      key: 'profile',
+      label: <TabLabel icon="mdi:account-circle" text="Profil" />,
       children: (
         <div className="min-w-0 space-y-8">
-        <SubSection title="Projeler" icon="mdi:folder-outline">
-          {projectsPane}
-        </SubSection>
-        <SubSection title="Blog Yazıları" icon="mdi:post-outline">
-          {blogPane}
-        </SubSection>
-        <SubSection title="Ek Bölümler" icon="mdi:view-timeline-outline">
-          {sectionsPane}
-        </SubSection>
-        <SubSection title="Veri Yönetimi (Tablolar)" icon="mdi:cog-outline">
-          {dataPane}
+        <SubSection title="Profil" icon="mdi:account-circle">
+          {profilePane}
         </SubSection>
         </div>
       ),
@@ -1734,30 +1621,68 @@ mesaj
         <SubSection title="Genel" icon="mdi:settings-outline">
           {generalPane}
         </SubSection>
-        <SubSection title="Sosyal Medya" icon="mdi:share-variant-outline">
-          {socialPane}
-        </SubSection>
-        <SubSection title="Şifre & Güvenlik" icon="mdi:shield-lock-outline">
-          {securityPane}
+        </div>
+      ),
+    },
+    {
+      key: 'pages',
+      label: <TabLabel icon="mdi:file-document-edit-outline" text="Sayfa Düzenle" />,
+      children: (
+        <div className="min-w-0 space-y-8">
+        <SubSection title="Sayfa Düzenle" icon="mdi:file-document-edit-outline">
+          {pagesPane}
         </SubSection>
         </div>
       ),
     },
     {
-      key: 'people',
-      label: <TabLabel icon="mdi:account-group-outline" text="Mesajlar & Kullanıcılar" />,
+      key: 'data',
+      label: <TabLabel icon="mdi:table" text="Veri Yönetimi" />,
       children: (
         <div className="min-w-0 space-y-8">
-        <SubSection title="Chat Mesajları" icon="mdi:chat-outline">
-          {messagesPane}
-        </SubSection>
-        <SubSection title="Kullanıcı Yönetimi" icon="mdi:account-multiple-outline">
+          {dataPane}
+        </div>
+      ),
+    },
+    {
+      key: 'users',
+      label: <TabLabel icon="mdi:account-multiple-outline" text="Kullanıcılar" />,
+      children: (
+        <div className="min-w-0 space-y-8">
+        <SubSection title="Kullanıcılar" icon="mdi:account-multiple-outline">
           {usersPane}
         </SubSection>
         </div>
       ),
     },
-  ]
+  ], [blogPane, dataPane, generalPane, overviewPane, pagesPane, profilePane, projectsPane, securityPane, usersPane])
+
+  /**
+   * Sekme araması için genişletilmiş eşleme.
+   * Her üst sekme kendi adlarına + içindeki sayfa/tablo etiketlerine eşlenir.
+   * Arama "blog" → Sayfa Düzenle, "yetenekler" → Veri Yönetimi gibi çalışır.
+   */
+  const TAB_SEARCH_TERMS: Record<string, string[]> = {
+    profile: ['Profil', 'Profil Bilgileri', 'Fotoğraf'],
+    pages: [
+      'Sayfa Düzenle',
+      'Projeler',
+      'Blog',
+      'Bloglar',
+    ],
+    settings: ['Site Ayarları', 'Hero', 'Arka Plan', 'Tema', 'Şifre', 'Güvenlik', 'Şifre Değiştir', 'Oturum'],
+  }
+
+  /** Arama yazıldığında sadece eşleşen sekmeler görünür. */
+  const filteredTabItems = useMemo(() => {
+    if (!tabSearch.trim())
+return tabItems
+    const q = tabSearch.toLowerCase().trim()
+    return tabItems.filter((item) => {
+      const terms = TAB_SEARCH_TERMS[item.key] ?? [item.key]
+      return terms.some(t => t.toLowerCase().includes(q))
+    })
+  }, [tabItems, tabSearch])
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl">
@@ -1770,11 +1695,12 @@ mesaj
         icon={<Icon icon="mdi:shield-account" width={36} height={36} />}
         tightGap
       />
-      <div className="mt-2 mb-6 flex min-w-0 flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="min-w-0">
+      <div className="mt-2 mb-6 flex min-w-0 flex-col items-center justify-between gap-3">
+        <div className="min-w-0 flex justify-center">
           {/* Kimlik bloğu (2026-10-13, kullanıcı isteği): "giriş yapan" + yetki
-              ayrı satırlar yerine TEK gruplu kutuda; rol rozet olarak. */}
-          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-surface-border bg-surface-1 px-3 py-1.5 text-sm text-foreground-500">
+              ayrı satırlar yerine TEK gruplu kutuda; rol rozet olarak.
+              2026-10-23: ortalı — kullanıcı "Giriş yapan ... kısmı ortalanmış olsun". */}
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-surface-border bg-surface-1 px-3 py-1.5 text-sm text-foreground-500">
             <span>
               Giriş yapan:
               {' '}
@@ -1790,27 +1716,11 @@ mesaj
             )}
           </div>
         </div>
-        <div className="flex min-w-0 flex-row flex-wrap gap-2">
+        <div className="flex min-w-0 flex-row flex-wrap justify-center gap-2">
           {/* 2026-10-07 (kullanıcı): "Sayfa Düzenleyici" ve `/admin/puck`
               TAMAMEN kaldırıldı. Görsel sayfa düzenleyici (Puck) kullanılmıyor;
               içerik artık içerik dosyası + admin formları üzerinden yönetiliyor.
               Bu düğme kaldırılınca `router` de bu blokta kullanılmaz oldu. */}
-          <Button
-            as="a"
-            href="/"
-            variant="light"
-            startContent={<Icon icon="mdi:eye" width={18} height={18} />}
-          >
-            Siteyi Görüntüle
-          </Button>
-          <Button
-            onPress={logout}
-            variant="bordered"
-            color="danger"
-            startContent={<Icon icon="mdi:logout" width={18} height={18} />}
-          >
-            Çıkış
-          </Button>
         </div>
       </div>
       {/* İçerik kabı: SADECE dikey kaydırma. Yatayda `clip` kullanılıyor —
@@ -1820,6 +1730,17 @@ mesaj
       <div className="w-full min-w-0 overflow-y-auto overflow-x-clip">
         {/* Sekme şeridi: yatay kaydırma yalnızca SEKME LİSTESİNİN kendi
             içinde olur; oklar/noktalar gerektiğinde görünür. */}
+        {/* Sekme arama filtresi: yazıldığında eşleşmeyen sekmeler gizlenir. */}
+        <div className="w-full min-w-0 mb-2">
+          <Input
+            variant="faded"
+            value={tabSearch}
+            onValueChange={setTabSearch}
+            placeholder="Sekme ara (Genel Bakış, Profil, Sayfa Düzenle…)"
+            aria-label="Sekme arama filtresi"
+            className="w-full"
+          />
+        </div>
         <ScrollableTabs activeTabKey={tab}>
           <Tabs
             size="large"
@@ -1846,18 +1767,12 @@ mesaj
               ) {
                 return
               }
-              setTab(next)
+              setTabWithHash(next)
             }}
-            items={tabItems}
+            items={filteredTabItems}
           />
         </ScrollableTabs>
         <div className="mt-6 flex min-w-0 flex-col items-center gap-3">
-          {dirty && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-400">
-              <Icon icon="mdi:alert-circle-outline" width={14} height={14} />
-              Kaydedilmemiş değişiklikler var.
-            </p>
-          )}
           {status && (
             <div
               className={`w-full text-sm font-medium rounded-lg p-3 flex items-center gap-2 ${
@@ -1878,19 +1793,76 @@ mesaj
               {status.text}
             </div>
           )}
-          <Button
-            color="primary"
-            size="lg"
-            className="w-full sm:w-auto font-semibold"
-            onPress={save}
-            isLoading={saving}
-            isDisabled={saving}
-          >
-            <Icon icon="material-symbols:save" width={20} height={20} />
-            Tüm Değişiklikleri Kaydet
-          </Button>
         </div>
+        {/* Sabit kaydetme çubuğu (2026-10-20, kullanıcı isteği): Kaydet +
+            İptal Et + bilgi, alt kısımda `position: fixed`, değişiklik yoksa
+            gizli. */}
+        {/* Sabit kaydetme çubuğu (2026-10-20, kullanıcı isteği): Kaydet +
+            İptal Et + bilgi, alt kısımda `position: fixed`, değişiklik yoksa
+            gizli. */}
+        <SaveBar
+          dirty={dirty}
+          busy={saving}
+          onSave={() => save()}
+          onCancel={() => {
+            setContent(savedRef.current)
+            setStatus(null)
+          }}
+          info="Kaydedildi! Siteyi yenileyerek değişiklikleri görebilirsin."
+          onPreview={async () => {
+            if (tab !== 'pages') {
+              const p = activePagePath || pagePathById.about || '/'
+              window.open(p, '_blank', 'noopener,noreferrer')
+              return
+            }
+            try {
+              setStatus(null)
+              const pageId = activePageKey || 'about'
+              const res = await fetch('/api/admin/preview', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content, pageId }),
+              })
+              if (!res.ok) {
+                const err = await res.json().catch(() => ({}))
+                throw new Error(err?.message || 'Önizleme alınamadı')
+              }
+              const html = await res.text()
+              const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+              const url = URL.createObjectURL(blob)
+              window.open(url, '_blank', 'noopener,noreferrer')
+              setTimeout(() => URL.revokeObjectURL(url), 180000)
+              setStatus({ type: 'success', text: 'Önizleme yeni sekmede açıldı (kaydedilmemiş değişikliklerle).' })
+            }
+            catch (e: any) {
+              setStatus({ type: 'error', text: e?.message || 'Önizleme hatası' })
+            }
+          }}
+        />
       </div>
+
+      {/* "Yeni Proje Ekle" — ORTAK proje modalı (2026-11-11): GitHub reposundaki
+          "Düzenle" de AYNI modalı kullanır, içeriği otomatik dolu gelir. */}
+      <ProjectModal
+        key={projectModalOpen ? 'open' : 'closed'}
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        initial={projectModalDraft}
+        suggestions={linkSuggestions}
+        title="Yeni Proje Ekle"
+        saveLabel="Ekle"
+        onSave={(draft) => {
+          setContent(prev => ({
+            ...prev,
+            projects: {
+              ...prev.projects,
+              items: [...prev.projects.items, draftToProject(draft) as ProjectItem],
+            },
+          }))
+          setProjectModalOpen(false)
+          setProjectModalDraft(emptyProjectDraft())
+        }}
+      />
     </div>
   )
 }
@@ -1921,6 +1893,70 @@ function SubSection({
   )
 }
 
+/**
+ * "Sayfa Düzenle" iç listesi (2026-10-30).
+ *
+ * ÖNCE (2026-10-21): 5 sabit alt sekme (HAKKIMDA / PROJELER / BLOG / SAYFA
+ * BÖLÜMLERİ / EK BÖLÜMLER). Kullanıcı isteği: "Sayfa Düzenle'de bütün sayfalar
+ * bölümler ayrı ayrı olmalı … istisnasız, yanında da göz olsun".
+ *
+ * ŞİMDİ: liste ÇAĞIRANDAN gelir (`items`) — 12 sayfa + SAYFA BÖLÜMLERİ +
+ * EK BÖLÜMLER + DİLLER. Sekme şeridi panelin dış şeridiyle AYNI bileşenden
+ * (`ScrollableTabs`) gelir; taşma davranışı tek yerde kalır.
+ */
+function PageEditTabs({
+  items,
+  initial,
+  onActiveChange,
+}: {
+  items: { key: string, label: string, icon: string, node: ReactNode }[]
+  initial: string
+  onActiveChange?: (key: string) => void
+}) {
+  const [inner, setInner] = useState(initial)
+
+  // `initial` (hash'tan gelen alt-sayfa) mount sonrası değişebilir:
+  // `useLayoutEffect` içinde `hashPageKey` ayarlandıktan sonra iç-sekmayı güncelle.
+  useEffect(() => {
+    setInner(initial)
+  }, [initial])
+
+  // Aktif iç-sekme anahtarını dışarıya bildir (SaveBar'da Önizle butonu için).
+  useEffect(() => {
+    onActiveChange?.(inner)
+  }, [inner, onActiveChange])
+
+  return (
+    <div className="min-w-0 pt-4">
+      <ScrollableTabs activeTabKey={inner}>
+        <Tabs
+          size="large"
+          className="w-full min-w-0"
+          classNames={{
+            list: 'max-w-full overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden [scrollbar-width:none]',
+            panel: 'min-w-0',
+          }}
+          activeKey={inner}
+          onChange={key => setInner(String(key))}
+          items={items.map(i => ({
+            key: i.key,
+            label: <TabLabel icon={i.icon} text={i.label} />,
+            // İç sekme geçişinde yumuşak beliriş (2026-10-21, kullanıcı:
+            // "animasyonlandırılsın"). `key` sekme değişince animasyonu
+            // yeniden oynatır; `prefers-reduced-motion` globals.css'te
+            // animasyonu nötrler.
+            children: (
+              <div key={i.key} className="admin-pane-in min-w-0">
+                {i.node}
+              </div>
+            ),
+          }))}
+        />
+      </ScrollableTabs>
+    </div>
+  )
+}
+
 function Grid({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -1929,10 +1965,22 @@ function Grid({ children }: { children: ReactNode }) {
   )
 }
 
-function Field({ label, children }: { label: string, children: ReactNode }) {
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string
+  /** Zorunlu alan — etiketin yanına kırmızı yıldız (2026-11-11 kullanıcı isteği). */
+  required?: boolean
+  children: ReactNode
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs sm:text-sm text-foreground-500">{label}</label>
+      <label className="text-xs sm:text-sm text-foreground-500">
+        {label}
+        {required && <span className="text-danger"> *</span>}
+      </label>
       {children}
     </div>
   )
@@ -1940,15 +1988,17 @@ function Field({ label, children }: { label: string, children: ReactNode }) {
 
 function ItemCard({
   title,
+  id,
   children,
   onRemove,
 }: {
   title: string
+  id?: string
   children: ReactNode
   onRemove: () => void
 }) {
   return (
-    <Card className="p-3 sm:p-4 bg-background">
+    <Card id={id} className="p-3 sm:p-4 bg-background">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold">{title}</p>
         <Button
@@ -1983,10 +2033,15 @@ function AddButton({ onPress, label }: { onPress: () => void, label: string }) {
 function PasswordCard() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [status, setStatus] = useState<SaveStatus>(null)
   const [loading, setLoading] = useState(false)
 
   const submit = async () => {
+    if (newPassword !== confirmPassword) {
+      setStatus({ type: 'error', text: 'Yeni şifreler eşleşmiyor.' })
+      return
+    }
     setLoading(true)
     setStatus(null)
     try {
@@ -1997,9 +2052,10 @@ function PasswordCard() {
       })
       const data = await res.json()
       if (res.ok) {
-        setStatus({ type: 'success', text: 'Şifre güncellendi.' })
+        setStatus({ type: 'success', text: 'Şifre başarıyla güncellendi.' })
         setCurrentPassword('')
         setNewPassword('')
+        setConfirmPassword('')
       }
  else {
         setStatus({
@@ -2017,14 +2073,15 @@ function PasswordCard() {
   }
 
   return (
-    <PanelCard title="Şifre Değiştir">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
+      <Grid>
         <Field label="Mevcut Şifre">
           <Input
             type="password"
             variant="faded"
             value={currentPassword}
             onValueChange={setCurrentPassword}
+            autoComplete="current-password"
           />
         </Field>
         <Field label="Yeni Şifre">
@@ -2033,45 +2090,83 @@ function PasswordCard() {
             variant="faded"
             value={newPassword}
             onValueChange={setNewPassword}
+            autoComplete="new-password"
           />
         </Field>
-        {status && (
-          <div
-            className={`text-sm font-medium rounded-lg p-3 flex items-center gap-2 ${
+      </Grid>
+      <Field label="Yeni Şifre (Tekrar)">
+        <Input
+          type="password"
+          variant="faded"
+          value={confirmPassword}
+          onValueChange={setConfirmPassword}
+          autoComplete="new-password"
+        />
+      </Field>
+      {status && (
+        <div
+          className={`text-sm font-medium rounded-lg p-3 flex items-center gap-2 ${
+            status.type === 'success'
+              ? 'text-success bg-success-50 border border-success-200'
+              : 'text-danger bg-danger-50 border border-danger-200'
+          }`}
+        >
+          <Icon
+            icon={
               status.type === 'success'
-                ? 'text-success bg-success-50 border border-success-200'
-                : 'text-danger bg-danger-50 border border-danger-200'
-            }`}
-          >
-            <Icon
-              icon={
-                status.type === 'success'
-                  ? 'material-symbols:check-circle'
-                  : 'material-symbols:error'
-              }
-              width={16}
-              height={16}
-            />
-            {status.text}
-          </div>
-        )}
+                ? 'material-symbols:check-circle'
+                : 'material-symbols:error'
+            }
+            width={16}
+            height={16}
+          />
+          {status.text}
+        </div>
+      )}
+      <div className="flex justify-end">
         <Button
           color="primary"
-          className="w-full sm:w-auto font-semibold"
+          className="font-semibold"
           onPress={submit}
           isLoading={loading}
-          isDisabled={loading || !currentPassword || !newPassword}
+          isDisabled={loading || !currentPassword || !newPassword || !confirmPassword}
+          startContent={<Icon icon="mdi:shield-check-outline" width={18} height={18} />}
         >
           Şifreyi Güncelle
         </Button>
       </div>
-    </PanelCard>
+    </div>
+  )
+}
+
+/** Oturum bilgisi kartı — giriş yapan kullanıcı ve rolünü gösterir. */
+function SessionInfoCard({ username, roleLabel }: { username: string, roleLabel?: string }) {
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-surface-border bg-surface-1/40 px-3 py-2">
+        <span className="text-foreground-500">Kullanıcı</span>
+        <span className="font-semibold text-foreground">{username}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-surface-border bg-surface-1/40 px-3 py-2">
+        <span className="text-foreground-500">Rol</span>
+        <span className="font-semibold text-foreground">{roleLabel ?? 'admin'}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-surface-border bg-surface-1/40 px-3 py-2">
+        <span className="text-foreground-500">Oturum Süresi</span>
+        <span className="font-semibold text-foreground">7 gün</span>
+      </div>
+      <p className="text-xs text-foreground-500">
+        Oturum cookie ile 7 gün boyunca geçerlidir. Süre dolunca yeniden giriş yapman gerekir.
+      </p>
+    </div>
   )
 }
 
 interface BlogManagerProps {
   onStatus: (s: SaveStatus) => void
   saving: boolean
+  blogModalOpen: boolean
+  setBlogModalOpen: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 /**
@@ -2081,10 +2176,11 @@ interface BlogManagerProps {
 function BlogManager({
   initialPosts,
   onStatus,
+  blogModalOpen,
+  setBlogModalOpen,
 }: BlogManagerProps & { initialPosts: BlogPost[] }) {
   const [posts, setPosts] = useState<any[]>(initialPosts)
   const [editing, setEditing] = useState<any | null>(null)
-
   const savePost = async () => {
     if (!editing?.title?.trim() || !editing?.slug?.trim())
 return
@@ -2105,6 +2201,7 @@ return
       { ...editing },
     ])
     setEditing(null)
+    setBlogModalOpen(false)
   }
 
   const removePost = async (post: any) => {
@@ -2121,8 +2218,10 @@ return
     }
     onStatus({ type: 'success', text: 'Yazı silindi' })
     setPosts(prev => prev.filter((p: any) => p.id !== post.id))
-    if (editing?.id === post.id)
-setEditing(null)
+    if (editing?.id === post.id) {
+      setEditing(null)
+      setBlogModalOpen(false)
+    }
   }
 
   const toSlug = (s: string) =>
@@ -2144,112 +2243,123 @@ setEditing(null)
   })
 
   return (
-    <div className="space-y-4 pt-4">
-      <div className="flex flex-row items-center justify-between">
-        <p className="text-sm text-foreground-500">
-{posts.length}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-foreground-500">
+          {posts.length}
 {' '}
-yazı
+yazı — düzenlemek için satırdaki "Düzenle"ye bas.
 </p>
-        {!editing && (
+        {!blogModalOpen && (
           <Button
-            size="sm"
             color="primary"
-            variant="bordered"
-            onPress={() => setEditing(emptyPost())}
+            onPress={() => {
+              setEditing(emptyPost())
+              setBlogModalOpen(true)
+            }}
           >
-            + Yeni Yazı
+            Yeni Yazı
           </Button>
         )}
       </div>
 
-      {editing && (
-        <PanelCard
-          title={
-            posts.some((p: any) => p.id === editing.id)
-              ? 'Yazıyı Düzenle'
-              : 'Yeni Yazı'
-          }
-        >
-          <div className="space-y-3">
-            <Grid>
-              <Field label="Başlık *">
-                <Input
-                  variant="faded"
-                  placeholder="Yazı başlığı"
-                  value={editing.title || ''}
-                  onValueChange={(v) => {
-                    const next = { ...editing, title: v }
-                    if (!editing.slug)
-next.slug = toSlug(v)
-                    setEditing(next)
-                  }}
-                />
-              </Field>
-              <Field label="Slug (URL) *">
-                <Input
-                  variant="faded"
-                  placeholder="yazi-url"
-                  value={editing.slug || ''}
-                  onValueChange={v =>
-                    setEditing({ ...editing, slug: toSlug(v) || v })}
-                />
-              </Field>
-              <Field label="Tarih">
-                <Input
-                  variant="faded"
-                  type="date"
-                  value={editing.date || ''}
-                  onValueChange={v => setEditing({ ...editing, date: v })}
-                />
-              </Field>
-              <Field label="Rozet (opsiyonel)">
-                <Input
-                  variant="faded"
-                  placeholder="Yeni"
-                  value={editing.badge || ''}
-                  onValueChange={v => setEditing({ ...editing, badge: v })}
-                />
-              </Field>
-            </Grid>
-            <Field label="Özet (excerpt)">
-              <Textarea
+      <Modal
+        open={blogModalOpen}
+        onClose={() => {
+          setEditing(null)
+          setBlogModalOpen(false)
+        }}
+        title={
+          editing && posts.some((p: any) => p.id === editing.id)
+            ? 'Yazıyı Düzenle'
+            : 'Yeni Yazı'
+        }
+        maxWidth="max-w-lg"
+      >
+        {/* editing null iken Modal open=false olmalı; yine de guard koy */}
+        {editing && (
+        <div className="space-y-3">
+          <Grid>
+            <Field label="Başlık" required>
+              <Input
                 variant="faded"
-                minRows={2}
-                placeholder="Listede görünen kısa özet"
-                value={editing.excerpt || ''}
-                onValueChange={v => setEditing({ ...editing, excerpt: v })}
+                placeholder="Yazı başlığı"
+                value={editing.title || ''}
+                onValueChange={(v) => {
+                  const next = { ...editing, title: v }
+                  if (!editing.slug)
+                    next.slug = toSlug(v)
+                  setEditing(next)
+                }}
               />
             </Field>
-            <Field label="İçerik (markdown destekli)">
-              <Textarea
+            <Field label="Slug (URL) *">
+              <Input
                 variant="faded"
-                minRows={10}
-                placeholder="Yazı içeriği…"
-                value={editing.content || ''}
-                onValueChange={v => setEditing({ ...editing, content: v })}
+                placeholder="yazi-url"
+                value={editing.slug || ''}
+                onValueChange={v =>
+                  setEditing({ ...editing, slug: toSlug(v) || v })}
               />
             </Field>
-            <div className="flex flex-row gap-2">
-              <Button
-                color="primary"
-                size="sm"
-                onPress={savePost}
-                isDisabled={!editing.title?.trim() || !editing.slug?.trim()}
-              >
-                Kaydet
-              </Button>
-              <Button
-                variant="bordered"
-                size="sm"
-                onPress={() => setEditing(null)}
-              >
-                Vazgeç
-              </Button>
-            </div>
+            <Field label="Tarih">
+              <Input
+                variant="faded"
+                type="date"
+                value={editing.date || ''}
+                onValueChange={v => setEditing({ ...editing, date: v })}
+              />
+            </Field>
+            <Field label="Rozet">
+              <Input
+                variant="faded"
+                placeholder="Yeni"
+                value={editing.badge || ''}
+                onValueChange={v => setEditing({ ...editing, badge: v })}
+              />
+            </Field>
+          </Grid>
+          <Field label="Özet (excerpt)">
+            <Textarea
+              variant="faded"
+              minRows={2}
+              placeholder="Listede görünen kısa özet"
+              value={editing.excerpt || ''}
+              onValueChange={v => setEditing({ ...editing, excerpt: v })}
+            />
+          </Field>
+          <Field label="İçerik (markdown destekli)">
+            <Textarea
+              variant="faded"
+              minRows={10}
+              placeholder="Yazı içeriği…"
+              value={editing.content || ''}
+              onValueChange={v => setEditing({ ...editing, content: v })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-3 border-t border-surface-border">
+            <Button
+              variant="bordered"
+              size="sm"
+              onPress={() => {
+                setEditing(null)
+                setBlogModalOpen(false)
+              }}
+            >
+              Vazgeç
+            </Button>
+            <Button
+              color="primary"
+              size="sm"
+              onPress={savePost}
+              isDisabled={!editing.title?.trim() || !editing.slug?.trim()}
+            >
+              Kaydet
+            </Button>
           </div>
-        </PanelCard>
-      )}
+        </div>
+        )}
+      </Modal>
 
       {!editing && (
         <div className="flex flex-col gap-2">
@@ -2276,15 +2386,22 @@ next.slug = toSlug(v)
               </div>
               <Button
                 size="sm"
-                variant="light"
-                onPress={() => setEditing({ ...post })}
+                variant="bordered"
+                className="h-8 shrink-0 rounded-md text-xs"
+                startContent={<Icon icon="mdi:pencil" width={14} height={14} />}
+                onPress={() => {
+                  setEditing({ ...post })
+                  setBlogModalOpen(true)
+                }}
               >
                 Düzenle
               </Button>
               <Button
                 size="sm"
                 color="danger"
-                variant="light"
+                variant="bordered"
+                className="h-8 shrink-0 rounded-md text-xs"
+                startContent={<Icon icon="mdi:trash-can-outline" width={14} height={14} />}
                 onPress={() => removePost(post)}
               >
                 Sil

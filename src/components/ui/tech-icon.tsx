@@ -32,10 +32,20 @@ export function TechIcon({
   const value = (icon ?? '').trim()
 
   if (/^<svg[\s>]/i.test(value)) {
+    // Sink guard (2026-12-11 güvenlik denetimi): SVG içinde script/event-handler
+    // geçerse içe gömme; sanitize etme fırsatı olmadan yerel ikona düş.
+    if (/<script|on\w+\s*=|javascript:/i.test(value))
+      return null
     return (
       <span
         aria-hidden
-        className={`inline-block [&>svg]:block [&>svg]:h-full [&>svg]:w-full ${className}`}
+        /*
+         2026-12-07 Boss: toolbox ikonları RENKSİZ (tek tema renginde)
+         olsun — SQL dahil. Marka renkleri SVG içinde `fill="#..."` olarak
+         gömülü; `[&_svg]:!fill-current` hepsini currentColor'a zorlar.
+         İkon KENDİŞİ aynı kalır, yalnızca renk sadeleşir.
+        */
+        className={`inline-block [&>svg]:block [&>svg]:h-full [&>svg]:w-full [&_svg]:!fill-current [&_path]:!fill-current ${className}`}
         style={{ width: size, height: size }}
         dangerouslySetInnerHTML={{ __html: value }}
       />
@@ -56,8 +66,18 @@ export function TechIcon({
     )
   }
 
-  if (/^[a-z0-9][a-z0-9-]*:[a-z0-9-]+$/i.test(value))
-    return <Icon icon={value} width={size} height={size} className={className} />
+  if (/^[a-z0-9][a-z0-9-]*:[a-z0-9-]+$/i.test(value)) {
+    return (
+      <Icon
+        icon={value}
+        width={size}
+        height={size}
+        /* Iconify marka renkleri taşımaz ama `style` gelebilir — renksiz
+           tema rengi için currentColor zorlaması (Boss 2026-12-07). */
+        className={`[&_path]:!fill-current ${className}`}
+      />
+    )
+  }
 
   // Yerel harita (mevcut davranış) → jenerik ikon.
   return <>{techIcon(label ?? '') ?? <CodeIcon size={size} />}</>

@@ -26,7 +26,7 @@ export const contactFormSchema = z
       .string()
       .min(2, 'Name must be at least 2 characters')
       .max(50, 'Name must not exceed 50 characters')
-      .regex(/^[a-z\s]+$/i, 'Name can only contain letters and spaces'),
+      .regex(/^[\p{L}\s]+$/u, 'Name can only contain letters and spaces'),
     contactMethod: z.enum(['email', 'phone']),
     contactValue: z
       .string()
@@ -104,6 +104,17 @@ const socialItem = z.object({
   name: z.string().max(100),
   href: z.string().max(500),
   icon: z.string().max(200),
+  /*
+    label/value (2026-10-20): şemada YOKTU → admin panelden içerik
+    kaydedildiğinde `contentSchema` bunları SESSİZCE SİLİYORDU (zod4
+    `z.object` bilinmeyen anahtarı düşürür; AGENTS.md §12 aynı tuzak).
+    `content.ts` → `SocialItem.label?/value?` alanlarını TANIMLIYOR ve
+    `contact-channels.ts:158-160` bunları override olarak kullanıyor
+    (ör. Discord `label: 'Discord'`, `value: 'tarikeler'`). Şema eksik
+    olduğu için o override hiçbir kayıtta kalıcı olamıyordu.
+  */
+  label: z.string().max(100).optional(),
+  value: z.string().max(200).optional(),
 })
 
 const projectItem = z.object({
@@ -112,9 +123,32 @@ const projectItem = z.object({
   description: z.string().max(2000),
   projectLink: z.string().max(500),
   srcLink: z.string().max(500).optional(),
+  /** Link kaynağı: 'link' (dış adres) | 'yukle' (sunucuya yüklenmiş dosya). */
+  projectLinkKind: z.enum(['link', 'yukle']).optional(),
+  srcLinkKind: z.enum(['link', 'yukle']).optional(),
   image: z.string().max(500),
   /** Multiple media (image/gif/video URLs). Falls back to `image` when empty. */
   media: z.array(z.string().max(500)).max(12).optional(),
+  /**
+   * Medya listesi (2026-11-11): tür + kaynak + etiket + adres.
+   * `media` alanı bundan türetilir.
+   */
+  mediaItems: z
+    .array(
+      z.object({
+        type: z.enum(['resim', 'video', 'gif']),
+        kind: z.enum(['link', 'yukle']),
+        label: z.string().max(60),
+        url: z.string().max(500),
+      }),
+    )
+    .max(12)
+    .optional(),
+  /**
+   * Lisans (2026-11-11): zod'da YOKTU → kayıtta sessizce siliniyordu.
+   * SPDX kimliği (örn. "MIT", "Apache-2.0"); "Proprietary" da serbesttir.
+   */
+  license: z.string().max(60).optional(),
   stars: z.number().int().nonnegative().optional(),
   /** Öne çıkan proje, listenin en üstünde sabitlenir */
   pinned: z.boolean().optional(),
@@ -136,9 +170,27 @@ const projectItem = z.object({
   downloads: z
     .object({
       windows: z.string().max(500).optional(),
+      // macos/ios 2026-11-11'de eklendi: zod bilinmeyen anahtarı SESSİZCE
+      // siliyordu → per-os macOS/iOS linkleri kayıtta kayboluyordu.
+      macos: z.string().max(500).optional(),
+      ios: z.string().max(500).optional(),
       android: z.string().max(500).optional(),
       linux: z.string().max(500).optional(),
     })
+    .optional(),
+  /**
+   * İndirme satırları (cihaz adı + destek sürümü + link) — 2026-11-11.
+   * Zod alanı tanımazsa SESSİZCE silinir (bkz. §zod 4 tuzağı).
+   */
+  downloadRows: z
+    .array(
+      z.object({
+        device: z.string().max(60),
+        version: z.string().max(40),
+        url: z.string().max(500),
+      }),
+    )
+    .max(20)
     .optional(),
 })
 
@@ -155,6 +207,22 @@ const interestItem = z.object({
   content: z.string().max(1000),
 })
 
+/**
+ * Hero çok dilli alan şeması (2026-10-20).
+ *
+ * ZOD 4 TUZAĞI: `z.object` bilinmeyen anahtarı SESSİZCE SİLER. Bu blok
+ * şemaya yazılmazsa admin'in girdiği tüm diller her kaydetmede kaybolurdu
+ * (AGENTS.md §12'de phase6 için birebir yaşandı). Negatif kontrollü test:
+ * `validations.test.ts`.
+ */
+const heroI18n = z
+  .object({
+    tagline: z.record(z.string().max(50), z.string().max(500)).optional(),
+    exploreLabel: z.record(z.string().max(50), z.string().max(500)).optional(),
+    connectLabel: z.record(z.string().max(50), z.string().max(500)).optional(),
+  })
+  .optional()
+
 export const contentSchema = z.object({
   hero: z.object({
     name: textField,
@@ -164,6 +232,8 @@ export const contentSchema = z.object({
     exploreLabel: textField,
     connectLabel: textField,
     emoji: z.string().max(20),
+    logo: z.string().max(1000).optional(),
+    i18n: heroI18n,
     stats: z.array(z.object({ label: textField, value: textField })),
   }),
   nav: z.object({
@@ -256,6 +326,10 @@ export const contentSchema = z.object({
     githubUsername: z.string().max(100),
     defaultTheme: z.enum(['light', 'dark', 'system']),
     backgroundImage: z.string().max(500),
+    /** Hangi temada arka plan gösterilecek: 'all' | 'dark' | 'light' */
+    backgroundTheme: z.enum(['all', 'dark', 'light']).optional(),
+    /** Hangi sayfalarda arka plan gösterilecek (path listesi) */
+    backgroundPages: z.array(z.string()).optional(),
   }),
   footer: z.object({
     copyright: textField,
@@ -270,6 +344,32 @@ export const contentSchema = z.object({
    */
   phase6: z.unknown().optional(),
   aboutPage: z.unknown().optional(),
+  /*
+   * 2026-10-30 (Boss): çok dilli metin + görsel düzenleme + aktif dil listesi.
+   * TANIMLI DEĞİLSE Zod SESSİZCE SİLER (yukarıdaki uyarının aynısı).
+   * Değer sınırları burada: dil kodu 12, alan anahtarı 120, metin 20.000
+   * karakter; düzenleme kayıtları API katmanında `designOverrideSchema` ile
+   * ayrıca doğrulanır.
+   */
+  textOverrides: z
+    .record(
+      z.string().min(2).max(12),
+      z.record(z.string().min(1).max(120), z.string().max(20_000)),
+    )
+    .optional(),
+  design: z.array(z.unknown()).max(500).optional(),
+  locales: z.array(z.string().min(2).max(12)).max(60).optional(),
+  aiConfig: z
+    .object({
+      claudeApiKey: z.string().max(500).optional(),
+      githubToken: z.string().max(500).optional(),
+      githubRepo: z.string().max(200).optional(),
+      githubBranch: z.string().max(100).optional(),
+      model: z.string().max(100).optional(),
+      systemPrompt: z.string().max(50_000).optional(),
+      autoPush: z.boolean().optional(),
+    })
+    .optional(),
 })
 
 export type ContentInput = z.infer<typeof contentSchema>

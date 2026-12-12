@@ -109,7 +109,7 @@ function Hero({ title, githubUrl }: { title: string, githubUrl: string }) {
             href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
             startContent={<GithubIcon size={15} className="shrink-0" />}
           >
             {
@@ -121,7 +121,7 @@ function Hero({ title, githubUrl }: { title: string, githubUrl: string }) {
           <Button
             color="primary"
             href="/contact/"
-            className="h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
             endContent={<ChevronRightIcon size={15} className="shrink-0" />}
           >
             {t('hero.feedback')}
@@ -175,7 +175,7 @@ function Content({
             <ol className="relative space-y-8 border-l-2 border-foreground-200/10 pl-6 sm:pl-8">
               {aboutPage.journey.map(item => (
                 <li key={item.key} className="relative">
-                  <span className="absolute -left-[34px] top-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-foreground-200/15 bg-background text-primary sm:-left-[42px]">
+                  <span className="absolute -left-[34px] top-0 flex h-7 w-7 items-center justify-center rounded-full border border-foreground-200/15 bg-background text-primary sm:-left-[42px]">
                     <SchoolIcon size={14} />
                   </span>
                   {/* Dönem yalnızca DOLUYSA gösterilir — uydurma yıl yok. */}
@@ -218,7 +218,7 @@ function Content({
               href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
               startContent={<GithubIcon size={15} className="shrink-0" />}
             >
               {t('nav.github')}
@@ -226,7 +226,7 @@ function Content({
             <Button
               color="primary"
               href="/contact/"
-              className="h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
               endContent={<ChevronRightIcon size={15} className="shrink-0" />}
             >
               {t('hero.feedback')}

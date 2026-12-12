@@ -1,5 +1,5 @@
 import { getPosts } from '@/lib/blog'
-import { SITE_URL } from '@/lib/site-url'
+import { assetSiteUrl, canonicalSiteUrl } from '@/lib/site-url'
 
 // RSS 2.0 beslemesi.
 //
@@ -29,8 +29,8 @@ export async function GET() {
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .map(post => `    <item>
       <title>${escapeXml(post.title)}</title>
-      <link>${SITE_URL}/blog/${escapeXml(post.slug)}</link>
-      <guid isPermaLink="true">${SITE_URL}/blog/${escapeXml(post.slug)}</guid>
+      <link>${canonicalSiteUrl(`/blog/${post.slug}`)}</link>
+      <guid isPermaLink="true">${canonicalSiteUrl(`/blog/${post.slug}`)}</guid>
       <pubDate>${new Date(`${post.date}T12:00:00Z`).toUTCString()}</pubDate>
       <description>${escapeXml(post.excerpt || '')}</description>
     </item>`)
@@ -40,11 +40,11 @@ export async function GET() {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Tarık Eler (Tarnak) — Blog</title>
-    <link>${SITE_URL}/blog</link>
-    <description>Tarık Eler blog: Next.js, TypeScript, React ve yapay zeka üzerine yazılar.</description>
+    <link>${canonicalSiteUrl('/blog')}</link>
+    <description>Tarık Eler blog: yazılım, tasarım ve yapay zeka üzerine yazılar.</description>
     <language>tr</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>
+    <atom:link href="${assetSiteUrl('/feed.xml')}" rel="self" type="application/rss+xml"/>
 ${items}
   </channel>
 </rss>

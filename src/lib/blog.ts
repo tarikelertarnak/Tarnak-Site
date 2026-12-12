@@ -3,6 +3,7 @@ import type { Locale } from '@/lib/i18n'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { listPublishedPosts, publishScheduledPosts } from '@/lib/blog-db'
 import { createOptionalAdminClient } from '@/lib/supabase/admin'
 
 const DATA_DIR = path.join(process.cwd(), 'data')
@@ -108,8 +109,36 @@ async function fetchPostsMerged(): Promise<BlogPost[]> {
 
   const local = await getLocalPosts()
 
-  // Read published posts from Supabase — silently fall back to local if unreachable.
+  // Yeni blog sistemi (blog_posts): yayındaki yazılar. Tablo yoksa/erişilemezse
+  // sessizce eski kaynaklara (posts + data/blog/posts.json) düşülür.
   let merged = local
+  try {
+    await publishScheduledPosts()
+    const modern = await listPublishedPosts()
+    if (modern.length) {
+      const fromModern = modern.map(row => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        date: (row.published_at ?? row.created_at).slice(0, 10),
+        excerpt: row.excerpt ?? '',
+        // Yeni sistem HTML üretir; renderMarkdown HTML'yi olduğu gibi sanitize eder.
+        content: row.content_html ?? '',
+        ...(row.tags?.length ? { tags: row.tags } : {}),
+      } satisfies BlogPost))
+      const bySlug = new Map(fromModern.map(p => [p.slug, p]))
+      for (const p of local) {
+        if (!bySlug.has(p.slug))
+          bySlug.set(p.slug, p)
+      }
+      merged = [...bySlug.values()]
+    }
+  }
+  catch {
+    /* yeni tablo yoksa eski kaynaklar kullanılır */
+  }
+
+  // Read published posts from Supabase — silently fall back to local if unreachable.
   const supabase = getSupabase()
   if (supabase) {
     try {
@@ -119,10 +148,19 @@ async function fetchPostsMerged(): Promise<BlogPost[]> {
           'id, slug, title, excerpt, content, tags, cover, published, created_at, updated_at',
         )
         .eq('published', true)
+        // 2026-11-12: ZAMAN AŞIMI YOKTU — ağ asılı kalınca (blocked/slow DNS)
+        // bu promise hiç çözülmüyor, RSC akışı tamamlanmıyor ve /blog sayfası
+        // SONSUZA DEK iskelet (fallback) olarak kalıyordu: içerik React'ın
+        // gizli streaming kutusunda (`<div hidden id="S:0">`) trapped, kullanıcı
+        // boş sayfa görüyordu. `abortSignal` ile istek 8 sn'de düşer → hata
+        // yakalanır → yerel yazılara düşülür (catch bloğu).
+        .abortSignal(AbortSignal.timeout(8000))
       if (!error && data?.length) {
         const localPosts = new Map(local.map(p => [p.slug, p]))
+        // Mevcut (yeni sistemden gelen) yazıları koru; eski tablo yalnızca
+        // eksik slug'ları ekler. Aynı slug'da YENİ sistem kazanır.
         const bySlug = new Map<string, BlogPost>()
-        for (const p of local) bySlug.set(p.slug, p)
+        for (const p of merged) bySlug.set(p.slug, p)
         for (const row of data as DbPost[]) {
           // Fill in from matching local record if the schema lacks _en columns
           // (admin records are written to the local file including _en).

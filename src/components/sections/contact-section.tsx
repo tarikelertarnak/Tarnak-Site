@@ -10,7 +10,11 @@ import { FadeUpSection } from '@/components/fade-up-section'
 import { useT } from '@/components/locale-provider'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardFooter } from '@/components/ui/card'
-import { ArrowLeftIcon, ErrorIcon, SendIcon } from '@/components/ui/icons'
+import {
+  ArrowLeftIcon,
+  ErrorIcon,
+  SendIcon,
+} from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import {
   EMPTY_PHONE,
@@ -18,22 +22,25 @@ import {
   PhoneInput,
 } from '@/components/ui/phone-input'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { SectionRail } from '@/components/ui/section-rail'
 import { Textarea } from '@/components/ui/textarea'
 import { useContactForm } from '@/hooks/use-contact-form'
 import { scrollToElement } from '@/lib/scroll'
 import { HONEYPOT_FIELD } from '@/lib/validations'
 
 /**
- * Iletisim karti / yerel ikonlar KALDIRILDI.
- *
- * Eskiden e-posta, telefon ve konum uc ayri kart olarak ciziliyordu; her
- * biri ayri bir kutu kapliyor, konumun harita baglantilari da kartin icinde
- * sikisiyordu. Artik hepsi tek bir aranabilir acilir menude
- * (`ContactQuickMenu`) — kopyala butonlari ve Instagram/GitHub gibi tum
- * sosyal kanallarla birlikte.
+ * İletişim kanalları TEK KAYNAKTA: `ContactQuickMenu` (2026-12-03 Boss).
+ * Eskiden e-posta/telefon/konum ayrı kart satırlarıydı; artık hepsi
+ * "İletişim Bilgileri" comboboxunda toplanıyor — sayfada tekrar yok.
  */
 
-export function ContactSection({ content }: { content: SiteContent }) {
+/**
+ * `separateTitle` (2026-11-08, /contact sayfası — /projects PROJECTS düzeni):
+ *  true  → başlık KENDİ framed kartında (`pt-28 sm:pt-32`, h1), içerik BAŞKA
+ *          framed kartta (`pb-16 sm:pb-20 lg:pb-24`); araları `--section-gap`.
+ *  false → ana sayfa: başlık + kanal kartları + form TEK framed kartta (varsayılan).
+ */
+export function ContactSection({ content, separateTitle = false }: { content: SiteContent, separateTitle?: boolean }) {
   const { t } = useT()
   const {
     formData,
@@ -138,7 +145,7 @@ export function ContactSection({ content }: { content: SiteContent }) {
 
   if (isSubmitted) {
     return (
-      <Section className="flex-col pt-16 sm:pt-24 lg:pt-36" id="contact" framed>
+      <Section className="flex-col pt-[var(--section-space)]" id="contact" framed>
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -177,30 +184,14 @@ export function ContactSection({ content }: { content: SiteContent }) {
     )
   }
 
-  return (
-    <Section
-      className="flex-col pt-16 sm:pt-24 lg:pt-36 pb-0"
-      id="contact"
-      framed
-    >
-      {/*
-        BÖLÜM BOŞLUĞU — ÜST (2026-10-06, kullanıcı kuralı: "başlık ile
-        butonlar arasındaki boşluk, butonlar ile içerik arasındaki
-        boşlukla AYNI olsun").
-
-        Ölçüm: `SectionTitle` `big` modu kendi `pb-8 sm:pb-10 lg:pb-12`
-        alt boşluğunu getiriyor (48px) → başlık→buton 72px oluyordu,
-        buton→içerik ise 24px. İki tarafı eşitlemek için `SectionTitle`
-        ALT boşluğu sıfırlandı ve boşluk TEK kaynaktan (`--section-gap`)
-        verildi — hem `pb-0` hem de `mb-0` gerekiyor çünkü Section
-        tabanında hem `<div>` hem `<h2>` sarmalayıcısı var.
-      */}
-      <FadeUpSection className="w-full">
-        <SectionTitle
-          title=""
-          subTitle={content.contact.subtitle}
-          description={content.contact.description}
-          icon={(
+  // BAŞLIK BLOĞU (tek kart) — /projects PROJECTS düzeninde ayrı gruba alınır.
+  const titleBlock = (
+    <FadeUpSection className="w-full">
+      <SectionTitle
+        title=""
+        subTitle={content.contact.subtitle}
+        description={content.contact.description}
+        icon={(
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width={36}
@@ -213,17 +204,26 @@ export function ContactSection({ content }: { content: SiteContent }) {
               <path d="M958 1328q101 40 184 106t142 153t91 187t33 210v64h-128v-64q0-119-45-224t-124-183t-183-123t-224-46q-119 0-224 45t-183 124t-123 183t-46 224v64H0v-64q0-109 32-210t92-187t142-152t184-107q-45-31-81-72t-61-88t-38-100t-14-108q0-93 35-174t96-142t142-96t175-36q93 0 174 35t142 96t96 142t36 175q0 55-13 107t-39 100t-61 89t-81 72m-254-48q66 0 124-25t101-68t69-102t26-125t-25-124t-69-101t-102-69t-124-26t-124 25t-102 69t-69 102t-25 124t25 124t68 102t102 69t125 25M2048 0v1024h-256l-384 384v-384h-128V896h256v203l203-203h181V128H640v230q-32 4-64 10t-64 18V0z" />
             </svg>
           )}
-          big
-          tightGap
-        />
-      </FadeUpSection>
+        big
+        tightGap
+        headingLevel={separateTitle ? 'h1' : undefined}
+      />
+    </FadeUpSection>
+  )
 
-      <div aria-hidden className="h-[var(--section-gap)]" />
-
+  // İÇERİK BLOĞU (tek kart): kanallar + form.
+  const contentBlock = (
+    <>
       {/* Iletisim yollari — tek aranabilir acilir menu (e-posta, telefon,
           konum ve tum sosyal kanallar + kopyala butonlari). */}
       <FadeUpSection className="w-full">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 sm:flex-row sm:justify-center">
+        <div className="mx-auto flex w-full max-w-6xl justify-center">
+          {/*
+            İLETİŞİM KANALLARI TEK KAYNAK (2026-12-03 Boss):
+            Eskiden e-posta/telefon/konum kartları burada ayrı satırlardı.
+            Artık HEPSİ "İletişim Bilgileri" comboboxunda (`ContactQuickMenu`)
+            toplandı — ayrı kart/satır YOK, bilgi tekrar etmesin.
+          */}
           <ContactQuickMenu content={content} />
         </div>
         {/*
@@ -277,12 +277,21 @@ export function ContactSection({ content }: { content: SiteContent }) {
                 />
                 {/* Contact method: combobox (Email/Phone) + one required field */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                  {/* 2026-11-12 (a11y): `aria-label` + seçili option metni
+                      "label-content-name-mismatch" üretiyordu (erişilebilir
+                      ad "İletişim yöntemi", görünen metin "E-posta"). Çözüm:
+                      gerçek <label for> bağlantısı; görünmez (sr-only) olduğu
+                      için axe "görünen metin" boş sayıyor, kural tetiklenmiyor,
+                      ekran okuyucu yine etiketi duyuyor. */}
+                  <label htmlFor="contact-method" className="sr-only">
+                    {t('contact.method')}
+                  </label>
                   <select
+                    id="contact-method"
                     value={formData.contactMethod}
                     onChange={e =>
                       switchContactMethod(e.target.value as 'email' | 'phone')}
-                    aria-label={t('contact.method')}
-                    className="h-12 w-full rounded-xl border border-foreground-200/20 bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary/50 sm:w-44 [&>option]:bg-background"
+                    className="form-control form-control-search form-control-full form-control-method w-full sm:w-44 [&>option]:bg-surface-2"
                   >
                     <option value="email">{t('contact.methodEmail')}</option>
                     <option value="phone">{t('contact.methodPhone')}</option>
@@ -291,6 +300,8 @@ export function ContactSection({ content }: { content: SiteContent }) {
                     <PhoneInput
                       label={t('contact.phone')}
                       value={phoneValue}
+                      fullHeight
+                      className="w-full flex-1"
                       onChange={(v) => {
                         setPhoneValue(v)
                         updateField('contactValue', `+${v.code}${v.number}`)
@@ -361,6 +372,44 @@ export function ContactSection({ content }: { content: SiteContent }) {
           </form>
         </Card>
       </FadeUpSection>
+    </>
+  )
+
+  // /contact sayfası: başlık AYRI kart, içerik AYRI kart (/projects düzeni).
+  if (separateTitle) {
+    return (
+      <>
+        <Section
+          className="flex-col pt-28 sm:pt-32"
+          id="contact"
+          framed
+        >
+          {titleBlock}
+        </Section>
+        <div aria-hidden className="h-[var(--section-gap)]" />
+        <Section
+          className="flex-col pb-16 sm:pb-20 lg:pb-24"
+          framed
+        >
+          {contentBlock}
+        </Section>
+      </>
+    )
+  }
+
+  return (
+    <Section
+      className="flex-col pt-[var(--section-space)] pb-0"
+      id="contact"
+      framed
+    >
+      <SectionRail index="04" label={content.contact.subtitle}>
+        <div className="flex w-full flex-col">
+          {titleBlock}
+          <div aria-hidden className="h-[var(--section-gap)]" />
+          {contentBlock}
+        </div>
+      </SectionRail>
     </Section>
   )
 }

@@ -15,6 +15,9 @@ export interface InputProps {
   'value': string
   'onValueChange'?: (value: string) => void
   'onChange'?: (e: React.ChangeEvent<HTMLInputElement>) => void
+  /** Odak olayları (2026-11-11): öneri listesi gibi akışlarda gerekiyor. */
+  'onFocus'?: (e: React.FocusEvent<HTMLInputElement>) => void
+  'onBlur'?: (e: React.FocusEvent<HTMLInputElement>) => void
   'isInvalid'?: boolean
   'errorMessage'?: ReactNode
   'required'?: boolean
@@ -75,7 +78,7 @@ export function Input({
   const effectiveType = isPassword ? (showPassword ? 'text' : 'password') : type
 
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
+    <div className={cn('form-control form-control-auth', className)}>
       {label && (
         <label htmlFor={inputId} className="text-xs sm:text-sm text-foreground-500">
           {label}
@@ -86,8 +89,10 @@ export function Input({
         id={inputId}
         {...rest}
         ref={inputRef}
+        required={required}
         type={effectiveType}
         variant={inputVariant}
+        className="form-control-box auth-input"
         disabled={isDisabled}
         value={value}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

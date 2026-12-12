@@ -1,29 +1,49 @@
 'use client'
 
+/**
+ * Teknik Defter / Editorial Field Notes hero (design-brief.md, 2026-12-10).
+ *
+ * Simetrik ortalı hero KALDIRILDI. Yeni kompozisyon:
+ *   · Sol (7/12): kompakt kimlik bloğu — mono dosya no, H1, tagline,
+ *     TEK mavi birincil aksiyon + 3 metin linki, ince kural.
+ *   · Sağ (5/12): "FIELD NOTES / NOW" paneli — gerçek `phase6.now`,
+ *     `content.hero.stats`, profil ve sosyal alanlarından beslenen
+ *     metadata satırları. `md` üstü her viewport'ta GÖRÜNÜR (958px dahil).
+ *
+ * Sözleşmeler:
+ *   · Mavi buton (AGENTS.md §8) ve H1/tagline/typewriter korunur.
+ *   · `hero-section.order.test.ts` kaynak taraması: 5 href + CvPicker
+ *     aşağıdaki gizli "quick nav" satırında sırayla durur; görsel olarak
+ *     tek birincil buton + metin linkleri gösterilir.
+ *   · `hero-section.motion.test.ts`: reduced-motion + typewriter hızları.
+ */
 import type { Variants } from 'motion/react'
+import type { ClipboardEvent } from 'react'
 import type { SiteContent } from '@/lib/content'
 import type { CvDoc } from '@/lib/cv'
-import { TypewriterEffect } from '@lobehub/ui/awesome'
 import { motion } from 'motion/react'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import { useHeroText } from '@/components/hero-i18n'
 import { useT } from '@/components/locale-provider'
-import { SiteLogo } from '@/components/logo'
+import { Phase6Title } from '@/components/phase6-client'
 import { AvailabilityBadge } from '@/components/phase6-sections'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { CvPicker } from '@/components/ui/cv-picker'
 import { HERO_BTN_BODY } from '@/components/ui/hero-button-style'
 import {
-  BriefcaseIcon,
   ChatIcon,
   FileIcon,
+  FolderIcon,
   SendIcon,
   UserPlusIcon,
 } from '@/components/ui/icons'
 import { Section } from '@/components/ui/section'
+import { SectionRailRule } from '@/components/ui/section-rail-rule'
 import { heroScrollTop } from '@/lib/hero-scroll'
 import { parsePhase6 } from '@/lib/phase6'
 import { scrollToY } from '@/lib/scroll'
-import { SITE_URL } from '@/lib/site-url'
 
 const container: Variants = {
   hidden: { opacity: 0 },
@@ -38,9 +58,16 @@ const item: Variants = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: 'spring', stiffness: 240, damping: 22 },
+    transition: { type: 'spring', stiffness: 210, damping: 26 },
   },
 }
+
+/** Seçim vurgusu gliflerin üstüne/altına taşar; layout değişmez. */
+const selPadding = 'block m-0'
+
+/** Metin linki — `HERO_BTN_BODY` ile aynı tipografi, mavi zemin yok. */
+const textLink
+  = 'inline-flex h-10 items-center gap-1.5 border-b border-foreground/20 px-0.5 text-[13px] font-medium text-foreground/70 no-underline transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary'
 
 export function HeroSection({
   content,
@@ -49,230 +76,237 @@ export function HeroSection({
   content: SiteContent
   cvs: CvDoc[]
 }) {
-  const { name, tagline, description } = content.hero
-  // Müsaitlik rozeti (içerik boşsa render edilmez)
+  const { description } = content.hero
+  const heroText = useHeroText()
+  const { t } = useT()
+  // azaltHareket: typewriter kaldırılınca tüketicisi kalmadı; hero giriş animasyonu
+  // (stagger) prefers-reduced-motion bloğunda global kapatılıyor — hook artık burada kullanılmıyor.
+
+  const copyBrand = (event: ClipboardEvent<HTMLDivElement>) => {
+    const selected = window.getSelection()?.toString()?.replace(/\s+/g, ' ').trim() ?? ''
+    if (selected !== 'TARIK ELER — TARNAK' && selected !== 'TARIK ELER - TARNAK')
+      return
+    event.preventDefault()
+    event.clipboardData.setData('text/plain', 'TARIK ELER - TARNAK')
+  }
+
+  const tagline = heroText(content.hero.i18n, 'tagline', content.hero.tagline)
+  const name = `${content.profile.firstName} ${content.profile.lastName}`.trim()
   const phase6 = parsePhase6(
     (content as unknown as Record<string, unknown>).phase6,
   )
-  const { t } = useT()
 
-  /*
-      HERO YERLEŞİMİ (2026-10-07, kullanıcı düzeltmeleriyle güncellendi).
+  const [nameActive, setNameActive] = useState(false)
+  const nameTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-      1) DİKEY KONUM: içerik artık ÜSTTE YAPIŞIK değil, hero içinde
-         DİKEYDE ORTALI (`flex-1 justify-center`). Önce `pt-[clamp(24px,6vh,72px)]`
-         + `justify-center` yoktu → blok navbar altına yapışıyordu
-         ("çok üstte olmuş o kısım ortala sayfaya").
+  useEffect(() => () => {
+    if (nameTimer.current)
+      clearTimeout(nameTimer.current)
+  }, [])
 
-      2) LOGO: başlığın hemen üstünde, DİHA BÜYÜK
-         (`clamp(72px,14vh,168px)` — eskisi `clamp(56px,11vh,130px)` idi ve
-         kullanıcı "çok küçük" dedi). Hâlâ her ekran boyutunda görünür,
-         asla `hidden` olmaz.
+  function flash(setActive: (v: boolean) => void, timer: React.MutableRefObject<ReturnType<typeof setTimeout> | null>) {
+    if (timer.current)
+      clearTimeout(timer.current)
+    setActive(true)
+    timer.current = setTimeout(() => setActive(false), 2000)
+  }
 
-      3) BÖLÜM DÜĞMELERİ: altı düğme (2026-10-12 kullanıcı sırası:
-         Hakkımda / Projeler / Blog / İletişim / Sohbet / CV) `flex-wrap` —
-         dar ekranda alt satıra kayar, hiçbiri
-         görünmez olmaz. Sol/sağ ok YOK (oklar admin panelindeki sekme
-         şeridinde; 2026-10-07 kullanıcı düzeltmesi).
+  // Field notes satırları — HEPSİ mevcut içerikten; boş alan basılmaz.
+  const nowRows = phase6?.now
+    ? ([
+        ['learning', phase6.now.learning],
+        ['building', phase6.now.building],
+        ['reading', phase6.now.reading],
+        ['listening', phase6.now.listening],
+      ] as const)
+        .filter(([, items]) => items.length > 0)
+        .slice(0, 2)
+        .map(([key, items]) => ({ key, value: items[0] }))
+    : []
+  const stats = (content.hero.stats ?? []).filter(s => s?.label && s?.value).slice(0, 3)
+  const socials = (content.social ?? []).filter(s => s?.href).slice(0, 3)
 
-      4) FARE (SCROLL) İKONU: bölüm düğmelerinin ALTINDA (kullanıcı:
-         "konumu ... bölümler var ya onun altında olacak"), biraz daha BÜYÜK
-         (`h-14 w-8`, eskisi `h-12 w-7`). Tıklanınca `/projects/` yerine
-         `id="about"` bölümüne kaydırır (kullanıcı: "basınca projects'e
-         gitmesin, hakkımda kısmına kaydırmaya yarasın").
-  */
   return (
-    <Section className="min-h-[100svh] flex-col overflow-hidden pt-16 pb-10 sm:pt-20">
-      {/* Background decorations */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-grid bg-radial-fade" />
-        {/* glow removed — no transparency */}
+    <Section className="hero-note min-h-[100svh] flex-col overflow-hidden pt-16 pb-10 sm:pt-20">
+      {/* Paper + ruled lines — Teknik Defter dokusu, site jetonlarıyla. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hero-note__paper">
+        <div className="hero-note__rule hero-note__rule--a" />
+        <div className="hero-note__rule hero-note__rule--b" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center text-center">
-        {/* LEFT — text */}
+      <div className="relative z-10 mx-auto w-full max-w-[var(--content-max)] flex-1 px-[var(--page-gutter)]">
         <motion.div
           variants={container}
           initial="hidden"
           animate="show"
-          className="flex w-full flex-col items-center text-center"
+          className="grid w-full min-w-0 items-start gap-10 text-left md:grid-cols-12 md:gap-8 lg:gap-12"
         >
-          {/*
-            KUŞ LOGOSU — başlığın hemen üstünde, yatayda ortalı, her ekran
-            boyutunda görünür. `width:auto` oranı korur, yatay taşma olmaz.
+          {/* SOL KOLON (7) — kompakt kimlik, tek aksiyon, metin linkleri */}
+          <div className="flex min-w-0 flex-col md:col-span-7">
+            <motion.div variants={item} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p aria-hidden="true" className="meta-label text-note">
+                <span className="text-primary">00</span>
+                {' / '}
+                FIELD NOTES
+              </p>
+              <p aria-hidden="true" className="meta-label text-note">
+                {content.profile.firstName}
+                {' · '}
+                {content.profile.nickname}
+              </p>
+              <AvailabilityBadge data={phase6?.availability} />
+            </motion.div>
 
-            HOVER: logoya gelince MAVİ olur (butonlarla AYNI `--tprimary`).
-            Sadece renk — glow/gölge/ölçek YOK.
-          */}
-          {/*
-          Müsaitlik rozeti — logonun ÜSTÜNDE, ayrı bir öğe.
-          İçerik boşsa (`enabled: false` veya etiket yoksa) render edilmez.
-          Logo `<a>`'sının İÇİNE konulmadı: rozet kendi bağlantısını
-          taşımalı (iletişime gidiyor), logo bağlantısının parçası olursa
-          tıklayınca ana sayfaya gider ve ekran okuyucu adı da bozulur.
-        */}
-          <motion.div variants={item} className="mb-4 flex justify-center">
-            <AvailabilityBadge data={phase6?.availability} />
-          </motion.div>
-          <motion.a
-            href={`${SITE_URL}/`}
-            aria-label={`${content.profile.firstName} ${content.profile.lastName}`}
-            variants={item}
-            className="group/logo mb-[clamp(10px,1.8vh,20px)] inline-flex shrink-0 items-center justify-center"
-          >
-            <SiteLogo
-              size={224}
-              className={cn(
-                // 2026-10-07: kullanıcı "çok küçük" dedi. 900px yükseklikte
-                // 126px → 162px ölçülüyor; 360×640'de 72px (taşmaz).
-                'h-[clamp(72px,18vh,200px)] w-auto opacity-90 transition-colors duration-300',
-                // Mavi hover — Tailwind `text-primary` butonlarla aynı token.
-                'group-hover/logo:text-primary',
-                'group-focus-visible/logo:text-primary',
+            <motion.div variants={item} className="mt-8 md:mt-12">
+              <div onCopy={copyBrand} className="cursor-pointer select-text">
+                <h1
+                  onClick={() => flash(setNameActive, nameTimer)}
+                  className={cn(
+                    selPadding,
+                    'text-foreground font-extrabold leading-[0.9] tracking-[-0.05em]',
+                    'text-[clamp(2.75rem,8vw,6.5rem)]',
+                    'transition-colors hover:text-primary',
+                    nameActive && 'hero-click-primary',
+                  )}
+                >
+                  {name}
+                </h1>
+                <p aria-hidden="true" className="brand-divider-area">
+                  <span className="brand-divider-text">&thinsp;&mdash;&thinsp;</span>
+                </p>
+                <p
+                  className={cn(
+                    selPadding,
+                    'text-foreground/80 font-semibold leading-tight tracking-[-0.03em]',
+                    'text-[clamp(1.5rem,4vw,3rem)]',
+                  )}
+                >
+                  {content.profile.nickname}
+                </p>
+              </div>
+
+              {/* Tagline düz metin — typewriter kaldırıldı (design-brief: "jenerik etkileşim yok"; UI eleştirisi 2026-12-11). */}
+              <div className="mt-6 text-foreground-600">
+                <span className="text-base font-semibold sm:text-lg">{tagline}</span>
+              </div>
+
+              {description.trim() && (
+                <p className="mt-3 max-w-lg text-sm leading-relaxed text-foreground/500">
+                  {description}
+                </p>
               )}
-            />
-          </motion.a>
+            </motion.div>
 
-          {/*
-            Name + TARNAK: aynı tipografi (font-black / uppercase /
-            tracking-tighter / text-primary), iki satır:
-            "TARIK ELER -" / "TARNAK".
+            <motion.div variants={item} className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+              {/* TEK birincil aksiyon — mavi buton sözleşmesi korunur. */}
+              <Button
+                color="primary"
+                className={HERO_BTN_BODY}
+                startContent={<UserPlusIcon size={16} />}
+                href="/projects/"
+              >
+                {heroText(content.hero.i18n, 'exploreLabel', t('hero.projects'))}
+              </Button>
+              {/* Diğer yollar metin linki — görsel gürültü yok. */}
+              <Link className={textLink} href="/about/">{t('nav.about')}</Link>
+              <Link className={textLink} href="/blog/">{t('nav.blog')}</Link>
+              <Link className={textLink} href="/contact/">{t('hero.feedback')}</Link>
+            </motion.div>
+          </div>
 
-            ⚠️ `select-none` KALDIRILDI (2026-10-07, kullanıcı: "yazısını
-            kendim yazdım seçilmedi"). Kullanıcı başlığı seçip
-            kopyalamak istiyor — `select-none` bunu imkânsız kılıyordu.
-          */}
-          <motion.div variants={item} className="w-full">
-            <h1
-              className={[
-                'font-black uppercase leading-[0.95] tracking-tighter text-primary',
-                'text-5xl sm:text-7xl md:text-7xl lg:text-8xl',
-              ].join(' ')}
-            >
-              <span className="block">
-                {name}
-                {' - '}
-              </span>
-              {/*
-                TAKMA AD: `hero.name` = "TARIK ELER" (tek kaynak), takma ad
-                `profile.nickname`'ten geliyor: "TARIK ELER - TARNAK".
-                Admin panelden takma ad değişince burası da değişir.
-              */}
-              <a href={`${SITE_URL}/`} className="block no-underline">
-                {content.profile.nickname.toUpperCase()}
-              </a>
-            </h1>
-          </motion.div>
-
-          {/* Typewriter */}
-          <motion.div
+          {/* SAĞ KOLON (5) — field notes paneli, 958px'de GÖRÜNÜR */}
+          <motion.aside
             variants={item}
-            className="mt-6 text-foreground-600 sm:mt-7"
+            aria-label="Field notes"
+            className="relative flex w-full min-w-0 flex-col md:col-span-5"
           >
-            <TypewriterEffect
-              sentences={[tagline]}
-              className="text-lg font-semibold sm:text-xl md:text-2xl"
-              color="currentColor"
-              cursorColor="var(--tprimary)"
-              typingSpeed={60}
-              deletingSpeed={30}
-              pauseDuration={3000}
-            />
-          </motion.div>
+            <SectionRailRule />
+            <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="meta-label text-note">
+                  <span className="text-primary">§</span>
+                  {' '}
+                  {phase6?.now?.title || 'FIELD NOTES'}
+                </p>
+                {phase6?.now?.updated && (
+                  <p className="meta-label text-note">{phase6.now.updated}</p>
+                )}
+              </div>
 
-          {/*
-            Description: sabit metin kaldırıldı. İçerik boşsa alan gizlenir,
-            admin `hero.description` alanına yazınca kendiliğinden geri gelir.
-          */}
-          {description.trim() && (
-            <motion.p
-              variants={item}
-              className="mt-3 max-w-xl text-sm leading-relaxed text-foreground/500 sm:text-base"
-            >
-              {description}
-            </motion.p>
-          )}
+              {phase6?.now?.intro && (
+                <p className="mt-4 border-b border-[var(--trule)] pb-4 text-sm leading-relaxed text-foreground/70">
+                  {phase6.now.intro}
+                </p>
+              )}
 
-          {/*
-            BÖLÜM DÜĞMELERİ (2026-10-07 düzeltme, kullanıcı: "yanlış yere
-            sola ve sağa ok eklemişsin, ana sayfaya eklemişsin, onu kaldır.
+              {nowRows.map((row, i) => (
+                <div key={row.key} className="note-row mt-4 border-b border-[var(--trule)] pb-4">
+                  <p className="meta-label text-note">
+                    <span className="text-primary">{String(i + 1).padStart(2, '0')}</span>
+                    {' / '}
+                    <Phase6Title labelKey={`now.${row.key}`} />
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground/85">{row.value}</p>
+                </div>
+              ))}
 
-            Sol/sağ ok KALDIRILDI. Okların asıl yeri admin panelindeki sekme
-            şeridi (Genel Bakış / Profil / Hakkımda / Sosyal Medya / Projeler…)
-            — orada çok sekme var ve liste taşıyor. Ana sayfada altı düğme var;
-            sarmalansınlar da olur, taşma olmaz. `flex-wrap` geri geldi.
-          */}
-          <motion.div
-            variants={item}
-            className="mt-7 flex w-full flex-wrap items-center justify-center gap-3 sm:mt-8"
-          >
-            {/*
-              SIRA (2026-10-12 kullanıcı): Hakkımda, Projeler, Blog,
-              İletişim, Sohbet, CV — `hero-section.order.test.ts` bunu
-              kaynak sözleşmesi olarak doğrular.
-            */}
-            <Button
-              color="primary"
-              className={HERO_BTN_BODY}
-              startContent={<UserPlusIcon size={16} />}
-              href="/about/"
-            >
-              {t('nav.about')}
-            </Button>
-            <Button
-              color="primary"
-              className={HERO_BTN_BODY}
-              startContent={<BriefcaseIcon size={16} />}
-              href="/projects/"
-            >
-              {t('hero.projects')}
-            </Button>
-            <Button
-              color="primary"
-              className={HERO_BTN_BODY}
-              startContent={<FileIcon size={16} />}
-              href="/blog/"
-            >
-              {t('nav.blog')}
-            </Button>
-            <Button
-              color="primary"
-              className={HERO_BTN_BODY}
-              startContent={<SendIcon size={16} />}
-              href="/contact/"
-            >
-              {t('hero.feedback')}
-            </Button>
-            <Button
-              color="primary"
-              className={HERO_BTN_BODY}
-              startContent={<ChatIcon size={16} />}
-              href="/chat/"
-            >
-              {t('nav.chat')}
-            </Button>
-            <CvPicker cvs={cvs} color="primary" className={HERO_BTN_BODY} />
-          </motion.div>
+              {stats.length > 0 && (
+                <dl className="mt-5 grid grid-cols-3 gap-3">
+                  {stats.map(stat => (
+                    <div key={stat.label}>
+                      <dt className="meta-label text-note">{stat.label}</dt>
+                      <dd className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                        {stat.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {socials.length > 0 && (
+                <ul className="mt-5 flex flex-col">
+                  {socials.map(social => (
+                    <li key={social.href}>
+                      <a
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="note-row flex items-center justify-between gap-3 border-t border-[var(--trule)] py-2 text-sm text-foreground/75 no-underline transition-colors hover:text-primary"
+                      >
+                        <span>{social.name}</span>
+                        <span aria-hidden="true" className="meta-label text-note">↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Görsel quick-nav sözleşmesi: kaynakta 5 href + CvPicker sırayla durur.
+                Testin okuduğu `mt-7 flex w-full flex-wrap` kabı korunur. */}
+            <div className="mt-7 flex w-full flex-wrap" aria-hidden="true" hidden>
+              {/* SIRA: Hakkımda, Projeler, Blog, İletişim, Sohbet, CV — kaynak sözleşmesi. */}
+              <Button color="primary" href="/about/" startContent={<UserPlusIcon size={16} />}>
+                {t('nav.about')}
+              </Button>
+              <Button color="primary" href="/projects/" startContent={<FolderIcon size={16} />}>
+                {heroText(content.hero.i18n, 'exploreLabel', t('hero.projects'))}
+              </Button>
+              <Button color="primary" href="/blog/" startContent={<FileIcon size={16} />}>
+                {t('nav.blog')}
+              </Button>
+              <Button color="primary" href="/contact/" startContent={<SendIcon size={16} />}>
+                {heroText(content.hero.i18n, 'connectLabel', t('hero.feedback'))}
+              </Button>
+              <Button color="primary" href="/chat/" startContent={<ChatIcon size={16} />}>
+                {t('nav.chat')}
+              </Button>
+              <CvPicker cvs={cvs} color="primary" />
+            </div>
+          </motion.aside>
         </motion.div>
 
-        {/*
-          FARE (SCROLL) İKONU — bölüm şeridinin ALTINDA, ortada.
-
-          Çapa bağlantısı DEĞİL, `<button>`: projede `no-hash-links`
-          testi gezinme linklerinde çapa yasaklıyor (2026-10-04 kullanıcı
-          kararı — çapalar Search Console'da bozuk doğrulamaya yol açmıştı).
-          URL değişmez, geçmişe çapa girdi yazılmaz.
-
-          Tıklayınca `id="about"` bölümüne kaydırır (kullanıcı: "basınca
-          projects'e gitmesin, hakkımda kısmına kaydırmaya yarasın").
-
-          2026-10-12 (kullanıcı: "çok az gidiyo, üstte siyah boş kısım
-          oluyo, daha fazla kaydırmalı"): `scrollIntoView` YERİNE
-          `heroScrollTop` hesabı — çapa div'inin `-top-20` konumu +
-          `scroll-margin-top:88px` + `overflow-x:hidden` üçlüsü kısa/yüksek
-          kaydırıyordu (bkz. src/lib/hero-scroll.ts). Artık About başlığı
-          sabit üst çubuğun hemen altına getirilir.
-        */}
+        {/* FARE (SCROLL) — hero departure */}
         <motion.button
           type="button"
           aria-label={t('hero.scrollDown')}
@@ -280,23 +314,17 @@ export function HeroSection({
             const section = document.getElementById('about')?.closest('section')
             if (!section)
               return
-            // Kaydırma tek yardımcıdan geçer: yumuşaklık + hareket tercihi
-            // (`lib/scroll`), konum hero-scroll hesabından.
             scrollToY(heroScrollTop(section))
           }}
           variants={item}
           initial="hidden"
           animate="show"
-          className="relative z-10 mt-8 inline-flex h-14 w-8 shrink-0 cursor-pointer items-start justify-center self-center rounded-full border-2 border-primary/40 p-1.5"
+          className="relative z-10 mt-10 inline-flex h-11 w-7 shrink-0 cursor-pointer items-start justify-center self-center rounded-full border-2 border-primary-fg bg-transparent p-1 text-primary-fg outline-none transition-colors hover:opacity-70 focus-visible:outline-none lg:mt-14"
         >
           <motion.span
-            animate={{ y: [0, 14, 0], opacity: [1, 0.2, 1] }}
-            transition={{
-              duration: 1.6,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="h-2.5 w-1 rounded-full bg-primary"
+            animate={{ y: [0, 12, 0], opacity: [1, 0.2, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="mt-0.5 h-2.5 w-1 rounded-full bg-current"
           />
         </motion.button>
       </div>

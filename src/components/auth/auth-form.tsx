@@ -2,8 +2,9 @@
 
 import type { FormEvent } from 'react'
 import { Icon } from '@iconify/react'
+import { motion } from 'motion/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 
 import { useT } from '@/components/locale-provider'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { cn } from '@/components/ui/cn'
 import { Input } from '@/components/ui/input'
 import { EMPTY_PHONE, PhoneInput } from '@/components/ui/phone-input'
+import { useReducedMotionSafe } from '@/hooks/use-reduced-motion-safe'
 import { normalizePhone } from '@/lib/phone'
 
 export type AuthMode = 'login' | 'signup'
@@ -30,8 +32,19 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
+  const [visibleMode, setVisibleMode] = useState<AuthMode>(mode)
+  const [switching, setSwitching] = useState(false)
+  // Fare hangi sekmenin üzerindeyse mavi pill oraya kayar; ayrı hover YOK.
+  const [hoverMode, setHoverMode] = useState<AuthMode | null>(null)
+  const prefersReducedMotion = useReducedMotionSafe()
+  const switchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const isLogin = mode === 'login'
+  const isLogin = visibleMode === 'login'
+
+  useEffect(() => () => {
+    if (switchTimer.current)
+      clearTimeout(switchTimer.current)
+  }, [])
 
   // next param: local safe path to return to after auth
   const rawNext = searchParams.get('next')
@@ -43,12 +56,14 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
   // X (close): going back to a route that requires login creates an infinite loop
 
   const switchMode = (m: AuthMode) => {
-    if (m === mode) {
+    if (m === visibleMode || switching)
       return
-    }
     const target = m === 'signup' ? '/sign' : '/login'
     const query = nextPath !== '/' ? `?next=${encodeURIComponent(nextPath)}` : ''
-    router.push(target + query)
+    setVisibleMode(m)
+    setSwitching(true)
+    setHoverMode(null)
+    switchTimer.current = setTimeout(() => router.push(target + query), prefersReducedMotion ? 0 : 260)
   }
 
   const submit = async (e: FormEvent) => {
@@ -161,7 +176,9 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
     : fullName.trim().length > 0 && email.trim().length > 0 && password.length >= 8
 
   return (
-    <Card className="relative w-full max-w-sm p-4 sm:p-6 bg-background">
+    <motion.div layout transition={{ duration: prefersReducedMotion ? 0 : 0.26, ease: [0.16, 1, 0.3, 1] }}>
+      <Card className="auth-form-card relative flex w-full min-w-[336px] max-w-sm flex-col p-4 sm:min-h-[565px] sm:p-6 bg-background">
+
       {/* Sağ üstteki "Kapat" (×) butonu KALDIRILDI — gereksizdi; ana sayfaya
           dönmek için üstteki logo ve tarayıcı geri tuşu yeterli. */}
 
@@ -183,16 +200,30 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
       <div
         role="tablist"
         aria-label={isLogin ? t('auth.login') : t('auth.register')}
-        className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.06] p-1"
+        className="auth-mode-tabs relative mb-4 grid grid-cols-2 gap-1 rounded-[var(--radius-md)] border border-surface-border bg-surface-1 p-1"
+        onMouseLeave={() => setHoverMode(null)}
       >
+        <motion.span
+          aria-hidden="true"
+          // `initial={false}`: sayfa ilk açıldığında / yenilendiğinde aktif
+          // sekme göstergesi KAYMADAN doğru konumda çizilir. Animasyon yalnız
+          // kullanıcı sekme değiştirdiğinde (switchMode) oynar — Boss
+          // 2026-12-07: "Kayıt Ol'dayken yenilesem bile animasyona girmemeli".
+          initial={false}
+          className="pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc(50%-0.25rem)] rounded-[var(--radius-md)] border border-primary-fg bg-primary"
+          animate={{ x: (hoverMode ?? visibleMode) === 'signup' ? '100%' : '0%' }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.26, ease: [0.16, 1, 0.3, 1] }}
+        />
         <button
           type="button"
           role="tab"
           id="auth-tab-login"
-          aria-selected={mode === 'login'}
+          aria-selected={visibleMode === 'login'}
           aria-controls="auth-panel"
-          tabIndex={mode === 'login' ? 0 : -1}
+          tabIndex={visibleMode === 'login' ? 0 : -1}
           onClick={() => switchMode('login')}
+          onMouseEnter={() => setHoverMode('login')}
+          onFocus={() => setHoverMode('login')}
           onKeyDown={(e) => {
             if (e.key === 'ArrowRight') {
               e.preventDefault()
@@ -200,10 +231,8 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
             }
           }}
           className={cn(
-            'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-            mode === 'login'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'text-foreground/70 hover:text-foreground',
+            'relative z-10 rounded-[var(--radius-md)] border border-transparent px-3 py-2 text-sm font-semibold transition-colors duration-200 outline-none focus-visible:outline-none',
+            'text-foreground/70 hover:text-primary',
           )}
         >
           {t('auth.login')}
@@ -212,10 +241,12 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
           type="button"
           role="tab"
           id="auth-tab-signup"
-          aria-selected={mode === 'signup'}
+          aria-selected={visibleMode === 'signup'}
           aria-controls="auth-panel"
-          tabIndex={mode === 'signup' ? 0 : -1}
+          tabIndex={visibleMode === 'signup' ? 0 : -1}
           onClick={() => switchMode('signup')}
+          onMouseEnter={() => setHoverMode('signup')}
+          onFocus={() => setHoverMode('signup')}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') {
               e.preventDefault()
@@ -223,10 +254,8 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
             }
           }}
           className={cn(
-            'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-            mode === 'signup'
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'text-foreground/70 hover:text-foreground',
+            'relative z-10 rounded-[var(--radius-md)] border border-transparent px-3 py-2 text-sm font-semibold transition-colors duration-200 outline-none focus-visible:outline-none',
+            'text-foreground/70 hover:text-primary',
           )}
         >
           {t('auth.register')}
@@ -256,7 +285,7 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
       <CardBody
         id="auth-panel"
         role="tabpanel"
-        aria-labelledby={mode === 'login' ? 'auth-tab-login' : 'auth-tab-signup'}
+        aria-labelledby={visibleMode === 'login' ? 'auth-tab-login' : 'auth-tab-signup'}
         className="flex flex-col gap-4"
       >
         <form onSubmit={submit} className="flex flex-col gap-4">
@@ -320,7 +349,7 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
           )}
 
           {error && (
-            <div className="text-danger text-sm font-medium bg-danger-50 border border-danger-200 rounded-lg p-3 flex items-center gap-2">
+            <div className="min-h-[36px] text-danger text-sm font-medium bg-danger-50 border border-danger-200 rounded-lg p-3 flex items-center gap-2">
               <Icon icon="material-symbols:error" width={16} height={16} />
               {error}
             </div>
@@ -356,7 +385,8 @@ function AuthFormInner({ mode }: { mode: AuthMode }) {
           </button>
         </p>
       </CardBody>
-    </Card>
+      </Card>
+    </motion.div>
   )
 }
 

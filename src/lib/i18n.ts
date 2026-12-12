@@ -20,6 +20,14 @@ export type Locale
   = | 'tr' | 'en' | 'es' | 'de' | 'ja' | 'fr' | 'pt' | 'ru' | 'it'
     | 'zh' | 'nl' | 'pl' | 'ko' | 'ar' | 'id' | 'vi' | 'fa' | 'uk'
     | 'th' | 'cs' | 'hu' | 'ro' | 'sv' | 'el' | 'he'
+    | 'bg' | 'da' | 'fi' | 'no' | 'sq' | 'am' | 'hy' | 'az' | 'eu'
+    | 'be' | 'bn' | 'my' | 'ca' | 'ceb' | 'eo' | 'tl' | 'fy' | 'gl'
+    | 'ka' | 'gu' | 'ht' | 'ha' | 'haw' | 'hi' | 'hmn' | 'ig' | 'is'
+    | 'ga' | 'jw' | 'kn' | 'kk' | 'km' | 'rw' | 'ky' | 'lo' | 'la'
+    | 'lv' | 'lt' | 'lb' | 'mk' | 'mg' | 'ms' | 'ml' | 'mt' | 'mi'
+    | 'mr' | 'mn' | 'ne' | 'ps' | 'qu' | 'sm' | 'gd' | 'sr' | 'st'
+    | 'sn' | 'sd' | 'si' | 'su' | 'tg' | 'ta' | 'te' | 'ug' | 'ur'
+    | 'uz' | 'cy' | 'xh' | 'yi' | 'yo' | 'zu'
 
 export type LocalePref = 'auto' | Locale
 export const LOCALE_COOKIE = 'site-locale'
@@ -51,7 +59,178 @@ export const LOCALES: readonly Locale[] = [
   'sv',
   'el',
   'he',
+  'bg',
+  'da',
+  'fi',
+  'no',
+  'sq',
+  'am',
+  'hy',
+  'az',
+  'eu',
+  'be',
+  'bn',
+  'my',
+  'ca',
+  'ceb',
+  'eo',
+  'tl',
+  'fy',
+  'gl',
+  'ka',
+  'gu',
+  'ht',
+  'ha',
+  'haw',
+  'hi',
+  'hmn',
+  'ig',
+  'is',
+  'ga',
+  'jw',
+  'kn',
+  'kk',
+  'km',
+  'rw',
+  'ky',
+  'lo',
+  'la',
+  'lv',
+  'lt',
+  'lb',
+  'mk',
+  'mg',
+  'ms',
+  'ml',
+  'mt',
+  'mi',
+  'mr',
+  'mn',
+  'ne',
+  'ps',
+  'qu',
+  'sm',
+  'gd',
+  'sr',
+  'st',
+  'sn',
+  'sd',
+  'si',
+  'su',
+  'tg',
+  'ta',
+  'te',
+  'ug',
+  'ur',
+  'uz',
+  'cy',
+  'xh',
+  'yi',
+  'yo',
+  'zu',
 ]
+
+/**
+ * Her dilin KENDİ dilindeki adı — dil seçicilerinde gösterilir
+ * (`settings-dropdown.tsx` + admin `LocaleTextInput`). `LOCALES` ile birlikte
+ * yaşar ki yeni dil eklenince tek yerde tanımlansın.
+ */
+export const NATIVE_NAMES: Record<Locale, string> = {
+  tr: 'Türkçe',
+  en: 'English',
+  es: 'Español',
+  de: 'Deutsch',
+  ja: '日本語',
+  fr: 'Français',
+  pt: 'Português',
+  ru: 'Русский',
+  it: 'Italiano',
+  zh: '中文',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  ko: '한국어',
+  ar: 'العربية',
+  id: 'Bahasa Indonesia',
+  vi: 'Tiếng Việt',
+  fa: 'فارسی',
+  uk: 'Українська',
+  th: 'ไทย',
+  cs: 'Čeština',
+  hu: 'Magyar',
+  ro: 'Română',
+  sv: 'Svenska',
+  el: 'Ελληνικά',
+  he: 'עברית',
+  bg: 'български',
+  da: 'Dansk',
+  fi: 'Suomi',
+  no: 'Norsk',
+  sq: 'Shqip',
+  am: 'አማርኛ',
+  hy: 'Հայերեն',
+  az: 'Azərbaycan dili',
+  eu: 'Euskara',
+  be: 'Беларуская',
+  bn: 'বাংলা',
+  my: 'မြန်မာဘာသာ',
+  ca: 'Català',
+  ceb: 'Cebuano',
+  eo: 'Esperanto',
+  tl: 'Filipino',
+  fy: 'Frysk',
+  gl: 'Galego',
+  ka: 'ქართული',
+  gu: 'ગુજરાતી',
+  ht: 'Kreyòl ayisyen',
+  ha: 'Hausa',
+  haw: 'ʻŌlelo Hawaiʻi',
+  hi: 'हिन्दी',
+  hmn: 'Hmong',
+  ig: 'Igbo',
+  is: 'Íslenska',
+  ga: 'Gaeilge',
+  jw: 'Basa Jawa',
+  kn: 'ಕನ್ನಡ',
+  kk: 'Қазақша',
+  km: 'ភាសាខ្មែរ',
+  rw: 'Kinyarwanda',
+  ky: 'Кыргызча',
+  lo: 'ພາສາລາວ',
+  la: 'Latīna',
+  lv: 'Latviešu',
+  lt: 'Lietuvių',
+  lb: 'Lëtzebuergesch',
+  mk: 'Македонски',
+  mg: 'Malagasy',
+  ms: 'Bahasa Melayu',
+  ml: 'മലയാളം',
+  mt: 'Malti',
+  mi: 'Māori',
+  mr: 'मराठी',
+  mn: 'Монгол',
+  ne: 'नेपाली',
+  ps: 'پښتو',
+  qu: 'Runa Simi',
+  sm: 'Gagana Sāmoa',
+  gd: 'Gàidhlig',
+  sr: 'српски',
+  st: 'Sesotho',
+  sn: 'chiShona',
+  sd: 'سنڌي',
+  si: 'සිංහල',
+  su: 'Basa Sunda',
+  tg: 'Тоҷикӣ',
+  ta: 'தமிழ்',
+  te: 'తెలుగు',
+  ug: 'ئۇيغۇرچە',
+  ur: 'اردو',
+  uz: 'Oʻzbekcha',
+  cy: 'Cymraeg',
+  xh: 'isiXhosa',
+  yi: 'ייִדיש',
+  yo: 'Èdè Yorùbá',
+  zu: 'isiZulu',
+}
 
 /** Right-to-left locales (Arabic, Persian, Hebrew). */
 export const RTL_LOCALES: ReadonlySet<string> = new Set(['ar', 'fa', 'he'])
@@ -185,9 +364,11 @@ export function localeDirection(locale: Locale): 'ltr' | 'rtl' {
 type Dictionary = Record<string, string>
 
 /**
- * Per-locale UI dictionaries. `tr` is the fallback default; `extra`
- * provides the full translations for every other locale (en included via
- * en.json). Missing keys fall back to Turkish.
+ * Per-locale UI dictionaries. Missing keys fall back to ENGLISH — the
+ * international default stated in the file header (`en` is `enDict`). NOT
+ * Turkish: a visitor whose language has no dictionary (e.g. `zh`, `ko`) must
+ * see English, not Turkish. (`tr` is complete, so Turkish visitors are
+ * unaffected.)
  */
 export const dictionaries: Partial<Record<Locale, Dictionary>> = {
   tr: trDict,
@@ -204,7 +385,11 @@ export function t(
   key: string,
   vars?: Record<string, string | number>,
 ): string {
-  const raw = dictionaries[locale]?.[key] ?? trDict[key as keyof typeof trDict] ?? key
+  const raw
+    = dictionaries[locale]?.[key]
+      ?? enDict[key as keyof typeof enDict]
+      ?? trDict[key as keyof typeof trDict]
+      ?? key
   if (!vars) {
     return raw
   }

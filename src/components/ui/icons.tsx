@@ -180,6 +180,18 @@ export function BellIcon({ size = 13, className }: IconProps) {
   )
 }
 
+/** Bell with a slash — "bildirimler sessiz" durumu. */
+export function BellOffIcon({ size = 13, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      <path d="M18.63 13a17.89 17.89 0 0 0 .37-2V8a6 6 0 0 0-9.33-5" />
+      <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+      <path d="m2 2 20 20" />
+    </svg>
+  )
+}
+
 /** Fork icon (branch with brackets). */
 export function ForkIcon({ size = 13, className }: IconProps) {
   return (
@@ -363,9 +375,35 @@ export function ShieldIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
       <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1Z" />
-      <path d="M13 10 9.4 13.6" />
-      <path d="m10.8 13.2.4-.4" />
-      <path d="M13.5 8.5l.5-.5" />
+    </svg>
+  )
+}
+
+/**
+ * Kalkan + onay işareti — `/gizlilik` başlık ikonu (2026-10-31).
+ *
+ * ⚠️ Eski `ShieldIcon` üç kopuk `path` taşıyordu (`M13 10 9.4 13.6` gibi):
+ * 36 px başlıkta çizik/silgi görünümü veriyordu (kullanıcı: "iconları kötü").
+ * Bu ikon temiz Lucide `shield-check` geometrisidir.
+ */
+export function ShieldCheckIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  )
+}
+
+/** Terazi — `/kvkk` başlık ikonu (2026-10-31, Lucide `scale`). */
+export function ScaleIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+      <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+      <path d="M7 21h10" />
+      <path d="M12 3v18" />
+      <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
     </svg>
   )
 }
@@ -674,23 +712,41 @@ export function VolumeIcon({ size = 16, className }: IconProps) {
   )
 }
 
-/** Folder icon — 3D package/box. */
+/** Oynat — sesli mesaj oynatıcı düğmesi (Material). */
+export function PlayIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...fillBase(size, className)}>
+      <path d="M8 5.14v13.72c0 1.1 1.19 1.77 2.13 1.18l10.5-6.86a1.4 1.4 0 0 0 0-2.36L10.13 3.96A1.4 1.4 0 0 0 8 5.14z" />
+    </svg>
+  )
+}
+
+/** Duraklat — sesli mesaj oynatıcı düğmesi (Material). */
+export function PauseIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...fillBase(size, className)}>
+      <rect x="6" y="5" width="4.2" height="14" rx="1.2" />
+      <rect x="13.8" y="5" width="4.2" height="14" rx="1.2" />
+    </svg>
+  )
+}
+
+/** Dikey üç nokta (overflow menü) — sesli mesaj oynatıcı (Material). */
+export function MoreVerticalIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...fillBase(size, className)}>
+      <circle cx="12" cy="5" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="12" cy="19" r="1.6" />
+    </svg>
+  )
+}
+
+/** Folder icon — lucide-style outlined folder. */
 export function FolderIcon({ size = 18, className }: IconProps) {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 512 512"
-      fill="currentColor"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="m85.333 160.617l128-74l.043.025L256 62l-42.667-24.666L42.667 136v197.333L85.333 358zm87.581 23.701l104.419-60.367l104.43 60.373l-104.419 60.368zm-23.581 35.651V346.05L256 407.716v-126.08zm256 126.081l-106.667 61.666V281.649l106.667-61.667zm-128-271.383L448 173.333v197.334l-170.667 98.667l-170.666-98.667V173.333z"
-      />
+    <svg {...base(size, className)}>
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
     </svg>
   )
 }
@@ -1046,12 +1102,187 @@ export function ReplyIcon({ size = 16, className }: IconProps) {
   )
 }
 
+/** Anket / oylama (monochrome, currentColor): üç sütun + taban çizgisi. */
+export function PollIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M7 20v-6" />
+      <path d="M12 20V4" />
+      <path d="M17 20v-10" />
+      <path d="M4 20h16" />
+    </svg>
+  )
+}
+
 /** Gönderiliyor (saat) — iyimser mesajın ilk hâli. */
 export function ClockIcon({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
       <circle cx="12" cy="12" r="10" />
       <polyline points="12 6 12 12 16 14" />
+    </svg>
+  )
+}
+
+/** Kilit — gizlilik/şifreleme simgesi (monochrome, currentColor). */
+export function LockIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  )
+}
+
+/** Raptiye / itme raptiyesi (lucide `pin`, monochrome, currentColor) — sabitleme. */
+export function PinIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z" />
+    </svg>
+  )
+}
+
+/** Sil / çöp kutusu (monochrome, currentColor). */
+export function TrashIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </svg>
+  )
+}
+
+/** Düzenle / kalem (monochrome, currentColor). */
+export function EditIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  )
+}
+
+/** İleri / ok sağa (monochrome, currentColor). */
+export function ForwardIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  )
+}
+
+/** Bilgi (monochrome, currentColor). */
+export function InfoIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="8" />
+      <line x1="12" y1="12" x2="12.01" y2="12" />
+    </svg>
+  )
+}
+
+/** Yasak / engel (monochrome, currentColor). */
+export function BanIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M4.93 4.93l14.14 14.14" />
+    </svg>
+  )
+}
+
+/** Sessize al / ses kapalı (monochrome, currentColor). */
+export function MuteIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 5 11 5" />
+      <line x1="23" y1="9" x2="17" y2="15" />
+    </svg>
+  )
+}
+
+/** Gülücük / tepki (monochrome, currentColor). */
+export function SmileIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M16 16.5A1.9 1.9 0 0 1 18.5 14h7" />
+      <path d="M8.5 14A1.9 1.9 0 0 1 10 16.5" />
+      <line x1="9.09" y1="9.09" x2="14.91" y2="14.91" />
+      <line x1="14.91" y1="9.09" x2="9.09" y2="14.91" />
+    </svg>
+  )
+}
+
+/**
+ * Tebessüm yüzü (2026-11-08, WhatsApp tarzı tepki şeridi): emoji tepkisi
+ * düğmesi. İki göz + gülümseme, monochrome currentColor.
+ */
+export function SmileFaceIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M8.5 14.7c.9.96 2.1 1.5 3.5 1.5s2.6-.54 3.5-1.5" />
+      <line x1="9" y1="9.5" x2="9" y2="10" />
+      <line x1="15" y1="9.5" x2="15" y2="10" />
+    </svg>
+  )
+}
+
+/** Artı işareti — tepki şeridinde tam seçiciyi açar. */
+export function PlusIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  )
+}
+
+/** Büyüteç (zoom in) — medya lightbox'ta resmi/video büyütür. */
+export function ZoomInIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.35-4.35" />
+      <path d="M11 8v6" />
+      <path d="M8 11h6" />
+    </svg>
+  )
+}
+
+/** Büyüteç kapatma (zoom out) — zoom'dayken normale döner. */
+export function ZoomOutIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.35-4.35" />
+      <path d="M8 11h6" />
+    </svg>
+  )
+}
+
+/** Alıntı / tırnak işareti (monochrome, currentColor). */
+export function QuoteIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.73" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.73" />
+    </svg>
+  )
+}
+
+/** Katkıda bulunanlar sayfası başlığı (2026-10-21) — eski elle yazılmış SVG'nin yerine. */
+export function TrophyIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M6 3h12v5a6 6 0 0 1-12 0z" />
+      <path d="M6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3" />
+      <path d="M12 14v4M8 21h8M10 18h4" />
     </svg>
   )
 }

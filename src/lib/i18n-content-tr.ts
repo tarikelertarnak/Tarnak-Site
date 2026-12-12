@@ -64,7 +64,7 @@ export const trContentOverlay: DeepPartial<SiteContent> = {
     cv: {
       href: '/cv/tarikeler-cv.pdf',
       summary:
-        'Next.js, TypeScript ve yapay zeka ile modern, uçtan uca web deneyimleri üreten web geliştirici. Tasarımdan deploy\u2019a — insanların kullandığı ürünler geliştiriyorum.',
+        'Yapay zeka ile modern, uçtan uca web deneyimleri üreten web geliştirici. Tasarımdan deploy\u2019a — insanların kullandığı ürünler geliştiriyorum.',
       education: [
         {
           role: '11. Sınıf — Teknik Bilişim',
@@ -83,7 +83,7 @@ export const trContentOverlay: DeepPartial<SiteContent> = {
   },
   github: {
     subtitle: 'GITHUB',
-    title: 'GitHub Sayfam',
+    title: 'GitHub Projeleri',
     description: 'GitHub profilimden canlı çekilen genel depolarım.',
   },
   chat: {
@@ -97,7 +97,7 @@ export const trContentOverlay: DeepPartial<SiteContent> = {
     displayName: 'TARIKELER',
     nickname: 'Tarnak',
     title: 'Yazılımcı & Sistem Mimarı',
-    profileImage: '/uploads/profile.png',
+    profileImage: '',
     experience: '',
     firstLanguage: 'Türkçe',
     otherLanguages: 'İngilizce (A2), Almanca (A1)',

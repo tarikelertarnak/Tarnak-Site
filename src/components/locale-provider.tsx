@@ -13,8 +13,10 @@ import {
   LOCALE_COOKIE,
 
   resolveLocale,
+  RTL_LOCALES,
   t,
 } from '@/lib/i18n'
+import { localizeContent } from '@/lib/i18n-content-merge'
 
 interface LocaleContextValue {
   locale: Locale
@@ -26,13 +28,24 @@ interface LocaleContextValue {
 const LocaleContext = createContext<LocaleContextValue | null>(null)
 
 /**
- * Bilingual provider — Turkish default, English opt-in.
+ * ADMIN SÖZLÜK ÇEVİRİLERİ (2026-10-30).
+ *
+ * `content.textOverrides[dil]` içindeki `dict:` anahtarları burada, aktif dil
+ * için `dict:blog.sub` → `blog.sub` biçimine indirilir; `useT()` sözlük
+ * değerinin ÜZERİNE bindirir. Ayrı context: `pref`/`locale` gibi gezinme
+ * durumunu kirletmeden yalnız çeviri katmanını taşıyor.
+ */
+const DictOverridesContext = createContext<Record<string, string> | null>(null)
+
+/**
+ * Bilingual provider — English default, Turkish via translation layer.
  * setPref persists the choice to the `site-locale` cookie and refreshes the
  * page so server components re-render with the new locale.
  */
 export function LocaleProvider({
   children,
   detectedLocale,
+  textOverrides,
 }: {
   children: ReactNode
   /**
@@ -46,9 +59,47 @@ export function LocaleProvider({
    * Artik otomatik algilama icin TEK kaynak sunucunun karari.
    */
   detectedLocale?: Locale
+  /**
+   * Admin'in girdiği dile özel sözlük çevirileri (2026-10-30) —
+   * `content.textOverrides`. `dict:` önekli anahtarlar `useT()` tarafından
+   * uygulanır; `content:` anahtarları sunucuda `localizeContent` içinde.
+   */
+  textOverrides?: Record<string, Record<string, string>>
 }) {
   const router = useRouter()
   const [pref, setPrefState] = useState<LocalePref>('auto')
+
+  /**
+   * Tarayıcı dilinden çözülen dil — SADECE mount sonrası dolar.
+   *
+   * NEDEN `null` İLE BAŞLIYOR (2026-10-30, gerçek hata): eskiden bu değer
+   * render sırasında `navigator.language`'dan hesaplanıyordu. Sunucu ise
+   * `force-static` layout yüzünden her zaman sabit 'tr' HTML basıyor. Sonuç:
+   * Türkçe olmayan tarayıcılarda sunucu "Şu An" basıp istemci "Now" çiziyordu
+   * → React **hydration mismatch** ("server rendered text didn't match the
+   * client") her /now, /gizlilik, /kvkk açılışında konsola düşüyordu
+   * (e2e `personal-pages.spec.ts` yakaladı).
+   *
+   * Kural: İLK render sunucunun HTML'i ile BİREBİR aynı olmalı. Tarayıcı
+   * dili ancak effect içinde okunur; dil bir kare sonra değişir (aynı desen
+   * cerez tercihi için de kullanılıyor).
+   */
+  const [browserLocale, setBrowserLocale] = useState<Locale | null>(null)
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.language)
+      return
+    let next = detectLocale(navigator.language)
+    try {
+      const region = (navigator.language.split('-')[1] || '').toUpperCase()
+      if (region)
+        next = detectLocaleFromCountry(region) ?? next
+    }
+    catch {
+      /* locale unavailable — keep browser-language result */
+    }
+    setBrowserLocale(next)
+  }, [])
 
   // Hydration-safe: bootstrap from cookie, then keep in sync with the provider.
   // ⚠️ Burada 25 dilin TAMAMI kabul edilmeli. Eskiden yalnizca tr|en|auto
@@ -60,27 +111,9 @@ export function LocaleProvider({
   }, [])
 
   const value = useMemo<LocaleContextValue>(() => {
-    // Sunucu karari varsa onu kullan (tek kaynak). Yoksa istemci tarafinda
-    // tespit: tarayici dili, sonra bolge kodu.
-    let detected: Locale
-    if (detectedLocale) {
-      detected = detectedLocale
-    }
-    else {
-      detected = detectLocale(typeof navigator !== 'undefined' ? navigator.language : undefined)
-      if (typeof navigator !== 'undefined') {
-        try {
-          // "pt-BR" → region "BR" → pt; "en-US" → region not in map → keep 'en'.
-          const region = (navigator.language.split('-')[1] || '').toUpperCase()
-          if (region) {
-            detected = detectLocaleFromCountry(region) ?? detected
-          }
-        }
-        catch {
-          /* locale unavailable — keep browser-language result */
-        }
-      }
-    }
+    // İlk render'da (hydration) sunucunun kararı geçerli — HTML birebir eşleşir.
+    // Mount sonrası tarayıcı dili varsa o kazanır, yoksa sunucu kararı kalır.
+    const detected: Locale = browserLocale ?? detectedLocale ?? 'en'
     const locale = resolveLocale(pref, detected)
     const setPref = (next: LocalePref) => {
       // Savunma: gecersiz bir deger gelirse cerezi bozmayalim.
@@ -97,9 +130,61 @@ export function LocaleProvider({
       router.refresh()
     }
     return { locale, pref, detected, setPref }
-  }, [pref, router])
+  }, [browserLocale, detectedLocale, pref, router])
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+  /*
+    `<html lang>`/`<html dir>` senkronu (2026-10-20).
+
+    KÖK NEDEN: kök layout `force-static` olduğu için sunucu HTML'i HER ZAMAN
+    `lang="tr"` basar (`getStaticLocale()` sabit 'tr' — bkz. i18n-server.ts
+    yorumu). İstemci metni EN'e çevirse bile `lang` "tr" kalıyordu.
+
+    Neden ÖNEMLİ — somut, canlıda ölçüldü: CSS `text-transform: uppercase`
+    İLE `lang="tr"` birleşince tarayıcı TÜRKÇE büyük-harf kuralını uygular:
+    `i` → `İ`. `/donate` tablo başlığı EN modda "LİNK" çıkıyordu (doğrusu
+    "LINK"). Yani yalnız kozmetik değil: ekran okuyucu telaffuzu, tireleme
+    ve `lang` tabanlı tüm CSS davranışı yanlış dilde çalışıyordu.
+
+    Ayrıca `dir` RTL dillerde (ar/fa/he) kritik — sunucu "ltr" basıyor.
+    Yalnız DOM niteliği yazılır, içerik/yerleşim değişmez → CLS yok.
+  */
+  useEffect(() => {
+    const root = document.documentElement
+    root.lang = value.locale
+    root.dir = RTL_LOCALES.has(value.locale) ? 'rtl' : 'ltr'
+  }, [value.locale])
+
+  /**
+   * Aktif dil için admin çevirileri (2026-10-30).
+   *
+   * Yalnız `dict:` anahtarları buraya girer ve önek atılır; sözlük anahtarları
+   * noktalı düz metindir (`blog.sub`). Dil değişince memo yeniden kurulur.
+   */
+  const dictOverrides = useMemo(() => {
+    const allBucket = textOverrides?.all
+    const forLocale = textOverrides?.[value.locale]
+    if (!allBucket && !forLocale)
+      return null
+    const out: Record<string, string> = {}
+    for (const bucket of [allBucket, forLocale]) {
+      if (!bucket)
+        continue
+      for (const [key, val] of Object.entries(bucket)) {
+        if (!key.startsWith('dict:') || typeof val !== 'string')
+          continue
+        out[key.slice('dict:'.length)] = val
+      }
+    }
+    return Object.keys(out).length ? out : null
+  }, [textOverrides, value.locale])
+
+  return (
+    <LocaleContext.Provider value={value}>
+      <DictOverridesContext.Provider value={dictOverrides}>
+        {children}
+      </DictOverridesContext.Provider>
+    </LocaleContext.Provider>
+  )
 }
 
 export function useLocale(): LocaleContextValue {
@@ -121,11 +206,34 @@ export function useLocale(): LocaleContextValue {
  */
 export function useT() {
   const { locale } = useLocale()
+  const overrides = useContext(DictOverridesContext)
   return useMemo(
     () => ({
-      t: (key: string, vars?: Record<string, string | number>) => t(locale, key, vars),
+      t: (key: string, vars?: Record<string, string | number>) => {
+        const custom = overrides?.[key]
+        if (typeof custom === 'string' && custom.trim())
+          return custom
+        return t(locale, key, vars)
+      },
       locale,
     }),
-    [locale],
+    [locale, overrides],
+  )
+}
+
+/**
+ * İçerik VERİSİNİ aktif dile yerelleştirir (2026-10-21).
+ *
+ * KÖK NEDEN: kök layout `force-static` olduğu için sunucu HTML'i her zaman
+ * Türkçe içerik basar (`getStaticLocale()` sabit 'tr'). Footer gibi istemci
+ * bileşenleri `content.hero.tagline`'ı sunucudan olduğu gibi alınca EN
+ * gezinmede Türkçe metin görünüyordu. Sunucudaki `getStaticLocalizedContent`
+ * ile AYNI overlay'i istemcide uygular → tek kaynak, iki taraf.
+ */
+export function useLocalizedContent<T extends object>(content: T): T {
+  const { locale } = useLocale()
+  return useMemo(
+    () => localizeContent(content as never, locale) as T,
+    [content, locale],
   )
 }

@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Modal } from '@/components/ui/modal'
 import { ROLE_PRESETS } from '@/lib/permissions'
 
 /**
@@ -28,11 +29,14 @@ import { ROLE_PRESETS } from '@/lib/permissions'
  *   Satır 2 — komut butonları (ikon + etiket, mobilde kaydırılır)
  *
  * Yetki modeli (2026-10-17):
- *   · Normal kullanıcının yetkileri VARSAYILAN AÇIK (mesaj, dosya, proje
+ *   · Normal kullanıcının yetkileri varsayılan AÇIK (mesaj, dosya, proje
  *     görüntüleme); tehlikeli olanlar kapalı. "Özel Yetkiler" anahtarları
  *     artık ETKİN değeri gösterir, kayıt yalnızca sapanları tutar.
  *   · Limitler: 1 MB toplam yükleme, sınırsız mesaj.
- *   · Site Sahibi satırında Roller/Yetkiler/Limitler/Admin Yap/Sil RENDER
+ *   · "admin" rolünü açıp kapatan ayrı buton YOK (2026-10-19, kullanıcı
+ *     isteği: "roller var zaten, o butonu kaldır") — admin rolü yalnız
+ *     Roller popover'ındaki `admin` preset'inden verilir/alınır.
+ *   · Site Sahibi satırında Roller/Yetkiler/Limitler/Sil RENDER
  *     EDİLMEZ; yalnız Şifre Sıfırla + Düzenle, yalnız site sahibinin
  *     kendisine görünür. Sunucu da aynı kuralları zorlar.
  *   · Yalnız Site Sahibi "İncele" görür (sunucuda `role === owner`).
@@ -77,6 +81,10 @@ export function UsersPanel() {
   const [draftOverrides, setDraftOverrides] = useState<PermissionOverrides>({})
   const [resetFor, setResetFor] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState('')
+  // Şifre ikisini de GİZLİ yaz — görme/gizleme ikonu ile.
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
   // Drawers
   const [editFor, setEditFor] = useState<string | null>(null)
   const [inspectFor, setInspectFor] = useState<string | null>(null)
@@ -184,30 +192,13 @@ export function UsersPanel() {
     setLimitsFor(null)
   }
 
-  /** Admin rolünü aç/kapat — onay ister. */
-  const toggleAdmin = (u: AdminUserRow) => {
-    const has = u.roles.includes('admin')
-    const label = u.username || u.email || u.id
-    const ok = window.confirm(
-      has
-        ? `${label} kullanıcısının adminliği kaldırılsın mı?`
-        : `${label} kullanıcısı admin yapılsın mı?`,
-    )
-    if (!ok) {
-      return
-    }
-    const roles = has
-      ? u.roles.filter(r => r !== 'admin')
-      : [...u.roles.filter(r => r !== 'user'), 'admin']
-    mutate(u.id, { action: 'setRoles', userId: u.id, roles })
-  }
-
   const resetPassword = (u: AdminUserRow) => {
     if (!newPassword.trim() || newPassword.length < 6) {
       setBanner({ type: 'error', text: 'Yeni şifre en az 6 karakter olmalı.' })
       return
     }
-    if (!window.confirm(`${u.username || u.email || u.id} için şifre sıfırlansın mı?`)) {
+    if (newPassword !== confirmPassword) {
+      setBanner({ type: 'error', text: 'Şifreler eşleşmiyor.' })
       return
     }
     mutate(u.id, {
@@ -217,6 +208,9 @@ export function UsersPanel() {
     })
     setResetFor(null)
     setNewPassword('')
+    setConfirmPassword('')
+    setShowNewPw(false)
+    setShowConfirmPw(false)
   }
 
   const remove = (u: AdminUserRow) => {
@@ -231,6 +225,8 @@ export function UsersPanel() {
   }
 
   const ownerViewer = isOwnerViewer(viewer)
+  /** Şifresi sıfırlanacak kullanıcı (popup başlığı için). */
+  const resetUser = users?.find(x => x.id === resetFor) ?? null
 
   return (
     <div className="space-y-4 pt-4">
@@ -257,13 +253,6 @@ export function UsersPanel() {
       <Card className="bg-background">
         <div className="border-b border-white/10 px-4 py-3">
           <p className="text-sm font-semibold">Hesap Sahipleri</p>
-          <p className="text-xs text-foreground-500">
-            Normal kullanıcıda mesaj, dosya ve proje görüntüleme yetkileri
-            VARSAYILAN AÇIK; silme ve yönetim yetkileri kapalı. Sapan ayarlar
-            &quot;Özel Yetkiler&quot;te işaretlenir. Site sahibi hesabı
-            kilitlidir — kimse (sahibin kendisi dahil) rolünü, yetkisini,
-            limitini değiştiremez veya silemez.
-          </p>
         </div>
         {users === null ? (
           <p className="px-4 py-6 text-sm text-foreground-500">Yükleniyor…</p>
@@ -276,8 +265,8 @@ export function UsersPanel() {
             {users.map((u) => {
               const isSelf = viewer?.id === u.id
               /*
-                SİTE SAHİBİ SATIRI: Roller / Özel Yetkiler / Limitler /
-                Admin Yap / Sil RENDER EDİLMEZ. Yalnız Şifre Sıfırla +
+                SİTE SAHİBİ SATIRI: Roller / Özel Yetkiler / Limitler / Sil
+                RENDER EDİLMEZ. Yalnız Şifre Sıfırla +
                 Düzenle ve yalnız site sahibi kendi satırına bakarken.
                 Sunucu da aynı kuralları zorlar (403).
               */
@@ -399,6 +388,26 @@ Son giriş:
                             trigger="click"
                             content={(
                               <div className="w-64 px-1 py-2">
+                                {/* Kaydet + İptal (2026-10-20, kullanıcı isteği:
+                                    "rollere ... Kaydet yanında İptal olacak"). */}
+                                <div className="mb-2 flex items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    color="primary"
+                                    className="flex-1"
+                                    isDisabled={busyId === u.id}
+                                    onPress={saveRoles}
+                                  >
+                                    Kaydet
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="light"
+                                    onPress={() => setDraftRoles([...u.roles])}
+                                  >
+                                    İptal Et
+                                  </Button>
+                                </div>
                                 <p className="mb-2 text-xs font-semibold text-foreground-500">
                                   Roller (birden fazla seçilebilir)
                                 </p>
@@ -438,15 +447,6 @@ Son giriş:
                                     </label>
                                   ))}
                                 </div>
-                                <Button
-                                  size="sm"
-                                  color="primary"
-                                  className="mt-2 w-full"
-                                  isDisabled={busyId === u.id}
-                                  onPress={saveRoles}
-                                >
-                                  Kaydet
-                                </Button>
                               </div>
                             )}
                           >
@@ -518,89 +518,36 @@ Son giriş:
                               Limitler
                             </Button>
                           </Popover>
-
-                          {!isSelf && (
-                            <Button
-                              size="sm"
-                              color="primary"
-                              variant="bordered"
-                              isDisabled={busyId === u.id}
-                              onPress={() => toggleAdmin(u)}
-                            >
-                              <Icon
-                                icon={
-                                  u.roles.includes('admin')
-                                    ? 'material-symbols:remove-moderator-outline'
-                                    : 'material-symbols:add-moderator-outline'
-                                }
-                                width={14}
-                              />
-                              {u.roles.includes('admin')
-                                ? 'Adminlikten Al'
-                                : 'Admin Yap'}
-                            </Button>
-                          )}
                         </>
                       )}
 
-                      {resetFor === u.id ? (
+                      {!u.isOwner && (
                         <>
-                          <Input
-                            variant="faded"
-                            type="password"
-                            placeholder="Yeni şifre (min 6)"
-                            value={newPassword}
-                            onValueChange={setNewPassword}
-                            className="w-40"
-                          />
                           <Button
                             size="sm"
-                            color="primary"
+                            variant="bordered"
                             isDisabled={busyId === u.id}
-                            onPress={() => resetPassword(u)}
-                          >
-                            Kaydet
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="light"
                             onPress={() => {
-                              setResetFor(null)
+                              setResetFor(u.id)
                               setNewPassword('')
                             }}
                           >
-                            Vazgeç
+                            <Icon icon="material-symbols:lock-reset" width={14} />
+                            Şifre Sıfırla
                           </Button>
-                        </>
-                      ) : (
-                        !u.isOwner && (
-                          <>
+                          {!isSelf && (
                             <Button
                               size="sm"
+                              color="danger"
                               variant="bordered"
                               isDisabled={busyId === u.id}
-                              onPress={() => {
-                                setResetFor(u.id)
-                                setNewPassword('')
-                              }}
+                              onPress={() => remove(u)}
                             >
-                              <Icon icon="material-symbols:lock-reset" width={14} />
-                              Şifre Sıfırla
+                              <Icon icon="material-symbols:delete-outline" width={14} />
+                              Sil
                             </Button>
-                            {!isSelf && (
-                              <Button
-                                size="sm"
-                                color="danger"
-                                variant="bordered"
-                                isDisabled={busyId === u.id}
-                                onPress={() => remove(u)}
-                              >
-                                <Icon icon="material-symbols:delete-outline" width={14} />
-                                Sil
-                              </Button>
-                            )}
-                          </>
-                        )
+                          )}
+                        </>
                       )}
                     </div>
                   )}
@@ -610,12 +557,6 @@ Son giriş:
           </ul>
         )}
       </Card>
-      <p className="text-xs text-foreground-500">
-        Şifreler Supabase tarafında hash&apos;li saklanır — düz metin olarak
-        görüntülenemez. Yetki ve limitler sunucuda zorlanır (arayüzde gizlemek
-        güvenlik sayılmaz). &quot;İncele&quot; yalnız site sahibine görünür ve
-        her açılış denetim kaydına yazılır.
-      </p>
 
       <UserEditForm
         userId={editFor}
@@ -631,6 +572,110 @@ Son giriş:
           setNewPassword('')
         }}
       />
+
+      {/* Şifre Sıfırla POPUP (2026-11-08, kullanıcı isteği): kullanıcı YENİ
+          şifreyi İKİ kez girer — ikisi aynı olmalı, aynı olmadıysa buton pasif.
+          Her iki alan GİZLİ (••••); yanındaki göz ikonuna basarak görünür/gizlenir. */}
+      <Modal
+        open={resetFor !== null}
+        onClose={() => {
+          setResetFor(null)
+          setNewPassword('')
+          setConfirmPassword('')
+          setShowNewPw(false)
+          setShowConfirmPw(false)
+        }}
+        title="Şifre Sıfırla"
+      >
+        <div className="flex flex-col gap-3">
+          {/* Şifre sıfırlanacak kullanıcının adı — `users` ilk yüklemede null
+              olabilir; o durumda genel metin. */}
+          <p className="text-sm text-foreground-500">
+            {resetUser
+              ? `"${resetUser.username || resetUser.email || resetUser.id}" için yeni şifre belirleyin.`
+              : 'Yeni şifre belirleyin.'}
+          </p>
+          {/* Yeni şifre */}
+          <div className="relative">
+            <Input
+              variant="faded"
+              type={showNewPw ? 'text' : 'password'}
+              placeholder="Yeni şifre (en az 6 karakter)"
+              value={newPassword}
+              onValueChange={setNewPassword}
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              aria-label={showNewPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              title={showNewPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              onClick={() => setShowNewPw(v => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-foreground-500 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            >
+              <Icon icon={showNewPw ? 'material-symbols:visibility-off' : 'material-symbols:visibility'} width={17} />
+            </button>
+          </div>
+          {/* Şifreyi tekrar girin */}
+          <div className="relative">
+            <Input
+              variant="faded"
+              type={showConfirmPw ? 'text' : 'password'}
+              placeholder="Şifreyi tekrar girin"
+              value={confirmPassword}
+              onValueChange={setConfirmPassword}
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              aria-label={showConfirmPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              title={showConfirmPw ? 'Şifreyi gizle' : 'Şifreyi göster'}
+              onClick={() => setShowConfirmPw(v => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1.5 text-foreground-500 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            >
+              <Icon icon={showConfirmPw ? 'material-symbols:visibility-off' : 'material-symbols:visibility'} width={17} />
+            </button>
+          </div>
+          {confirmPassword.length > 0 && newPassword !== confirmPassword && (
+            <p role="alert" className="text-xs font-medium text-danger">
+              Şifreler eşleşmiyor.
+            </p>
+          )}
+          {newPassword.length > 0 && newPassword.length < 6 && (
+            <p role="alert" className="text-xs font-medium text-foreground-500">
+              En az 6 karakter olmalı.
+            </p>
+          )}
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              color="primary"
+              className="font-semibold"
+              isDisabled={
+                busyId !== null
+                || newPassword.length < 6
+                || newPassword !== confirmPassword
+              }
+              onPress={() => {
+                if (resetUser)
+                  resetPassword(resetUser)
+              }}
+            >
+              Şifreyi Sıfırla
+            </Button>
+            <Button
+              variant="light"
+              onPress={() => {
+                setResetFor(null)
+                setNewPassword('')
+                setConfirmPassword('')
+                setShowNewPw(false)
+                setShowConfirmPw(false)
+              }}
+            >
+              İptal Et
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

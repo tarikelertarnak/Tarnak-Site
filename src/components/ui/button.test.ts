@@ -9,7 +9,7 @@ import { primarySolidClass } from '@/components/ui/button'
  *
  * CANLI ÖLÇÜM (CDP, koyu tema, `localhost:3000`): LobeButton tabanlı primary
  * butonlar `border-width: 0px` + `border-radius: 0px` iken hero/split butonları
- * `border-width: 1px` (beyaz) + `border-radius: 8px` çiziyordu → aynı sayfada
+ * `border-width: 2px` (beyaz) + `border-radius: 8px` çiziyordu → aynı sayfada
  * iki farklı buton dili. Kullanıcı hero dilinin referans olmasını istedi.
  *
  * Ayrıca: hover/active GEOMETRİYİ değiştirmemeli (kayma şikâyeti). Aynı ölçümde
@@ -20,22 +20,23 @@ import { primarySolidClass } from '@/components/ui/button'
 const GEO_METRIGE = /(hover|active):(?:.*:)?(translate|scale|rotate|h-|w-|py-|px-|p-|m-|text-\[|border-2|border-4)/
 
 describe('primarySolidClass — tek buton dili', () => {
-  it('mavi zemin + zıt renk kenarlık taşır (hero referansı)', () => {
+  it('mavi zemin + zıt renk 1px kenarlık taşır (hero referansı)', () => {
     const cls = primarySolidClass()
     expect(cls).toContain('!bg-primary')
     expect(cls).toContain('!text-primary-fg')
-    expect(cls).toContain('!border')
+    expect(cls).toContain('!border ')
     expect(cls).toContain('!border-primary-fg')
+    expect(cls).not.toContain('!border-2')
   })
 
-  it('köşe yuvarlaklığı hero/split butonlarla aynı (`!rounded-md`)', () => {
-    expect(primarySolidClass()).toContain('!rounded-md')
+  it('köşe yuvarlaklığı hero/split butonlarla aynı (`!rounded-[var(--radius-md)]`)', () => {
+    expect(primarySolidClass()).toContain('!rounded-[var(--radius-md)]')
   })
 
   it('ikon-only butonlarda daire şekli korunur (radius zorlanmaz)', () => {
-    expect(primarySolidClass(true)).not.toContain('!rounded-md')
+    expect(primarySolidClass(true)).not.toContain('!rounded-[var(--radius-md)]')
     // Diğer kurallar aynen kalır.
-    expect(primarySolidClass(true)).toContain('!border-primary-fg')
+    expect(primarySolidClass(true)).toContain('!border ')
     expect(primarySolidClass(true)).toContain('!bg-primary')
   })
 

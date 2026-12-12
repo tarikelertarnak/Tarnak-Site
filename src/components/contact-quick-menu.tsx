@@ -11,8 +11,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
-  CopyIcon,
   GlobeIcon,
+  LinkIcon,
   MailIcon,
   MapPinIcon,
   PhoneIcon,
@@ -106,7 +106,7 @@ function ChannelRow({
         <span className="block truncate text-xs font-semibold text-foreground">
           {channel.label}
         </span>
-        <span className="block truncate text-[11px] text-foreground-500">
+        <span className="block whitespace-nowrap text-[11px] text-foreground-500">
           {channel.value}
         </span>
       </span>
@@ -159,7 +159,7 @@ function ChannelRow({
               : 'border-foreground-200/15 text-foreground-500 hover:border-primary/40 hover:text-primary',
           )}
         >
-          {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+          {copied ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
         </button>
       )}
     </li>
@@ -353,7 +353,16 @@ export function ContactQuickMenu({ content }: { content: SiteContent }) {
     filtered.findIndex(c => c.id === channel.id)
 
   return (
-    <div className="relative">
+    /*
+      KÖK NEDEN (2026-12-03): `rootRef` hiçbir yere bağlı DEĞİLDİ.
+      Dışarı-tıklama dinleyicisi tetikleyiciye basıldığında `rootRef.current`
+      null olduğu için "dışarı" sayıp `setOpen(false)` çalıştırıyor, hemen
+      ardından gelen `click` ise yeni render'daki `open=false` ile `openMenu()`
+      çağırıp menüyü YENİDEN AÇIYORDU → "tekrar basınca kapanmıyor".
+      `ref` bağlandı: tetikleyici artık içeride sayılıyor, kapanmayı yalnız
+      kendi onClick toggle'ı yapıyor.
+    */
+    <div ref={rootRef} className="relative">
       <button
         ref={triggerRef as React.RefObject<HTMLButtonElement>}
         type="button"
@@ -404,10 +413,10 @@ export function ContactQuickMenu({ content }: { content: SiteContent }) {
             bırakarak. `left-0 top-full` ve `-mt-7` kaldırıldı — portal
             `position: fixed` kullandığı için zaten gerek yok.
           */
-            className="z-50 flex w-64 flex-col overflow-hidden rounded-2xl border border-surface-border bg-background shadow-2xl shadow-black/25"
+            className="z-50 flex w-64 flex-col overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
           >
             {/* Arama */}
-            <div className="border-b border-foreground-200/10 p-2">
+            <div className="border-b border-surface-border p-2">
               <div className="relative">
                 <SearchIcon
                   size={13}
@@ -423,7 +432,7 @@ export function ContactQuickMenu({ content }: { content: SiteContent }) {
                   onKeyDown={onSearchKeyDown}
                   placeholder={t('contact.searchPlaceholder')}
                   aria-label={t('contact.searchPlaceholder')}
-                  className="h-9 w-full rounded-xl border border-foreground-200/15 bg-background pl-8 pr-8 text-xs text-foreground outline-none transition-colors focus:border-primary/60"
+                  className="form-control-search pl-8 pr-8"
                 />
                 {q && (
                   <button
@@ -464,44 +473,44 @@ export function ContactQuickMenu({ content }: { content: SiteContent }) {
                 </p>
               )}
 
-              {groups.builtin.length > 0 && (
-                <ul className="flex flex-col">
-                  {groups.builtin.map(c => (
-                    <ChannelRow
-                      key={c.id}
-                      channel={c}
-                      copied={copiedId === c.id}
-                      active={indexOf(c) === activeIndex}
-                      index={indexOf(c)}
-                      onCopy={ch => void handleCopy(ch)}
-                      onActivate={activate}
-                      onHover={() => setActiveIndex(indexOf(c))}
-                    />
-                  ))}
-                </ul>
-              )}
-
-              {groups.social.length > 0 && (
-                <>
-                  <p className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground-500">
-                    {t('contact.socials')}
-                  </p>
-                  <ul className="flex flex-col">
-                    {groups.social.map(c => (
-                      <ChannelRow
-                        key={c.id}
-                        channel={c}
-                        copied={copiedId === c.id}
-                        active={indexOf(c) === activeIndex}
-                        index={indexOf(c)}
-                        onCopy={ch => void handleCopy(ch)}
-                        onActivate={activate}
-                        onHover={() => setActiveIndex(indexOf(c))}
-                      />
-                    ))}
-                  </ul>
-                </>
-              )}
+              {([
+                ['email', t('contact.cardEmail')],
+                ['phone', t('contact.cardPhone')],
+                ['location', t('contact.cardLocation')],
+                ['social', t('contact.socials')],
+              ] as const).map(([kind, title], i) => {
+                const items = groups[kind]
+                if (items.length === 0) {
+                  return null
+                }
+                return (
+                  <div key={kind}>
+                    {i > 0 && (
+                      <div className="my-1.5 border-t border-surface-border" />
+                    )}
+                    <p
+                      data-group-title={kind}
+                      className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground-500"
+                    >
+                      {title}
+                    </p>
+                    <ul className="flex flex-col">
+                      {items.map(c => (
+                        <ChannelRow
+                          key={c.id}
+                          channel={c}
+                          copied={copiedId === c.id}
+                          active={indexOf(c) === activeIndex}
+                          index={indexOf(c)}
+                          onCopy={ch => void handleCopy(ch)}
+                          onActivate={activate}
+                          onHover={() => setActiveIndex(indexOf(c))}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
             </div>
           </div>,
           document.body,

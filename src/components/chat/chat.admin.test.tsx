@@ -102,6 +102,8 @@ async function renderAdminChat(
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // Dil cerezle sabitlenir (2026-10-30) — bkz. chat.session.test.tsx açıklaması.
+  document.cookie = 'site-locale=tr; path=/'
   // jsdom'da `Element.prototype.scrollIntoView` YOK; mesaj eklenince sohbet
   // sonuna kaydırma denenir → ortam eksikliğini tamamla.
   Element.prototype.scrollIntoView = vi.fn()
@@ -129,8 +131,10 @@ describe('admin kullanıcı menüsü', () => {
       // `important` bayrağı; etiket kullanıcının istediği ad oldu).
       /Önemli kişi olarak işaretle/,
       /Engelle/,
-      /Sohbeti temizle/,
-      /Sohbeti sil/,
+      // 2026-11-08: "Sohbeti temizle" → "Sohbeti Temizle" (yalnızca kendi
+      // görünümünü temizler); "Sohbeti sil" → "Sohbeti Sıfırla" (admin, tümü silinir).
+      /Sohbeti Temizle/,
+      /Sohbeti Sıfırla/,
     ]) {
       expect(screen.getByText(label), String(label)).not.toBeNull()
     }
@@ -248,6 +252,51 @@ describe('admin kullanıcı menüsü', () => {
   })
 
   /*
+    2026-10-19 (kullanıcı raporu: "chat grup listesi kaydırılamıyor"):
+    Gruplar tek satırda `join(', ')` + `truncate` ediliyordu → 2+ gruptan
+    sonrası HİÇ görünmüyordu. Regresyon: çoklu grupta her başlık ayrı satır
+    ve liste kendi kaydırma kabında olmalı. Eski kodda `getByText('Ekip')`
+    bile bulunamaz (tek metin düğümü "Ekip, Tasarım" olurdu).
+  */
+  it('profil kartı: 2+ grup kırpılmaz, kaydırılabilir listede gösterilir', async () => {
+    await renderAdminChat((url, init) => {
+      if (url.includes('/api/chat') && String(init?.body).includes('"action":"profile"')) {
+        return jsonResponse({
+          success: true,
+          profile: {
+            id: 'u-1',
+            username: 'ayse',
+            fullName: 'Ayşe Yılmaz',
+            nickname: 'Ayşecik',
+            avatarUrl: null,
+            bio: null,
+            githubHandle: null,
+            website: null,
+            role: 'user',
+            isOwner: false,
+            createdAt: '2026-01-02T00:00:00.000Z',
+            messageCount: 3,
+            groups: [
+              { conversationId: 'g1', title: 'Ekip' },
+              { conversationId: 'g2', title: 'Tasarım' },
+            ],
+          },
+        })
+      }
+      return jsonResponse({ success: true })
+    })
+
+    fireEvent.contextMenu(screen.getByText('Ayşecik'))
+    fireEvent.click(screen.getByText(/Profilini incele/))
+
+    await waitFor(() => expect(screen.getByText('Ekip')).not.toBeNull())
+    const box = screen.getByText('Ekip').parentElement!
+    expect(screen.getByText('Tasarım').parentElement).toBe(box)
+    expect(box.className).toContain('overflow-y-auto')
+    expect(box.className).toContain('max-h-24')
+  })
+
+  /*
     2026-10-13 (kullanıcı, SON istek): "Admin kendisini görsün kendisiyle
     konuşa bilsin ama ismi şöyle görsün: TARIK ELER TARNAK (Siz) — bu 'Siz'
     hangi dildeysen ona çevrilir ve ismin SONUNA eklenir."
@@ -310,6 +359,8 @@ describe('admin kullanıcı menüsü', () => {
   })
 
   it('"(Siz)" eki dile göre çevrilir (en: "(You)")', async () => {
+    // Bu test EN metni bekliyor: `beforeEach`in Türkçe varsayılanını ez.
+    document.cookie = 'site-locale=en; path=/'
     mockFetch((url, init) => {
       if (url.includes('/api/admin/session')) {
         return jsonResponse({ success: true, user: { id: 'admin:OWNER', role: 'admin' } })
@@ -336,7 +387,7 @@ describe('admin kullanıcı menüsü', () => {
     await waitFor(() => expect(document.querySelector('[role="status"]')).toBeNull())
     // Satır + (tek kişi olduğu için) başlık aynı etiketi taşır.
     expect(screen.getAllByText('TARIK ELER TARNAK (You)').length).toBeGreaterThan(0)
-  })
+})
 
   it('sekiz sözlükte de "chat.you" var (dile göre çeviri)', () => {
     for (const l of ['tr', 'en', 'de', 'es', 'fr', 'ja', 'pt', 'ru'] as const) {

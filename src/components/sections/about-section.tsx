@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import type { SiteContent, ToolboxItem as ToolboxItemType } from '@/lib/content'
 import type { CvDoc } from '@/lib/cv'
 import type { VCard } from '@/lib/phase6'
-import { Popover } from '@lobehub/ui/base-ui'
 import { useState } from 'react'
 import { ContactQuickMenu } from '@/components/contact-quick-menu'
 import { FadeUpSection } from '@/components/fade-up-section'
@@ -22,12 +21,13 @@ import {
   CopyIcon,
   FileIcon,
   LaptopIcon,
-  MusicIcon,
   SchoolIcon,
   UserIcon,
 } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
+import { SectionRail } from '@/components/ui/section-rail'
 import { TechIcon } from '@/components/ui/tech-icon'
+import { Tilt3D } from '@/components/ui/tilt-3d'
 import { VCardQr } from '@/components/vcard-qr'
 import { siteUrl } from '@/lib/site-url'
 import { buildVCard } from '@/lib/vcard'
@@ -35,19 +35,26 @@ import { buildVCard } from '@/lib/vcard'
 /** Interest icons — iconify id → SVG (no iconify dependency). */
 const INTEREST_ICONS: Record<string, ReactNode> = {
   'mdi:laptop': <LaptopIcon size={14} />,
-  'mdi:music': <MusicIcon size={14} />,
   'mdi:creation': <BrainIcon size={14} />,
+  'simple-icons:runkeeper': <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 21.5L5.5 8.5l14 11l-14 11zm2.5-8.5l14-11v25l-14-11z" /></svg>,
+  'simple-icons:musicbrainz': <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12s12-5.37 12-12S18.63 0 12 0zm0 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10s-4.477 10-10 10zm4.5-15.5c0-.828-.672-1.5-1.5-1.5s-1.5.672-1.5 1.5s.672 1.5 1.5 1.5s1.5-.672 1.5-1.5zm-9 0c0-.828.672-1.5 1.5-1.5s1.5.672 1.5 1.5s-.672 1.5-1.5 1.5S7.5 7.328 7.5 6.5z" /></svg>,
 }
 
 export function AboutSection({
   content,
   cvs,
   vcard,
+  hideMoreButton,
 }: {
   content: SiteContent
   cvs: CvDoc[]
   /** Dijital kartvizit ayarları. Verilmezse blok render edilmez. */
   vcard?: VCard
+  /**
+   * `/about` sayfasında bu bölümün kendisi kullanılıyor; orada "/about'a git"
+   * anlamına gelen "Daha Fazlası" butonu anlamsız → gizlenir.
+   */
+  hideMoreButton?: boolean
 }) {
   /**
    * DİLLER KARTI seviye rozeti (2026-10-06, kullanıcı).
@@ -93,17 +100,56 @@ export function AboutSection({
     )
   }
 
+  /*
+    BAŞLIK AYRI GURUPTA (2026-10-30, kullanıcı: "/projects, /blog, /about da
+    /donate gibi SUPPORT gibi ayrı bir grup olsun"). `/donate` düzeni referans:
+    başlık KENDİ `framed` kartında, içerik BAŞKA kartta.
+
+    ⚠️ Yalnız `/about` sayfasında (`hideMoreButton`) uygulanır — kullanıcı
+    "ana sayfa aynı kalsın" dedi; ana sayfada başlık içerikle aynı kartta
+    kalır (eski görünüm).
+  */
+  const titleBlock = (
+    <SectionTitle
+      title=""
+      subTitle={about.subtitle}
+      description={about.description}
+      icon={<UserIcon size={34} className="inline-block" />}
+      headingLevel={hideMoreButton ? 'h1' : 'h2'}
+      big
+      tightGap
+    />
+  )
+
   return (
-    <Section id="about" className="flex-col pt-16 sm:pt-24 lg:pt-36" framed>
-      <FadeUpSection className="flex w-full flex-col items-center">
-        <SectionTitle
-          title=""
-          subTitle={about.subtitle}
-          description={about.description}
-          icon={<UserIcon size={34} className="inline-block" />}
-          big
-          tightGap
-        />
+    <>
+      {hideMoreButton && (
+        <Section className="flex-col pt-[var(--section-space)]" framed>
+          <FadeUpSection className="flex w-full flex-col items-center">
+            {titleBlock}
+          </FadeUpSection>
+        </Section>
+      )}
+      {hideMoreButton && (
+        <div aria-hidden className="h-[var(--section-gap)]" />
+      )}
+      {/*
+        BOŞLUK (2026-10-30, kullanıcı: "DESTEK OL yazısı ile altındaki asıl şey
+        arasındaki boşluk neyse hepsinde aynı olsun"). `/about`ta başlık kendi
+        kartındayken bu Section da `pt-[var(--section-space)]` alıyordu →
+        kart arası boşluk 24 + 144 = 168px (ölçüldü), diğer sayfalarda 24px.
+        Başlık ayrıldığında üst dolgu SIFIR; tek kaynak `--section-gap`.
+      */}
+      <Section
+        id="about"
+        className={`flex-col ${hideMoreButton ? 'pt-0' : 'pt-[var(--section-space)]'}`}
+        framed
+      >
+        {/* Teknik Defter rayı: number + label + rule üstte, içerik sağ kolonda. */}
+        <SectionRail index="01" label={about.subtitle}>
+          <FadeUpSection className="flex w-full flex-col items-center">
+            <div className="flex w-full flex-col items-center">
+              {!hideMoreButton && titleBlock}
         {/*
           BÖLÜM BOŞLUĞU — ÜST (2026-10-06, kullanıcı kuralı: "başlık ile
           butonlar arasındaki boşluk, butonlar ile içerik arasındaki
@@ -125,18 +171,20 @@ export function AboutSection({
           combobox sağda duruyor.
         */}
         <div className="flex w-full flex-wrap items-center justify-center gap-3">
-          <Button
-            color="primary"
-            href="/about/"
-            // Hero butonlariyla BIREBIR ayni olcak (h-10, rounded-lg, px-4,
-            // gap-2, text-sm font-medium) — "Daha Fazlasi" dugmesi farkli
-            // gorsunmesin diye. `variant="bordered"` yerine dolu: ayni satirda
-            // "Iletisim Bilgileri" (bg-primary) ve hero butonlari duruyor.
-            className="h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
-            endContent={<ChevronRightIcon size={15} className="shrink-0" />}
-          >
-            {t('about.more')}
-          </Button>
+          {!hideMoreButton && (
+            <Button
+              color="primary"
+              href="/about/"
+              // Hero butonlariyla BIREBIR ayni olcak (h-10, rounded-lg, px-4,
+              // gap-2, text-sm font-medium) — "Daha Fazlasi" dugmesi farkli
+              // gorsunmesin diye. `variant="bordered"` yerine dolu: ayni satirda
+              // "Iletisim Bilgileri" (bg-primary) ve hero butonlari duruyor.
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
+              endContent={<ChevronRightIcon size={15} className="shrink-0" />}
+            >
+              {t('about.more')}
+            </Button>
+          )}
           <ContactQuickMenu content={content} />
         </div>
         {/*
@@ -146,12 +194,23 @@ export function AboutSection({
           `mt-[var(--section-gap)]` tek kaynaktan gelir.
         */}
         <div aria-hidden className="h-[var(--section-gap)]" />
-      </FadeUpSection>
+            </div>
+          </FadeUpSection>
 
-      <div className="flex w-full justify-center">
-        <BentoBox className="w-full max-w-6xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          <FadeUpSection className="flex w-full flex-col items-center">
+            <div className="flex w-full justify-center">
+        {/*
+          TEK GRUP (2026-10-30, kullanıcı: "bunların hepsi ABOUT ME, bu
+          grupları bir grup daha yaparak birleştirelim").
+
+          Eskiden Kişisel Bilgiler / Diller / CV / My Toolbox / Beyond Code
+          AYRI AYRI `Card`lardı → beş ayrı kutu gibi görünüyordu. Artık hepsi
+          TEK çerçeveli kartın içinde, aralarında ince ayırıcı çizgi olan
+          bölümler. Dış kart = grup; iç bölümler `bare`.
+        */}
+        <BentoBox className="w-full max-w-6xl grid-cols-1 rounded-2xl border border-surface-border bg-background p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 lg:p-8">
           {/* Personal info */}
-          <BentoBoxItem className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4">
+          <BentoBoxItem bare className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4">
             {/*
               KART İÇ DÜZENİ (2026-10-12, kullanıcı: "dağınık ve hizasız"):
 
@@ -163,17 +222,37 @@ export function AboutSection({
                 4/8px katları: gap-x-8 = 32, mt-2 = 8, sm:gap-6 = 24.
             */}
             <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-              <img
-                src={content.profile.profileImage || undefined}
-                alt={`${content.profile.firstName} ${content.profile.lastName} — profil fotoğrafı`}
-                referrerPolicy="no-referrer"
-                className="h-24 w-24 shrink-0 rounded-full border border-foreground-200/10 object-cover"
-              />
+<Tilt3D intensity={5} className="shrink-0">
+              {/*
+                FOTOĞRAF YOKSA MONOGRAM (2026-12-03). Varsayılan `profileImage`
+                boş; eskiden `/uploads/profile.png` yazıyordu ama o dosya repoda
+                YOK → her açılışta 404. Fotoğraf panelden yüklenince yol dolar.
+              */}
+              {content.profile.profileImage && !content.profile.profileImage.includes('/uploads/profile.png')
+                ? (
+                    <img
+                      src={content.profile.profileImage}
+                      alt={`${content.profile.firstName} ${content.profile.lastName} — profil fotoğrafı`}
+                      referrerPolicy="no-referrer"
+                      className="h-24 w-24 shrink-0 rounded-full border border-foreground-200/10 object-cover"
+                    />
+                  )
+                : (
+                    <div
+                      aria-hidden
+                      className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-foreground-200/10 bg-primary/15 text-2xl font-black tracking-tight text-primary"
+                    >
+                      {[content.profile.firstName?.[0], content.profile.lastName?.[0]]
+                        .filter(Boolean)
+                        .join('')}
+                    </div>
+                  )}
+            </Tilt3D>
               <div className="flex w-full flex-col gap-1">
-                <h3 className="flex items-center gap-2 text-base sm:text-lg font-semibold">
+                <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold">
                   <UserIcon size={20} className="text-primary" />
                   {t('about.infoCardTitle')}
-                </h3>
+                </h2>
                 <div className="mt-2 grid w-full grid-cols-1 sm:grid-cols-2 gap-x-8">
                   {/*
                     AD / SOYAD (2026-10-05, kullanıcı).
@@ -252,33 +331,12 @@ export function AboutSection({
                       />
                     )}
                   />
-                  <InfoRow
-                    label={t('about.infoPhone')}
-                    value={content.contact.phone}
-                    action={(
-                      <CopyValueButton
-                        copied={copiedKey === 'phone'}
-                        label={t('about.copy')}
-                        copiedLabel={t('about.copied')}
-                        onClick={() =>
-                          copyValue('phone', content.contact.phone)}
-                      />
-                    )}
-                  />
-                  <InfoRow
-                    className="sm:col-span-2"
-                    label={t('about.infoEmail')}
-                    value={content.contact.email}
-                    action={(
-                      <CopyValueButton
-                        copied={copiedKey === 'email'}
-                        label={t('about.copy')}
-                        copiedLabel={t('about.copied')}
-                        onClick={() =>
-                          copyValue('email', content.contact.email)}
-                      />
-                    )}
-                  />
+                  {/*
+                    TELEFON + E-POSTA SATIRLARI KALDIRILDI (2026-12-03 Boss):
+                    "İletişim kısmında E-posta/Telefon satırları kalmış, onlar
+                    da gitsin; telafi olarak İletişim Bilgileri comboboxunu
+                    koy." → Bilgiler artık SADECE `ContactQuickMenu` içinde.
+                  */}
                   {/*
                     DİSCORD SATIRI TAŞINDI (2026-10-10, kullanıcı): "Kişisel
                     Bilgiler"deki Discord satırı kaldırıldı; Discord artık
@@ -302,65 +360,14 @@ export function AboutSection({
             ) : null}
           </BentoBoxItem>
 
-          {/* Languages: structured table. Data stays a plain string
-              ("İngilizce (A2), Almanca (A1)") — parsed here, no schema churn. */}
-          <BentoBoxItem className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4">
-            <h3 className="text-base sm:text-lg font-semibold">
-              {t('about.languagesTitle')}
-            </h3>
-            {/*
-                DİLLER KARTI (2026-10-06 + 2026-10-07 düzeltmeleri):
-
-                Kullanıcı 2026-10-07: "çok bordera değiyor" → içerik
-                çerçeveye yapışıyordu. Çözüm: çerçeve KALDI ama içine
-                yatay boşluk (`px-3 sm:px-4`) eklendi; hücreler de `py-2.5`
-                ile dikeyde nefes alıyor. `overflow-x-auto` korunuyor —
-                uzun dil adları yatay kaydırılabilir.
-            */}
-            {/* DİLLER KARTI: öncelik tablo verisi (`about.languages`). */}
-            <div className="w-full overflow-x-auto rounded-xl border border-foreground/200/15 px-3 sm:px-4">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <tbody>
-                  {(content.about.languages && content.about.languages.length > 0)
-                    ? content.about.languages.map((row, i) => (
-                        <tr key={`${row.name}-${i}`} className="border-b border-foreground/200/10 last:border-b-0">
-                          <td className="py-2.5 pr-3 text-sm font-medium sm:text-base">{row.name}</td>
-                          <td className="py-2.5 text-right">
-                            <span className={LEVEL_BADGE_PILL}>{row.level === 'Ana dil' ? t('about.infoFirstLanguage') : row.level}</span>
-                          </td>
-                        </tr>
-                      ))
-                    : (
-                        <>
-                          <tr className="border-b border-foreground/200/10">
-                            <td className="py-2.5 pr-3 text-sm font-medium sm:text-base">{content.profile.firstLanguage}</td>
-                            <td className="py-2.5 text-right">
-                              <span className={LEVEL_BADGE_PILL}>{t('about.infoFirstLanguage')}</span>
-                            </td>
-                          </tr>
-                          {parseLanguages(content.profile.otherLanguages).map(row => (
-                            <tr key={row.name} className="border-b border-foreground/200/10 last:border-b-0">
-                              <td className="py-2.5 pr-3 text-sm text-foreground/80 sm:text-base">{row.name}</td>
-                              <td className="py-2.5 text-right">
-                                <span className={LEVEL_BADGE_PILL}>{row.level}</span>
-                              </td>
-                            </tr>
-                          ))}
-                        </>
-                      )}
-                </tbody>
-              </table>
-            </div>
-          </BentoBoxItem>
-
           {/* Resume: who I am + summary + experience + education */}
-          <BentoBoxItem className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4">
+          <BentoBoxItem bare className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4 border-t border-foreground/10 pt-8">
             <div className="flex w-full flex-col gap-4">
               <div className="flex w-full flex-row flex-wrap items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-base sm:text-lg font-semibold">
+                <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold">
                   <FileIcon size={20} className="text-primary" />
                   {about.whoTitle}
-                </h3>
+                </h2>
                 <CvPicker cvs={cvs} size="sm" color="primary" />
               </div>
               <p className="text-xs sm:text-sm text-foreground-500 leading-relaxed">
@@ -387,10 +394,10 @@ export function AboutSection({
             </div>
           </BentoBoxItem>
 
-          <BentoBoxItem className="col-span-1 sm:col-span-2 lg:col-span-3">
-            <h3 className="text-base sm:text-lg font-semibold">
+          <BentoBoxItem bare className="col-span-1 sm:col-span-2 lg:col-span-3 border-t border-foreground/10 pt-8">
+            <h2 className="text-base sm:text-lg font-semibold">
               {about.toolboxTitle}
-            </h3>
+            </h2>
             <p className="mt-2 text-xs sm:text-sm text-foreground-500">
               {about.toolboxDescription}
             </p>
@@ -403,10 +410,52 @@ export function AboutSection({
             </div>
           </BentoBoxItem>
 
-          <BentoBoxItem className="col-span-1 sm:col-span-2 lg:col-span-3">
-            <h3 className="text-base sm:text-lg font-semibold">
+          {/* Diller: Boss 2026-12-08 sırası — Kişisel Bilgiler → Who I Am →
+              My Toolbox → Diller → Beyond the Code. Bu blok eskiden Kişisel
+              Bilgiler'in hemen altındaydı; Toolbox'tan sonraya taşındı. */}
+          <BentoBoxItem bare className="col-span-1 sm:col-span-2 lg:col-span-3 gap-4 border-t border-foreground/10 pt-8">
+            <h2 className="text-base sm:text-lg font-semibold">
+              {t('about.languagesTitle')}
+            </h2>
+            <div className="w-full overflow-x-auto rounded-xl border border-foreground-200/15 px-3 sm:px-4">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <tbody>
+                  {(content.about.languages && content.about.languages.length > 0)
+                    ? content.about.languages.map((row, i) => (
+                        <tr key={`${row.name}-${i}`} className="border-b border-foreground-200/10 last:border-b-0">
+                          <td className="py-2.5 pr-3 text-sm font-medium sm:text-base">{row.name}</td>
+                          <td className="py-2.5 text-right">
+                            <span className={LEVEL_BADGE_PILL}>{row.level === 'Ana dil' ? t('about.infoFirstLanguage') : row.level}</span>
+                          </td>
+                        </tr>
+                      ))
+                    : (
+                        <>
+                          <tr className="border-b border-foreground-200/10">
+                            <td className="py-2.5 pr-3 text-sm font-medium sm:text-base">{content.profile.firstLanguage}</td>
+                            <td className="py-2.5 text-right">
+                              <span className={LEVEL_BADGE_PILL}>{t('about.infoFirstLanguage')}</span>
+                            </td>
+                          </tr>
+                          {parseLanguages(content.profile.otherLanguages).map(row => (
+                            <tr key={row.name} className="border-b border-foreground-200/10 last:border-b-0">
+                              <td className="py-2.5 pr-3 text-sm text-foreground/80 sm:text-base">{row.name}</td>
+                              <td className="py-2.5 text-right">
+                                <span className={LEVEL_BADGE_PILL}>{row.level}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </>
+                      )}
+                </tbody>
+              </table>
+            </div>
+          </BentoBoxItem>
+
+          <BentoBoxItem bare className="col-span-1 sm:col-span-2 lg:col-span-3 border-t border-foreground/10 pt-8">
+            <h2 className="text-base sm:text-lg font-semibold">
               {about.beyondTitle}
-            </h3>
+            </h2>
             <p className="mt-2 text-xs sm:text-sm text-foreground-500">
               {about.beyondDescription}
             </p>
@@ -426,7 +475,10 @@ export function AboutSection({
           </BentoBoxItem>
         </BentoBox>
       </div>
-    </Section>
+          </FadeUpSection>
+        </SectionRail>
+      </Section>
+    </>
   )
 }
 
@@ -482,7 +534,7 @@ function InfoRow({
   return (
     <div
       className={cn(
-        'grid min-h-[44px] grid-cols-[minmax(90px,auto)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-foreground/200/10 py-2',
+        'grid min-h-[44px] grid-cols-[minmax(90px,auto)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-foreground-200/10 py-2',
         className,
       )}
     >
@@ -519,19 +571,20 @@ function CopyValueButton({
   copiedLabel: string
   onClick: () => void
 }) {
+  // 44px dokunma + ikon kontrastı ≥3:1 (UI eleştirisi 2026-12-11; 24px ikon 1.27:1 idi).
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={copied ? copiedLabel : label}
       title={copied ? copiedLabel : label}
-      className={`ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+      className={`ml-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border transition-colors ${
         copied
           ? 'border-success/40 bg-success/10 text-success'
-          : 'border-foreground-200/20 bg-background text-foreground-500 hover:border-primary/50 hover:text-primary'
+          : 'border-foreground-200/20 bg-background text-foreground hover:border-primary/50 hover:text-primary'
       }`}
     >
-      {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+      {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
     </button>
   )
 }
@@ -630,20 +683,24 @@ function InterestsItem({
   content: string
 }) {
   return (
-    <Popover
-      placement="bottom"
-      content={(
+    <li className="group flex cursor-pointer flex-row items-center rounded-xl border border-foreground-200/10 bg-background px-3 py-2 text-xs sm:text-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 min-h-[38px]">
+      <IconPopup
+        label={String(children)}
+        className="w-full"
+        triggerClassName="flex w-full cursor-pointer items-center text-left"
+        trigger={(
+          <>
+            <span className="mr-2 shrink-0 text-foreground-500 transition-colors duration-300 group-hover:text-primary">
+              {icon}
+            </span>
+            <span className="truncate font-medium">{children}</span>
+          </>
+        )}
+      >
         <div className="max-w-[200px] sm:max-w-[225px] break-words px-1 py-2 text-xs sm:text-sm">
           {content}
         </div>
-      )}
-    >
-      <li className="group flex animate-gradient cursor-pointer flex-row items-center rounded-xl border border-foreground-200/10 bg-background px-3 py-2 text-xs sm:text-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/5 min-h-[38px]">
-        <span className="mr-2 shrink-0 text-foreground-500 transition-colors duration-300 group-hover:text-primary">
-          {icon}
-        </span>
-        <span className="truncate font-medium">{children}</span>
-      </li>
-    </Popover>
+      </IconPopup>
+    </li>
   )
 }

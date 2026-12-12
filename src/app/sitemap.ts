@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { statSync } from 'node:fs'
 import path from 'node:path'
 import { getPosts } from '@/lib/blog'
-import { siteUrl } from '@/lib/site-url'
+import { canonicalSiteUrl } from '@/lib/site-url'
 
 /**
  * Sitemap — 2026-10-03'te statik public/sitemap.xml dosyasindan route'a tasindi.
@@ -32,15 +32,19 @@ const STATIC_ROUTES: Array<{
   { path: '/projects', priority: 0.8, freq: 'weekly' },
   { path: '/blog', priority: 0.8, freq: 'daily' },
   { path: '/about', priority: 0.7, freq: 'monthly' },
+  { path: '/uses', priority: 0.5, freq: 'monthly' },
+  { path: '/changelog', priority: 0.5, freq: 'monthly' },
+  { path: '/contact', priority: 0.5, freq: 'monthly' },
   { path: '/donate', priority: 0.5, freq: 'monthly' },
   { path: '/credits', priority: 0.4, freq: 'monthly' },
   // Kişisel sayfalar (düşük öncelik, içerik girilene kadar boş)
-  { path: '/uses', priority: 0.4, freq: 'monthly' },
   { path: '/now', priority: 0.4, freq: 'weekly' },
-  { path: '/changelog', priority: 0.3, freq: 'weekly' },
   { path: '/gizlilik', priority: 0.3, freq: 'monthly' },
   { path: '/kvkk', priority: 0.3, freq: 'monthly' },
-  // Kullanıcı kaynakları (araç/link listesi)
+  // GitHub vaka çalışmaları — generateStaticParams ile build'de üretiliyor.
+  { path: '/github/tarikelertarnak', priority: 0.4, freq: 'monthly' },
+  { path: '/github/tarikelertarnak/tarnak', priority: 0.5, freq: 'monthly' },
+  { path: '/github/tarikelertarnak/blog-site', priority: 0.5, freq: 'monthly' },
 ]
 
 /**
@@ -83,7 +87,7 @@ const CONTENT_LASTMOD = contentLastmod()
  * Google'in guvenini zedeliyor. Burada tek form kullanıyoruz: canonical.
  */
 function canonicalUrl(p: string) {
-  return p === '/' ? siteUrl('/') : siteUrl(`${p}/`)
+  return canonicalSiteUrl(p)
 }
 
 /**

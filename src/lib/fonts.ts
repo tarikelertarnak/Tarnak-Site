@@ -17,8 +17,8 @@ import localFont from 'next/font/local'
  *
  * KAZANÇ:
  *  · Yalnızca kullanılan alt kümeler (10 dosya: 5 ağırlık × 2 alt küme)
- *  · `preload: true` → kritik font HTML'de `<link rel=preload>` ile gelir,
- *    LCP beklemez.
+ *  · `preload: false` → 10 ağırlık/alt küme dosyası ilk boyamada gereksiz yere
+ *    indirilmez; tarayıcı yalnızca gerçekten kullanılan ağırlığı ister.
  *  · `display: 'swap'` → font yüklenene kadar sistem fontu gösterilir,
  *    CLS oluşmaz (performans bütçesi: CLS ≤ 0.1).
  *  · `adjustFontFallback` → satır yüksekliği farkını telafi eder.
@@ -88,9 +88,9 @@ export const montserrat = localFont({
   ],
   variable: '--font-montserrat',
   display: 'swap',
-  preload: true,
-  // Aşağı yönlü preload: bu yazı tipi LCP metni (hero başlığı) için kritik.
-  // Next 15+ `preload` ile ilgili harici font dosyalarında öncelik verir.
+  preload: false,
+  // Çoklu ağırlık + alt küme preload'u sayfa başına 10 gereksiz istek
+  // üretiyordu; tarayıcı ihtiyaç olan yüzü kendisi seçer.
   fallback: [
     'system-ui',
     'Segoe UI',
@@ -100,4 +100,42 @@ export const montserrat = localFont({
     'sans-serif',
   ],
   adjustFontFallback: 'Arial',
+})
+
+/*
+ * JetBrains Mono — Teknik Defter etiket/kod/meta sesi (design-brief.md).
+ *
+ * ÖNCE: `--font-mono-stack` yalnızca sistem monospace'lerine düşüyordu; brief'teki
+ * "ikinci font" adımı hiç uygulanmamıştı (2026-12-11 UI eleştirisi). Şimdi aynı
+ * self-hosted desenle latin + latin-ext, 400/700. `preload: false` — yalnızca
+ * mono istenen öğe gerçekten render edilince yüklenir.
+ */
+export const jetbrainsMono = localFont({
+  src: [
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-400-normal.woff2',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2',
+      weight: '700',
+      style: 'normal',
+    },
+    {
+      path: '../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff2',
+      weight: '700',
+      style: 'normal',
+    },
+  ],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+  preload: false,
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+  // adjustFontFallback yalnızca 'Arial' | 'Times New Roman' kabul ediyor (TS2322); mono'da metrik eşleştirme yok.
 })

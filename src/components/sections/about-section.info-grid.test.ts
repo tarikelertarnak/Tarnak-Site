@@ -49,12 +49,14 @@ describe('hakkımda · Kişisel Bilgiler kartı hizası (2026-10-12)', () => {
     expect(ROW).not.toContain('truncate')
   })
 
-  it('e-posta iki kolon boyunca uzar (sağ sütunda boş satır kalmaz)', () => {
-    // Kart kabuğu da `sm:col-span-2` içeriyor; aranan şey InfoRow'un
-    // className PROP'u — tam eşleşme, tek kullanım.
-    expect((SRC.match(/className="sm:col-span-2"/g) ?? []).length).toBe(1)
-    const emailIdx = SRC.indexOf('about.infoEmail')
-    expect(SRC.slice(emailIdx - 200, emailIdx)).toContain('className="sm:col-span-2"')
+  it('e-posta/telefon satırları KARTTA YOK — tek kaynak İletişim Bilgileri comboboxu (2026-12-03)', () => {
+    // Boss: "İletişim kısmında E-posta/Telefon satırları kalmış, onlar da
+    // gitsin; telafi olarak İletişim Bilgileri comboboxunu koy."
+    // Kodda `about.infoEmail` / `about.infoPhone` artık GEÇMEMELİ.
+    expect(SRC).not.toContain('about.infoEmail')
+    expect(SRC).not.toContain('about.infoPhone')
+    // Combobox aynı dosyada hâlâ mevcut (tek kaynak).
+    expect(SRC).toContain('<ContactQuickMenu')
   })
 
   it('kart içi boşluklar 4/8px katı (grid gap ve satır paddingi)', () => {
