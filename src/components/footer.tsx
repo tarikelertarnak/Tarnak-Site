@@ -90,9 +90,9 @@ export function Footer({ content: rawContent }: { content: SiteContent }) {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
               {/* Brand + Contact — 4 cols */}
               <div className="flex flex-col gap-4 lg:col-span-4">
-                /* 2026-12-10 (a11y): `text-primary` koyu temada #2563eb →
-                   #121216 zeminle 3.61:1 (WCAG AA altı). Marka metnini
-                   foreground'a alıyoruz; vurgu zaten rust aksanda. */
+                /* Marka metni foreground: her iki temada da yüksek kontrast.
+                   Mavi vurgu başlıklarda/butonlarda; footer'da gövde metni
+                   okunabilirlik için nötr kalır (Boss 2026-12-12). */
                 <span className="select-text block whitespace-nowrap text-base font-bold text-foreground sm:text-lg">
                   TARIK ELER TARNAK
                 </span>

@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * Boss 2026-12-12 UI düzeltmeleri — kaynak sözleşmesi.
+ * Bileşenler istemci/Next bağımlılıklı olduğu için jsdom'da tek başına
+ * render edilemiyor; davranışı metin düzeyinde sabitliyoruz (negatif kontrol
+ * dahil: eski turuncu sınıf geri gelirse test kırmızı olur).
+ */
+const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+
+describe('açılış ekranı (intro-overlay)', () => {
+  const src = read('src/components/intro-overlay.tsx')
+
+  it('prefix ile marka arasında gerçek boşluk karakteri var', () => {
+    expect(src).toContain('const PREFIX = \'Hi, I\\\'m \\u00A0\'')
+    expect(src).not.toContain('const PREFIX = \'Hi, I\\\'m \'')
+  })
+
+  it('overlay tıklamayı engelliyor (pointer-events-none değil)', () => {
+    expect(src).not.toContain('pointer-events-none fixed inset-0')
+    expect(src).toContain('e.preventDefault()')
+    expect(src).toContain('e.stopPropagation()')
+    for (const type of ['pointerdown', 'click', 'keydown'])
+      expect(src).toContain(`'${type}'`)
+  })
+
+  it('çerezi yazıyor ve Ayarlar replay eventini dinliyor', () => {
+    expect(src).toContain('site-intro-seen')
+    expect(src).toContain('INTRO_REPLAY_EVENT')
+    expect(src).toContain('markIntroSeen()')
+  })
+})
+
+describe('pROJELER ve signature rengi mavi', () => {
+  const projects = read('src/components/sections/projects-section.tsx')
+  const section = read('src/components/ui/section.tsx')
+  const globals = read('src/app/globals.css')
+
+  it('pROJELER başlığı HAKKIMDA ile aynı primary rengi kullanıyor', () => {
+    expect(projects).toContain('border-primary pb-3')
+    expect(projects).toContain('text-primary sm:text-4xl')
+    expect(projects).not.toContain('text-signature')
+    expect(projects).not.toContain('border-signature')
+  })
+
+  it('sectionRail mono etiketi de primary', () => {
+    expect(section).toContain('text-primary')
+    expect(section).not.toContain('text-signature')
+  })
+
+  it('signature jetonları turuncu değil mavi', () => {
+    expect(globals).toContain('--tsignature: #3b82f6')
+    expect(globals).toContain('--tsignature: #60a5fa')
+    expect(globals).not.toContain('--tsignature: #b8462b')
+    expect(globals).not.toContain('--tsignature: #ff6a45')
+  })
+})
+
+describe('now sayfası ortalanıyor', () => {
+  const src = read('src/app/(public)/now/page.tsx')
+
+  it('başlık ve içerik kartı mx-auto ile ortalanıyor', () => {
+    expect(src).toContain('mx-auto flex w-full max-w-[var(--content-max)] flex-col items-center text-center')
+    expect(src).toContain('mx-auto flex w-full max-w-[var(--content-max)] flex-col gap-6 text-center')
+  })
+})
+
+describe('footer yorumu', () => {
+  const src = read('src/components/footer.tsx')
+
+  it('artık geçersiz rust/3.61:1 yorumu yok', () => {
+    expect(src).not.toContain('rust aksanda')
+    expect(src).not.toContain('3.61:1')
+  })
+})
