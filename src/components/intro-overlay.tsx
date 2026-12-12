@@ -146,6 +146,7 @@ export function IntroOverlay() {
       return
     const t = window.setTimeout(() => {
       played.current = true
+      markIntroSeen()
       setPhase('gone')
     }, 420)
     return () => window.clearTimeout(t)

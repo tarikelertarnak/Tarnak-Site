@@ -13,11 +13,12 @@
 | UI-02 renk/hizalama                            | PROJELER başlığı `text-primary`/`border-primary` (HAKKIMDA ile aynı); `--tsignature` turuncudan maviye (`#3b82f6` / `#60a5fa`); SectionRail etiketi `text-primary`; `/now` başlık + içerik `mx-auto … text-center`; footer'daki geçersiz `rust/3.61:1` yorumu kaldırıldı.                                                            | ✅ test kanıtlı  |
 | Test / tip / lint                              | Full test: **104 dosya / 1215 test** passed; `pnpm typecheck` exit 0; değişen dosyalarda `pnpm exec eslint … --max-warnings 0` exit 0.                                                                                                                                                                                               | ✅ kanıtlı       |
 
-## 2. Cloudflare doğrulama durumu (önceki preview `43639267`)
+## 2. Cloudflare doğrulama durumu
 
-- Canlı preview'da `/api/health`, `/api/admin/session`, hashed `/opengraph-image` hâlâ **500**; statik `/opengraph-image.png` 200.
-- Build log'da patch satırı olmasına rağmen 500 sürmesinin kök nedeni bu turda bulundu (middleware): eski preview bu düzeltmeyi **içermiyor**.
-- **Yapılacak:** Bu commit push edilip yeni preview deploy tetiklenmeli; aşağıdaki komutlarla canlı doğrulanmalı:
+- Preview `43639267` (eski): tüm dinamik rotalar 500 — middleware kök nedeni bu turda bulundu.
+- Preview `75cb8ac8` (ilk düzeltme): `/api/health` **200 49B**, `/api/admin/session` **200 28B**, `/opengraph-image.png` **200 35571B**, `/` 200 — **A-01 canlıda düzeldi**. Ama: (1) `/` HTML'inde `og:image` hashed URL üretiliyor ve 404, (2) `_headers` path'siz global header'lar nedeniyle HSTS/CSP/XFO/Permissions canlıda yok.
+- Preview `b0712708` (ikinci düzeltme, commit `55d0fe0`): build-time OG URL `.png` dönüşümü + `/*` header bloğu. Canlı doğrulama aşağıdaki komutlarla yapılacak.
+- **Yapılacak:** aşağıdaki komutlarla son preview doğrulanmalı:
 
 ```bash
 BASE=https://<yeni-preview>.tarikelertarnak.pages.dev
