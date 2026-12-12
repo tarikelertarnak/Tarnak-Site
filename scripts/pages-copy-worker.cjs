@@ -245,16 +245,30 @@ if (fs.existsSync(handlerPath)) {
 // temizleyemiyor -> ./middleware/handler.mjs her istekte calisiyor.
 function patchNoSuchModuleCatch(file, label) {
   if (!fs.existsSync(file)) return;
-  const needle = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware(){}';
-  const repl = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND"&&!/No such module/.test(String(err2&&err2.message)))throw err2}}async loadNodeMiddleware(){}';
-  const s = fs.readFileSync(file, 'utf8');
+  let s = fs.readFileSync(file, 'utf8');
   if (s.includes('!/No such module/.test')) return; // idempotent
-  const n = s.split(needle).length - 1;
-  if (n === 1) {
-    fs.writeFileSync(file, s.replace(needle, repl));
-    console.log(`[pages-copy-worker] workerd No such module catch genisletildi (A-01, ${label})`);
+  // Next 16.5'in iki fakli derleme cikisi var:
+  //   default handler: catch(err2){...err2.code!=="MODULE_NOT_FOUND")throw err2}
+  //   middleware     : if (isError(err) && err.code !== "ERR_MODULE_NOT_FOUND") throw err
+  // workerd "No such module" firlatir ama err.code TASIMADIGI icin hibir catch
+  // yakalayamiyor -> dinamik rotalarin tamami 500. KodDegisimi: caught degisken
+  // adina bagli kalmadan `err.code !== "...MODULE_NOT_FOUND"` kismini bul,
+  // mesaj kontrolunu EXTRA koşul olarak ekle.
+  // Hem bosluklu (middleware) hem bosluksuz (default) cikisi yakala.
+  const re = /(err\d?)\.code\s*!==\s*"ENOENT"\s*&&\s*\1\.code\s*!==\s*"MODULE_NOT_FOUND"(?:\s*&&\s*\1\.code\s*!==\s*"ERR_MODULE_NOT_FOUND")?/g;
+  let n = 0;
+  s = s.replace(re, (m, err) => {
+    n++;
+    const prefix = m.includes('ERR_MODULE_NOT_FOUND')
+      ? `${err}.code !== "ENOENT" && ${err}.code !== "MODULE_NOT_FOUND" && ${err}.code !== "ERR_MODULE_NOT_FOUND"`
+      : `${err}.code !== "ENOENT" && ${err}.code !== "MODULE_NOT_FOUND"`;
+    return `${prefix} && !/No such module/.test(String(${err} && ${err}.message))`;
+  });
+  if (n > 0) {
+    fs.writeFileSync(file, s);
+    console.log(`[pages-copy-worker] workerd No such module catch genisletildi (A-01, ${label}, ${n} yer)`);
   } else {
-    console.log(`[pages-copy-worker] WARN: No such module catch bulunamadi/ambig (${n}, ${label}) — A-01 yamasi atlandi`);
+    console.log(`[pages-copy-worker] WARN: No such module catch bulunamadi (${label}) — A-01 yamasi atlandi`);
   }
 }
 patchNoSuchModuleCatch(handlerPath, 'default');
