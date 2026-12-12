@@ -20,7 +20,7 @@ const BRAND = 'TARIK ELER - TARNAK'
 // Boss 2026-12-12: `I'mTARIK` görünüyordu — daktila yazarken prefix ile marka
 // ayrı span'larda olduğu için görsel boşluk kalıyordu. Boşluğu PREFIX'e değil
 // ayrı bir görünür karaktere taşıyoruz ki slice sınırları net olsun.
-const PREFIX = 'Hi, I\'m \u00A0'
+const PREFIX = 'Hi, I\'m \u00A0\u00A0\u00A0'
 const GREETING = PREFIX + BRAND
 
 // Açılış bir kez oynar; kullanıcı Ayarlar'dan `intro-replay` event'i ile
@@ -41,7 +41,7 @@ export function replayIntro(): void {
   window.dispatchEvent(new Event(INTRO_REPLAY_EVENT))
 }
 
-type Phase = 'idle' | 'in' | 'dock' | 'out' | 'gone'
+type Phase = 'idle' | 'in' | 'dock' | 'out' | 'cool' | 'gone'
 
 export function IntroOverlay() {
   const pathname = usePathname()
@@ -71,11 +71,13 @@ export function IntroOverlay() {
       const t2 = window.setTimeout(() => {
         played.current = true
         markIntroSeen()
-        setPhase('gone')
+        setPhase('cool')
       }, 1000)
+      const t3 = window.setTimeout(() => setPhase('gone'), 1600)
       return () => {
         window.clearTimeout(t1)
         window.clearTimeout(t2)
+        window.clearTimeout(t3)
       }
     }
 
@@ -147,8 +149,17 @@ export function IntroOverlay() {
     const t = window.setTimeout(() => {
       played.current = true
       markIntroSeen()
-      setPhase('gone')
+      setPhase('cool')
     }, 420)
+    return () => window.clearTimeout(t)
+  }, [phase])
+
+  // "Biraz geçene kadar" kilidi: kapanıştan sonra kısa bekleme; bu fazda
+  // overlay DOM'da yok ama aşağıdaki engelleme efekti hâlâ aktif.
+  useEffect(() => {
+    if (phase !== 'cool')
+      return
+    const t = window.setTimeout(() => setPhase('gone'), 600)
     return () => window.clearTimeout(t)
   }, [phase])
 
@@ -197,7 +208,7 @@ export function IntroOverlay() {
       aria-hidden="true"
       className="fixed inset-0 z-[9999] flex cursor-wait items-center justify-center bg-[var(--tbg)]"
       initial={{ opacity: 1 }}
-      animate={{ opacity: phase === 'out' ? 0 : 1 }}
+      animate={{ opacity: phase === 'out' || phase === 'cool' ? 0 : 1 }}
       transition={{ duration: phase === 'out' ? 0.42 : 0.2, ease: 'easeInOut' }}
     >
       <div className="flex max-w-[94vw] items-baseline justify-center whitespace-nowrap px-4 text-4xl font-black tracking-tighter text-foreground sm:text-6xl md:text-7xl">

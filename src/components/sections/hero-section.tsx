@@ -67,7 +67,7 @@ const selPadding = 'block m-0'
 
 /** Metin linki — `HERO_BTN_BODY` ile aynı tipografi, mavi zemin yok. */
 const textLink
-  = 'inline-flex h-10 items-center gap-1.5 border-b border-foreground/20 px-0.5 text-[13px] font-medium text-foreground/70 no-underline transition-colors hover:border-signature hover:text-signature focus-visible:border-signature focus-visible:text-signature'
+  = 'inline-flex h-10 items-center gap-1.5 border-b border-foreground/20 px-0.5 text-[13px] font-medium text-foreground/70 no-underline transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary'
 
 export function HeroSection({
   content,
@@ -145,7 +145,7 @@ export function HeroSection({
           <div className="flex min-w-0 flex-col md:col-span-7">
             <motion.div variants={item} className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <p aria-hidden="true" className="meta-label text-note">
-                <span className="text-signature">00</span>
+                <span className="text-primary">00</span>
                 {' / '}
                 FIELD NOTES
               </p>
@@ -165,7 +165,7 @@ export function HeroSection({
                     selPadding,
                     'text-foreground font-extrabold leading-[0.9] tracking-[-0.05em]',
                     'text-[clamp(2.75rem,8vw,6.5rem)]',
-                    'transition-colors hover:text-signature',
+                    'transition-colors hover:text-primary',
                     nameActive && 'hero-click-primary',
                   )}
                 >
@@ -224,7 +224,7 @@ export function HeroSection({
             <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="meta-label text-note">
-                  <span className="text-signature">§</span>
+                  <span className="text-primary">§</span>
                   {' '}
                   {phase6?.now?.title || 'FIELD NOTES'}
                 </p>
@@ -242,7 +242,7 @@ export function HeroSection({
               {nowRows.map((row, i) => (
                 <div key={row.key} className="note-row mt-4 border-b border-[var(--trule)] pb-4">
                   <p className="meta-label text-note">
-                    <span className="text-signature">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="text-primary">{String(i + 1).padStart(2, '0')}</span>
                     {' / '}
                     <Phase6Title labelKey={`now.${row.key}`} />
                   </p>
@@ -271,7 +271,7 @@ export function HeroSection({
                         href={social.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="note-row flex items-center justify-between gap-3 border-t border-[var(--trule)] py-2 text-sm text-foreground/75 no-underline transition-colors hover:text-signature"
+                        className="note-row flex items-center justify-between gap-3 border-t border-[var(--trule)] py-2 text-sm text-foreground/75 no-underline transition-colors hover:text-primary"
                       >
                         <span>{social.name}</span>
                         <span aria-hidden="true" className="meta-label text-note">↗</span>
