@@ -14,7 +14,13 @@ import { usePopoverPosition } from '@/components/ui/use-popover-position'
 
 interface SearchableComboboxOption {
   value: string
-  label: string
+  label: ReactNode
+  /**
+   * Arama için düz metin. `label` ReactNode olduğunda (ör. bayrak + isim)
+   * filtrenin karşılaştıracağı metin burada verilir; yoksa `label` string
+   * kabul edilir. Örn. "🇹🇷 Türkçe" etiketinin `searchText`'i "Türkçe".
+   */
+  searchText?: string
   /** Optional leading icon (flags, etc.) shown in trigger + list. */
   icon?: ReactNode
 }
@@ -41,6 +47,14 @@ interface SearchableComboboxProps {
 function optionsLabel(options: SearchableComboboxOption[], selected: string[]) {
   const found = options.find(o => o.value === selected[0])
   return found ? found.label : ''
+}
+
+/** Filtre metni: `searchText` varsa o, yoksa string `label`. */
+function optionSearchText(o: SearchableComboboxOption): string {
+  if (o.searchText) {
+    return o.searchText
+  }
+  return typeof o.label === 'string' ? o.label : ''
 }
 
 /**
@@ -101,8 +115,10 @@ setOpen(false)
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
     if (!needle)
-return options
-    return options.filter(o => o.label.toLowerCase().includes(needle))
+      return options
+    return options.filter(o =>
+      optionSearchText(o).toLowerCase().includes(needle),
+    )
   }, [options, q])
 
   const triggerText = multiple
@@ -134,10 +150,14 @@ return options
           Önceki `rounded-full border px-3 text-xs` ve sonraki elle
           `rounded-lg px-4 text-sm` denemeleri yerine ölçülmüş değer.
         */
-        className={`${HERO_BTN_TRIGGER} cursor-pointer`}
+        className={`${HERO_BTN_TRIGGER} cursor-pointer overflow-hidden`}
       >
-        {selectedOption?.icon}
-        <span className="max-w-[12rem] truncate">{triggerText}</span>
+        {selectedOption?.icon && (
+          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
+            {selectedOption.icon}
+          </span>
+        )}
+        <span className="max-w-[12rem] truncate leading-none">{triggerText}</span>
         {multiple && (badge ?? 0) > 0 && (
           <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
             {badge}
@@ -155,10 +175,10 @@ return options
             ref={panelRef as React.RefObject<HTMLDivElement>}
             data-drawer-portal=""
             style={portalStyle}
-            className="z-50 flex w-64 flex-col overflow-hidden rounded-xl border border-foreground-200/15 bg-background shadow-2xl shadow-black/20"
+            className="z-50 flex w-64 flex-col overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
           >
             {/* Search */}
-            <div className="border-b border-foreground-200/10 p-2">
+            <div className="border-b border-surface-border p-2">
               <div className="relative">
                 <SearchIcon
                   size={13}
@@ -169,7 +189,7 @@ return options
                   onChange={e => setQ(e.target.value)}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className="h-8 w-full rounded-lg border border-foreground-200/15 bg-surface-3 pl-8 pr-7 text-xs text-foreground outline-none transition-colors focus:border-primary/60"
+                  className="form-control-search"
                 />
                 {q && (
                   <button
@@ -190,11 +210,13 @@ return options
                 <li>
                   <button
                     type="button"
+                    role="option"
+                    aria-selected={selected.length === 0}
                     onClick={() => {
                       onClear()
                       setOpen(false)
                     }}
-                    className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded-t-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                       selected.length === 0
                         ? 'bg-primary/15 text-primary'
                         : 'text-foreground/80 hover:bg-foreground-200/10 hover:text-foreground'
@@ -213,18 +235,27 @@ return options
                   <span className="opacity-60">‹boş›</span>
                 </li>
               )}
-              {filtered.map((o) => {
+              {filtered.map((o, i) => {
                 const active = selected.includes(o.value)
+                const isFirst = i === 0 && !showAllOption
+                const isLast = i === filtered.length - 1
+                const radiusClass = isFirst
+                  ? 'rounded-t-md'
+                  : isLast
+                  ? 'rounded-b-md'
+                  : 'rounded-none'
                 return (
                   <li key={o.value}>
                     <button
                       type="button"
+                      role="option"
+                      aria-selected={active}
                       onClick={() => {
                         onSelect(o.value)
                         if (!multiple)
 setOpen(false)
                       }}
-                      className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                      className={`flex w-full cursor-pointer items-center gap-2 ${radiusClass} px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                         active
                           ? 'bg-primary/15 text-primary'
                           : 'text-foreground/80 hover:bg-foreground-200/10 hover:text-foreground'
@@ -234,8 +265,12 @@ setOpen(false)
                         size={13}
                         className={active ? '' : 'opacity-0'}
                       />
-                      {o.icon}
-                      <span className="truncate">{o.label}</span>
+                      {o.icon && (
+                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
+                          {o.icon}
+                        </span>
+                      )}
+                      <span className="truncate leading-none">{o.label}</span>
                     </button>
                   </li>
                 )

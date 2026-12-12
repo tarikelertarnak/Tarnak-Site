@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { cache } from 'react'
+import { deepMergeContent } from '@/lib/deep-merge'
 import { createOptionalAdminClient } from '@/lib/supabase/admin'
 import { sanitizeSvg } from '@/lib/svg-sanitize'
 import bundledAdminJson from '../../data/admin.json'
@@ -98,9 +99,27 @@ export interface ProjectItem {
   description: string
   projectLink: string
   srcLink?: string
+  /**
+   * Proje linkinin kaynağı (2026-11-11): 'link' = dış adres, 'yukle' = sunucuya
+   * yüklenmiş dosya. Admin'de medya editörüyle aynı "Link | Yükle" seçimi.
+   */
+  projectLinkKind?: 'link' | 'yukle'
+  /** Kaynak kod linki için aynı ayrım. */
+  srcLinkKind?: 'link' | 'yukle'
   image: string
   /** Multiple media (image/gif/video URLs). Falls back to `image` when empty. */
   media?: string[]
+  /**
+   * Medya listesi (2026-11-11, kullanıcı isteği): her öğede tür
+   * (resim/video/gif), kaynak (link/yükle), etiket ve adres.
+   * `media` alanı bu listeden türetilir (kart hâlâ `media`'yı okur).
+   */
+  mediaItems?: {
+    type: 'resim' | 'video' | 'gif'
+    kind: 'link' | 'yukle'
+    label: string
+    url: string
+  }[]
   /** Star count if GitHub repo (for popularity sorting) */
   stars?: number
   /** Fork count if GitHub repo */
@@ -136,6 +155,12 @@ export interface ProjectItem {
   }
   /** Watch (subscriber) count if GitHub repo */
   watchers?: number
+  /**
+   * Programme dilleri / lisans (yalnizca GitHub depolarinda dolu).
+   * Etiket/liste icin; ikisi de bos olabilir → rozet cizilmez.
+   */
+  language?: string | null
+  license?: string | null
   /** Last update date (ISO). For repos it comes from GitHub updated_at. */
   updatedAt?: string
   /**
@@ -154,6 +179,16 @@ export interface ProjectItem {
     ios?: string
     android?: string
   }
+  /**
+   * İndirme satırları (2026-11-11, kullanıcı isteği): cihaz adı + destek
+   * sürümü (x32/x64/amd64 vb.) + link. Admin panelinde "windows · x64 — link"
+   * satırları olarak düzenlenir; cihaz adı serbest metindir (Ubuntu vb.).
+   */
+  downloadRows?: {
+    device: string
+    version: string
+    url: string
+  }[]
   /** Tags (for filtering/searching) */
   tags?: string[]
   /**
@@ -229,6 +264,28 @@ export interface CvData {
   education: CvEntry[]
 }
 
+/**
+ * Hero'nun ÇOK DİLLİ alanları (2026-10-20, kullanıcı isteği: "her dile özel
+ * metin girilebilsin ve arkada tutsun").
+ *
+ * NEDEN AYRI BLOK: düz alanlar (`hero.tagline` vb.) TR tabanı olarak KALIR;
+ * admin panelden girilen dile özel metinler buraya yazılır. Öncelik:
+ * `hero.i18n[alan][dil]` > düz alan (TR) > `xxContentOverlay` > boş.
+ * Böylece admin hiç girmezse davranış bugünküyle AYNEN aynı (sıfır regresyon).
+ */
+export type HeroI18nKey = 'tagline' | 'exploreLabel' | 'connectLabel'
+export type HeroI18n = Partial<Record<HeroI18nKey, Record<string, string>>>
+
+export interface AiConfig {
+  claudeApiKey?: string
+  githubToken?: string
+  githubRepo?: string
+  githubBranch?: string
+  model?: string
+  systemPrompt?: string
+  autoPush?: boolean
+}
+
 export interface SiteContent {
   hero: {
     name: string
@@ -238,6 +295,14 @@ export interface SiteContent {
     exploreLabel: string
     connectLabel: string
     emoji: string
+    /**
+     * Hero logo kaynağı (2026-10-20, kullanıcı isteği: eski "Emoji / Logo"
+     * alanı yerine gerçek dosya yükleme / link). Boşsa gömülü marka SVG'si
+     * (`SiteLogo`) basılır.
+     */
+    logo?: string
+    /** Dile özel hero metinleri — bkz. `HeroI18n`. Opsiyonel (geriye uyum). */
+    i18n?: HeroI18n
     stats: { label: string, value: string }[]
   }
   nav: {
@@ -325,6 +390,10 @@ export interface SiteContent {
     backgroundImage: string
     /** Music player media URL (optional) */
     musicSrc?: string
+    /** Hangi temada arka plan gösterilecek: 'all' | 'dark' | 'light' */
+    backgroundTheme?: 'all' | 'dark' | 'light'
+    /** Hangi sayfalarda arka plan gösterilecek (path listesi) */
+    backgroundPages?: string[]
   }
   footer: {
     copyright: string
@@ -351,6 +420,29 @@ export interface SiteContent {
    * durum gösterir.
    */
   aboutPage?: unknown
+  /**
+   * ADMIN'DEN GİRİLEN DİLE ÖZEL METİNLER (2026-10-30).
+   *
+   * Yapı: `{ [dil]: { 'content:about.title': '…', 'dict:blog.sub': '…' } }`.
+   * Anahtar biçimi `src/lib/page-text-specs.ts` ile aynı — paneldeki kopyala /
+   * yapıştır akışı bu anahtarlarla çalışır, yani çeviri metni doğrudan
+   * yapıştırılabilir. `content:` anahtarları `localizeContent` içinde içerik
+   * kopyasına uygulanır; `dict:` anahtarları istemcide `useT()` tarafından
+   * sözlük değerinin üzerine bindirilir.
+   */
+  textOverrides?: Record<string, Record<string, string>>
+  /**
+   * GÖRSEL DÜZENLEME KAYITLARI (2026-10-30) — bkz. `src/lib/design.ts`.
+   * Sayfa başına seçici + stil + metin; runtime tek bir `<style>` bloğuna
+   * derler. Şema doğrulaması API katmanında yapılır.
+   */
+  design?: unknown
+  /**
+   * Sitede görünen diller (2026-10-30). Boş/undefined → tüm `LOCALES`.
+   * Admin "Diller" bölümünden açılıp kapatılır.
+   */
+  locales?: string[]
+  aiConfig?: AiConfig
 }
 
 const bundledContent = bundledContentJson as Partial<SiteContent>
@@ -528,7 +620,21 @@ export const getContent = cache(async (): Promise<SiteContent> => {
     }
   }
   const defaults = await getDefaultContent()
-  const base: SiteContent = mergeContent(defaults, parsed ?? bundledContent)
+  /*
+   * PAKET İÇERİK HER ZAMAN TABAN (2026-10-30, canlı ölçüm).
+   *
+   * ÖNCE: `parsed ?? bundledContent` — Supabase satırı VARSA paketlenmiş JSON
+   * tamamen atılıyordu. Sonuç: `site_content` satırı hangi anahtarlarla
+   * yazıldıysa site ONLARLA sınırlı kalıyordu. Ölçülen gerçek hata: satır
+   * `phase6` taşımadığı için `/gizlilik` ve `/kvkk` "İçerik henüz eklenmedi"
+   * gösteriyordu — oysa metinler `data/content.json` içinde duruyordu.
+   *
+   * ŞİMDİ: paket içerik taban, Supabase satırı onun ÜZERİNE biner. Kullanıcının
+   * panelden kaydettiği her alan hâlâ kazanır (satırda olan anahtar Supabase'den
+   * gelir); yalnız satırda HİÇ olmayan yeni anahtarlar koddaki paketten gelir.
+   * Veri kaybı yönü tek: satırda olan ezilmez.
+   */
+  const base: SiteContent = mergeContent(defaults, deepMergeContent<Partial<SiteContent>>(bundledContent, parsed ?? {}))
   const merged = await mergeSupabase(base)
   contentMergeCache = { ts: Date.now(), data: merged }
   return merged
@@ -860,25 +966,34 @@ async function getDefaultContent(): Promise<SiteContent> {
       },
       {
         name: 'Instagram',
-        href: 'https://www.instagram.com/',
+        href: 'https://www.instagram.com/tarikeler_tarnak/',
         icon: 'mdi:instagram',
       },
       {
         name: 'YouTube',
-        href: 'https://www.youtube.com/',
+        href: 'https://www.youtube.com/channel/UCuyBHNFeTvBkZryFRfk4CQg',
         icon: 'mdi:youtube',
       },
       {
-        name: 'TikTok',
-        href: 'https://www.tiktok.com/',
-        icon: 'ic:baseline-tiktok',
+        name: 'Discord Channel',
+        href: 'https://discord.gg/UFzppNZxDw',
+        icon: 'mdi:discord',
+        label: 'Discord Channel',
+        value: 'Tarnak',
+      },
+      {
+        name: 'Discord User',
+        href: 'https://discord.com/users/1565472290236268605',
+        icon: 'mdi:discord',
+        label: 'Discord User',
+        value: 'tarikelertarnak',
       },
     ],
     about: {
-      subtitle: 'ABOUT ME',
+      subtitle: 'HAKKIMDA',
       title: 'A Glimpse Into My World',
-      description:
-        'Learn more about me, what I do, and what I\'m passionate about.',
+      // Açıklama kaldırıldı (2026-10-21, kullanıcı isteği).
+      description: '',
       whoTitle: 'Who I Am',
       whoText:
         'I\'m a web developer who loves to code and build things. I\'m passionate about web development, design, and technology.',
@@ -886,13 +1001,7 @@ async function getDefaultContent(): Promise<SiteContent> {
       toolboxDescription:
         'Explore the technologies I use to build projects and websites.',
       toolbox: [
-        { label: 'Next.js', type: 'link', href: 'https://nextjs.org' },
         { label: 'Tailwind', type: 'link', href: 'https://tailwindcss.com' },
-        {
-          label: 'TypeScript',
-          type: 'link',
-          href: 'https://www.typescriptlang.org',
-        },
         { label: 'Docker', type: 'link', href: 'https://www.docker.com' },
         {
           label: 'PostgreSQL',
@@ -906,11 +1015,6 @@ async function getDefaultContent(): Promise<SiteContent> {
           label: 'C#',
           type: 'link',
           href: 'https://dotnet.microsoft.com/languages/csharp',
-        },
-        {
-          label: 'npx create next-app',
-          type: 'command',
-          href: 'npx create-next-app@latest my-app',
         },
       ],
       beyondTitle: 'Beyond the Code',
@@ -950,7 +1054,7 @@ async function getDefaultContent(): Promise<SiteContent> {
       cv: {
         href: '/cv/tarikeler-cv.pdf',
         summary:
-          'Web developer building modern, end-to-end web experiences with Next.js, TypeScript and AI. From design to deploy — I ship products people use.',
+          'Web developer building modern, end-to-end web experiences with AI. From design to deploy — I ship products people use.',
         experience: [],
         education: [
           {
@@ -965,14 +1069,15 @@ async function getDefaultContent(): Promise<SiteContent> {
       },
     },
     projects: {
-      subtitle: 'PROJECTS',
+      subtitle: 'PROJELER',
       title: 'All Projects',
-      description: 'Projects I\'ve built and worked on.',
+      // Açıklama kaldırıldı (2026-10-21, kullanıcı isteği) — uydurma metin yazılmaz.
+      description: '',
       items: [],
     },
     github: {
       subtitle: 'GITHUB',
-      title: 'GitHub Sayfam',
+      title: 'GitHub Projects',
       description:
         'My public repositories, pulled live from my GitHub profile.',
     },
@@ -992,13 +1097,13 @@ async function getDefaultContent(): Promise<SiteContent> {
       displayName: 'TARIKELER',
       nickname: 'Tarnak',
       title: '',
-      profileImage: '/uploads/profile.png',
+      profileImage: '',
       experience: '',
       firstLanguage: 'Turkish',
       otherLanguages: 'English (A2), German (A1)',
     },
     contact: {
-      subtitle: 'Contact',
+      subtitle: 'İLETİŞİM',
       title: 'Contact',
       description: '',
       footerText: '',
@@ -1014,6 +1119,8 @@ async function getDefaultContent(): Promise<SiteContent> {
       githubUsername: 'tarikelertarnak',
       defaultTheme: 'dark',
       backgroundImage: '',
+      backgroundTheme: 'all',
+      backgroundPages: ['/chat', '/about', '/projects', '/blog'],
     },
     footer: {
       copyright: 'TARIKELER',

@@ -58,6 +58,8 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       target: '_blank',
       rel: 'noopener noreferrer nofollow',
     }),
+    // Sayfada zaten bir <h1> var: markdown içindeki h1, h2'ye indirgenir.
+    h1: sanitizeHtml.simpleTransform('h2', {}),
   },
   // Block harmful protocols like javascript: in hrefs
   allowedSchemesAppliedToAttributes: ['href', 'src'],

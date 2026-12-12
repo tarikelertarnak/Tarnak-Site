@@ -14,6 +14,13 @@ export default defineConfig({
       // "Failed to resolve import" ile patliyordu.
       // fileURLToPath hem surucu harfini hem yuzde kodlamasini duzeltir.
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      /*
+       * `server-only` Next.js'te client import'unu DERLEME ZAMANINDA engeller.
+       * Vitest'te bu koruma anlamsız (test zaten Node) ve paket import edildiğinde
+       * "cannot be imported from a Client Component" fırlatıyor → node tarafındaki
+       * modülleri test eden 6 dosya düşüyor. Boş modüle alias'la (2026-12-11).
+       */
+      'server-only': fileURLToPath(new URL('./vitest.server-only-stub.ts', import.meta.url)),
     },
   },
   test: {

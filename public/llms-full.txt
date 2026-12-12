@@ -1,0 +1,34 @@
+# Tarık Eler (Tarnak)
+
+> Tarık Eler (Tarnak) — web developer ve içerik üretici. Next.js, TypeScript ve yapay zeka ile modern web projeleri geliştiriyorum.
+
+Base URL: https://tarikelertarnak.pages.dev/
+
+Kimlik: Tarık Eler (Tarnak) — web developer ve içerik üretici. Next.js, TypeScript ve yapay zeka ile modern web projeleri geliştiriyorum.
+
+## Sayfalar
+- [Ana sayfa](/) — genel tanıtım, projeler, yazılar ve iletişim.
+- [Hakkımda](/about/) — profil, yetkinlikler ve iletişim bilgileri.
+- [Projeler](/projects/) — açık kaynak projeler ve vaka çalışmaları.
+- [Blog](/blog/) — Next.js, TypeScript, React ve yapay zeka yazıları.
+- [İletişim](/contact/) — e-posta, telefon ve iletişim formu.
+- [Kullanılanlar](/uses/) — geliştirme ortamı ve araçlar.
+- [Şu anda](/now/) — öğrenilenler, üretilenler ve okunanlar.
+- [Değişiklikler](/changelog/) — site güncellemeleri.
+- [Destek](/donate/) — projeyi destekleme yolları.
+- [Katkıda bulunanlar](/credits/) — katkı sahipleri.
+- [Gizlilik](/gizlilik/) — gizlilik politikası.
+- [KVKK](/kvkk/) — KVKK aydınlatma metni.
+
+## Gerçek sosyal ve profil URL'leri
+- GitHub: https://github.com/tarikelertarnak
+- Instagram: https://www.instagram.com/tarikeler_tarnak/
+- LinkedIn: https://www.linkedin.com/in/tar%C4%B1k-eler-238698394/
+- YouTube: https://www.youtube.com/channel/UCuyBHNFeTvBkZryFRfk4CQg
+- Discord Channel: https://discord.gg/UFzppNZxDw
+- Discord User: https://discord.com/users/1565472290236268605
+
+## Makine okunabilir
+- [Sitemap](/sitemap.xml) — indekslenebilir tüm sayfalar.
+- [RSS beslemesi](/feed.xml) — blog yazıları.
+- [robots.txt](/robots.txt) — tarama kuralları.

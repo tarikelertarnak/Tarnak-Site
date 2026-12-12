@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js'
 import type { PermissionOverrides, UserLimits } from '@/lib/admin/users-shared'
 import { cookies } from 'next/headers'
 import { verifySessionToken } from '@/lib/auth'
@@ -77,10 +78,28 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   // (permissions: effectivePermissions(['admin'])). Bir daha EKLENMEMELI.
   // Dev'de rol testi gerekiyorsa gercek bir kullanici + RLS ile yapilmali.
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  /*
+    SUPABASE YAPILANDIRMASI YOKSA OTURUM DA YOK (2026-12-03).
+    KÖK NEDEN: `createServerClient` URL/anahtar olmadan fırlatıyor; bu throw
+    `/api/admin/session` gibi uçlardan 500 olarak dönüyordu (konsol 500
+    hatasıyla doluyordu). Supabase'in hiç kurulmadığı bir kurulumda "oturum
+    yok" doğru cevaptır — hata değil.
+  */
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return null
+  }
+
+  let user: User | null = null
+  let supabase: Awaited<ReturnType<typeof createClient>>
+  try {
+    supabase = await createClient()
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  }
+  catch {
+    // Ağ/yapılandırma hatası oturumu "yok" sayar; uç 500 dönmez.
+    return null
+  }
   if (!user) {
     return null
   }

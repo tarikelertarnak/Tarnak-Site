@@ -111,10 +111,12 @@ export function FadeUpSection({
         stagger > 0
           ? {
               duration: 0.5,
-              ease: 'easeOut',
+              // "Snappy with soft landing" — motion-design/genjutsu rehberi:
+              // girişler ease-out ailesi (hızlı başlar, yumuşak oturur).
+              ease: [0.16, 1, 0.3, 1],
               staggerChildren: stagger,
             }
-          : { duration: 0.5, ease: 'easeOut' }
+          : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
       }
       className={className}
       {...rest}
@@ -136,7 +138,7 @@ export const fadeUpItem = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: 'easeOut' as const },
+    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
   },
 }
 
@@ -155,7 +157,15 @@ export function FadeUpItem({
   }
 
   return (
-    <motion.div variants={fadeUpItem} className={className} {...rest}>
+    <motion.div
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2, margin: '-50px' }}
+      variants={fadeUpItem}
+      transition={fadeUpItem.show.transition}
+      className={className}
+      {...rest}
+    >
       {children}
     </motion.div>
   )

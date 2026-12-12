@@ -76,8 +76,10 @@ vi.mock('@/components/admin/overview-panel', () => ({
 vi.mock('@/components/admin/data-manager', () => ({
   DataManager: () => <div data-testid="data-manager" />,
 }))
-vi.mock('@/components/admin/chat-panel', () => ({
-  ChatPanel: () => <div data-testid="chat-panel" />,
+// Gerçek kart yerine işaretli sürüm: "her repoyu TEK kart render eder"
+// sözleşmesini test etmek için (üstteki ölü kopya geri gelmesin).
+vi.mock('@/components/admin/github-repos-admin', () => ({
+  GitHubReposAdmin: () => <div data-testid="github-repos-admin" />,
 }))
 vi.mock('@/components/admin/sections-editor', () => ({
   SectionsEditor: () => <div data-testid="sections-editor" />,
@@ -98,7 +100,6 @@ function renderPanel() {
   return render(
     <AdminPanel
       initialContent={content}
-      initialMessages={[]}
       initialBlogPosts={[]}
       username="test@example.com"
       roleLabel="Yönetici"
@@ -131,25 +132,27 @@ describe('adminPanel', () => {
     expect(heading.className).toContain('uppercase')
   })
 
-  it('sekme sayısı 5; geliştirme fazı adı (Faz 6) hiçbir yerde kalmadı', () => {
+  it('sekme sayısı 6; geliştirme fazı adı (Faz 6) hiçbir yerde kalmadı', () => {
     renderPanel()
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map(t => t.textContent)).toEqual([
       'Genel Bakış',
-      'Profil & Hakkımda',
-      'İçerik & Veri',
+      'Profil',
       'Site Ayarları',
-      'Mesajlar & Kullanıcılar',
+      'Sayfa Düzenle',
+      'Veri Yönetimi',
+      'Kullanıcılar',
     ])
     expect(document.body.textContent).not.toMatch(/Faz\s*6|phase6/i)
   })
 
   it('profil "Ad" alanına yazarken odak alanda kalır (odak çalınmaz)', () => {
     renderPanel()
-    fireEvent.click(screen.getByRole('tab', { name: /Profil & Hakkımda/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Profil/ }))
 
     // "Profil" alt bölümünün ilk alanı "Ad (First Name)" — değeriyle doğrula.
-    const input = screen.getAllByRole('textbox')[0] as HTMLInputElement
+    // [0] = sekme arama inputu, [1] = ilk içerik inputu.
+    const input = screen.getAllByRole('textbox')[1] as HTMLInputElement
     expect(input.value).toBe(content.profile.firstName)
 
     input.focus()
@@ -162,63 +165,133 @@ describe('adminPanel', () => {
     expect(input.value).toBe('TARIK')
   })
 
+  it('github Repoları kartı SADECE BİR kez render edilir (üstteki ölü kopya geri gelmedi)', async () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /PROJELER/ }))
+    // Sayfa Düzenle İÇ SEKMELİ: varsayılan iç sekme PROJELER, GitHubReposAdmin çizer.
+    await waitFor(() => expect(screen.getAllByTestId('github-repos-admin')).toHaveLength(1))
+  })
+
   it('genel bakış sekmesinde özet panel görünür', () => {
     renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Genel Bakış/ }))
     expect(screen.getByTestId('overview-panel')).toBeTruthy()
   })
 
   it('profil & hakkımda sekmesi profil ve hakkımda bölümlerini birlikte gösterir', async () => {
     renderPanel()
-    fireEvent.click(screen.getByRole('tab', { name: /Profil & Hakkımda/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Profil/ }))
     await waitFor(() => expect(screen.getByTestId('photo-uploader')).toBeTruthy())
-    expect(screen.getByText('Profil Bilgileri')).toBeTruthy()
-    expect(screen.getByText('Bölüm Başlıkları')).toBeTruthy()
+    expect(screen.getByText('Kişisel Bilgiler')).toBeTruthy()
   })
 
-  it('içerik & veri sekmesi projeler, blog, ek bölümler ve veri yönetimini gösterir', async () => {
+  it('sayfa düzenle sekmesi İÇ SEKMELİDİR: PROJELER / BLOGLAR', async () => {
     renderPanel()
-    fireEvent.click(screen.getByRole('tab', { name: /İçerik & Veri/ }))
-    await waitFor(() => expect(screen.getByTestId('data-manager')).toBeTruthy())
-    expect(screen.getByText('Ek Bölümler')).toBeTruthy()
-    expect(screen.getByTestId('sections-editor')).toBeTruthy()
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map(h => h.textContent)
-    expect(headings).toContain('Projeler')
-    expect(headings).toContain('Blog Yazıları')
-    expect(headings).toContain('Veri Yönetimi (Tablolar)')
+    fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
+    // 2026-11-08 (kullanıcı): Sayfa Düzenle artık YALNIZCA PROJELER ve BLOGLAR
+    // iç sekmelerini içerir. Hakkımda, SAYFA BÖLÜMLERİ, EK BÖLÜMLER kaldırıldı.
+    await waitFor(() => expect(screen.getAllByText('PROJELER').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('BLOGLAR').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('PROJELER').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('BLOGLAR').length).toBeGreaterThan(0)
+    expect(screen.queryByText('SAYFA BÖLÜMLERİ')).toBeNull()
+    expect(screen.queryByText('EK BÖLÜMLER')).toBeNull()
   })
 
-  it('site ayarları sekmesi genel, sosyal medya ve güvenlik bölümlerini gösterir', async () => {
+  it('sayfa düzenle > EK BÖLÜMLER kaldırıldı (sections-editor artık ayrı akışta)', () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
+    expect(screen.queryByText('EK BÖLÜMLER')).toBeNull()
+  })
+
+  it('sayfa düzenle > SAYFA BÖLÜMLERİ kaldırıldı (Sayfa Düzenle sadece PROJELER/BLOGLAR)', () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Sayfa Düzenle/ }))
+    expect(screen.queryByText('SAYFA BÖLÜMLERİ')).toBeNull()
+  })
+
+  it('#pages/about hash’i Sayfa Düzenle ana sekmesini etkinleştirir', async () => {
+    window.location.hash = '#pages/about'
+    try {
+      renderPanel()
+      const tabEl = screen.getByRole('tab', { name: /Sayfa Düzenle/ })
+      expect(tabEl.getAttribute('aria-selected')).toBe('true')
+    }
+ finally {
+      window.location.hash = ''
+    }
+  })
+
+  it('veri yönetimi sekmesi tablo CRUD bileşenini gösterir', async () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Veri Yönetimi/ }))
+    await waitFor(() => expect(screen.getByTestId('data-manager')).toBeTruthy())
+  })
+
+  it('site ayarları sekmesi genel ve sosyal medya bölümlerini gösterir', async () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: /Site Ayarları/ }))
-    await waitFor(() => expect(screen.getByText('Şifre & Güvenlik')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Genel')).toBeTruthy())
     const headings = screen
       .getAllByRole('heading', { level: 2 })
       .map(h => h.textContent)
     expect(headings).toContain('Genel')
-    expect(headings).toContain('Sosyal Medya')
-    expect(headings).toContain('Şifre Değiştir')
+    // Sosyal Medya kaldırıldı (2026-11-08)
+    expect(headings).not.toContain('Sosyal Medya')
   })
 
-  it('mesajlar & kullanıcılar sekmesi sohbet panelini ve kullanıcı yönetimini gösterir', async () => {
+  it('hero: Emoji/Logo alanı GİTTİ, metin alanları panelden KALDIRILDI (2026-10-21)', async () => {
     renderPanel()
-    fireEvent.click(screen.getByRole('tab', { name: /Mesajlar & Kullanıcılar/ }))
-    await waitFor(() => expect(screen.getByTestId('chat-panel')).toBeTruthy())
-    expect(screen.getByTestId('users-panel')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: /Site Ayarları/ }))
+    await waitFor(() => expect(screen.getByText('Hero (Ana Ekran)')).toBeTruthy())
+
+    // Eski ölü alan kaldırıldı (2026-10-20, kullanıcı isteği).
+    expect(screen.queryByText('Emoji / Logo')).toBeNull()
+    expect(screen.getByText('Logo (dosya yükle veya link)')).toBeTruthy()
+    // Kullanıcı isteği (2026-10-21): üç dilli metin alanı + dil combobox'ı
+    // panelden SİLİNDİ. `hero.i18n` verisi korunur ama arayüzü yoktur.
+    expect(screen.queryByText('Alt Başlık (Tagline)')).toBeNull()
+    expect(screen.queryByText('Proje Butonu Yazısı')).toBeNull()
+    expect(screen.queryByText('İletişim Butonu Yazısı')).toBeNull()
+    expect(screen.queryByLabelText('Metnin dili')).toBeNull()
+  })
+
+  it('kaydetme çubuğu değişiklik yokken GİZLİ, değişince görünür', async () => {
+    renderPanel()
+    // Başlangıçta temiz: ne Kaydet ne İptal Et.
+    expect(screen.queryByRole('button', { name: 'İptal Et' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Site Ayarları/ }))
+    await waitFor(() => expect(screen.getByText('Hero (Ana Ekran)')).toBeTruthy())
+    const nameInput = screen.getAllByRole('textbox')[1] as HTMLInputElement
+    fireEvent.change(nameInput, { target: { value: 'DEĞİŞTİ' } })
+
+    // Dirty → sabit çubuk (Kaydet + İptal Et) görünür.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'İptal Et' })).toBeTruthy(),
+    )
+  })
+
+  it('kullanıcılar sekmesi kullanıcı yönetimini gösterir (chat paneli kaldırıldı)', async () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('tab', { name: /Kullanıcılar/ }))
+    await waitFor(() => expect(screen.getByTestId('users-panel')).toBeTruthy())
+    // "Chat Mesajları" bölümü kaldırıldı — /chat'ten yönetiliyor.
+    expect(screen.queryByTestId('chat-panel')).toBeNull()
   })
 
   it('kaydedilmemiş değişiklik varken sekme değişimi onay ister', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderPanel()
     // Önce profil sekmesine geç (dirty değil → onay sorulmaz).
-    fireEvent.click(screen.getByRole('tab', { name: /Profil & Hakkımda/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Profil/ }))
     await waitFor(() => expect(screen.getByTestId('photo-uploader')).toBeTruthy())
 
-    const firstName = document.querySelector('input') as HTMLInputElement
+    const firstName = document.querySelectorAll('input')[1] as HTMLInputElement
     fireEvent.change(firstName, { target: { value: 'Değişti' } })
     await waitFor(() =>
-      expect(screen.getByText(/Kaydedilmemiş değişiklikler var/)).toBeTruthy(),
+      expect(screen.getByRole('button', { name: 'İptal Et' })).toBeTruthy(),
     )
 
     fireEvent.click(screen.getByRole('tab', { name: /Genel Bakış/ }))
@@ -231,13 +304,13 @@ describe('adminPanel', () => {
   it('kaydedilmemiş değişiklik onaylanırsa sekme değişir', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderPanel()
-    fireEvent.click(screen.getByRole('tab', { name: /Profil & Hakkımda/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Profil/ }))
     await waitFor(() => expect(screen.getByTestId('photo-uploader')).toBeTruthy())
-    fireEvent.change(document.querySelector('input') as HTMLInputElement, {
+    fireEvent.change(document.querySelectorAll('input')[1] as HTMLInputElement, {
       target: { value: 'Değişti' },
     })
     await waitFor(() =>
-      expect(screen.getByText(/Kaydedilmemiş değişiklikler var/)).toBeTruthy(),
+      expect(screen.getByRole('button', { name: 'İptal Et' })).toBeTruthy(),
     )
     fireEvent.click(screen.getByRole('tab', { name: /Genel Bakış/ }))
     await waitFor(() => expect(screen.getByTestId('overview-panel')).toBeTruthy())

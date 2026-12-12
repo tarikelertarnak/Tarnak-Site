@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
-import { SITE_URL } from '@/lib/site-url'
+import {
+  assetSiteUrl,
+  canonicalSiteUrl,
+  canonicalUrl,
+} from '@/lib/site-url'
 
 export type { Metadata } from 'next'
 
@@ -35,11 +39,9 @@ export function pageMetadata({
   description: string
   noindex?: boolean
 }): Metadata {
-  // Baştaki/t sondaki slash yok; `trailingSlash: true` ile tutarlı olsun
-  // diye canonical'da slash eklendi.
-  const temiz = path.replace(/^\/+|\/+$/g, '')
-  const canonical = temiz ? `/${temiz}/` : '/'
-  const tamTitle = `${title} — TARIK ELER (Tarnak)`
+  // Canonical biçimin TEK kaynağı site-url.ts; elde slash hesabı yok.
+  const canonical = canonicalUrl(path)
+  const tamTitle = `${title} — Tarık Eler (Tarnak)`
 
   return {
     title: tamTitle,
@@ -50,20 +52,25 @@ export function pageMetadata({
     robots: noindex ? { index: false, follow: false } : undefined,
     openGraph: {
       type: 'website',
-      url: `${SITE_URL}${canonical}`,
+      url: canonicalSiteUrl(canonical),
       siteName: 'Tarık Eler (Tarnak)',
       title: tamTitle,
       description,
       locale: 'tr_TR',
       images: [
-        { url: '/opengraph-image', width: 1200, height: 630, alt: title },
+        {
+          url: assetSiteUrl('/opengraph-image.png'),
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
       ],
     },
     twitter: {
       card: 'summary_large_image',
       title: tamTitle,
       description,
-      images: ['/opengraph-image'],
+      images: [assetSiteUrl('/opengraph-image.png')],
     },
   }
 }

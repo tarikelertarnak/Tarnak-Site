@@ -142,7 +142,7 @@ function TabArrow({
         disabled={disabled}
         onClick={onClick}
         aria-label={side === 'left' ? 'Sola kaydır' : 'Sağa kaydır'}
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-primary-fg bg-primary text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Icon
           icon={side === 'left' ? 'mdi:chevron-left' : 'mdi:chevron-right'}

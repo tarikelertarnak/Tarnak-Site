@@ -6,10 +6,10 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 export const deContentOverlay: DeepPartial<SiteContent> = {
   hero: {
     name: 'TARIK ELER',
-    tagline: 'Entwickler & Systemarchitekt',
+    tagline: 'Programmer & Vibe Coder',
     badge: '',
     description:
-      'Ich baue moderne Web-Erlebnisse mit Next.js, TypeScript und KI. Von Design bis Deployment – alles aus einer Hand.',
+      'Ich baue moderne Web-Erlebnisse mit KI. Von Design bis Deployment – alles aus einer Hand.',
     exploreLabel: 'Projekte entdecken',
     connectLabel: 'Kontakt aufnehmen',
     emoji: '🚀',
@@ -53,7 +53,7 @@ export const deContentOverlay: DeepPartial<SiteContent> = {
     ],
     cv: {
       summary:
-        'Webentwickler, der mit Next.js, TypeScript und KI moderne, ganzheitliche Web-Erlebnisse erschafft. Vom Design bis zum Deployment: Ich baue Produkte, die Menschen nutzen.',
+        'Webentwickler, der moderne, ganzheitliche Web-Erlebnisse mit KI erschafft. Vom Design bis zum Deployment: Ich baue Produkte, die Menschen nutzen.',
       experience: [
         {
           role: 'Gründer & Full-Stack-Entwickler',
@@ -100,7 +100,7 @@ export const deContentOverlay: DeepPartial<SiteContent> = {
     description: '',
   },
   github: {
-    subtitle: 'GitHub Sayfam',
+    subtitle: 'GITHUB',
     title: 'GitHub-Projekte',
     description: 'Meine öffentlichen Repositories, live von meinem GitHub-Profil geladen.',
   },
@@ -114,7 +114,7 @@ export const deContentOverlay: DeepPartial<SiteContent> = {
     lastName: 'ELER',
     displayName: 'TARIKELER',
     nickname: 'Tarnak',
-    title: 'Entwickler & Systemarchitekt',
+    title: 'Programmer & Vibe Coder',
     experience: '',
     firstLanguage: 'Türkisch',
     otherLanguages: 'Englisch (A2), Deutsch (A1)',

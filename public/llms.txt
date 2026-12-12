@@ -1,0 +1,27 @@
+# Tarık Eler (Tarnak)
+
+> Kişisel site, portfolio, blog ve açık kaynak projeleri. Tarık Eler — web developer ve içerik üretici; Next.js, TypeScript, React ve yapay zeka ile modern web projeleri geliştirir.
+
+Base URL: https://tarikelertarnak.pages.dev/
+
+Bu dosya insanlar ve yazılım ajanları için kısa bir gezinedir. Google Search bu dosyayı kullanmaz; asıl kaynak HTML sayfaları, sitemap ve RSS'tir.
+
+## Sayfalar
+- [Ana sayfa](/) — genel tanıtım, projeler, yazılar ve iletişim.
+- [Hakkımda](/about/) — profil, yetkinlikler ve iletişim bilgileri.
+- [Projeler](/projects/) — açık kaynak projeler ve vaka çalışmaları.
+- [Blog](/blog/) — Next.js, TypeScript, React ve yapay zeka yazıları.
+- [İletişim](/contact/) — e-posta, telefon ve iletişim formu.
+- [Kullanılanlar](/uses/) — geliştirme ortamı ve araçlar.
+- [Şu anda](/now/) — öğrenilenler, üretilenler ve okunanlar.
+- [Değişiklikler](/changelog/) — site güncellemeleri.
+- [Destek](/donate/) — projeyi destekleme yolları.
+- [Katkıda bulunanlar](/credits/) — katkı sahipleri.
+- [Gizlilik](/gizlilik/) — gizlilik politikası.
+- [KVKK](/kvkk/) — KVKK aydınlatma metni.
+
+## Makine okunabilir
+- [Sitemap](/sitemap.xml) — indekslenebilir tüm sayfalar.
+- [RSS beslemesi](/feed.xml) — blog yazıları.
+- [robots.txt](/robots.txt) — tarama kuralları.
+- [llms-full.txt](/llms-full.txt) — alıntılanabilir kimlik, gerçek sosyal URL'ler ve anahtar sayfalar.

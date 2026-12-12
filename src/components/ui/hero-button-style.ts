@@ -40,13 +40,13 @@
  * Dış kabuk — tek çerçeve, tek radius, kırpma.
  *
  *  - `bg-primary`     : mavi zemin (normal butonla AYNI değişken)
- *  - `border`         : 1px; RENGİ `HERO_BTN_EDGE` ile belirlenir
+ *  - `border`         : 2px; RENGİ `HERO_BTN_EDGE` ile belirlenir
  *  - `overflow-hidden`: iç parçaların köşeleri dış radius'u aşamaz
  *  - `flex-nowrap`    : mobilde parçalar alt satıra KIRILMAZ
  *  - `items-stretch`  : parçalar kabuk yüksekliğini doldurur (iç köşe düz)
  */
 export const HERO_BTN_SHELL
-  = 'inline-flex h-10 flex-nowrap items-stretch overflow-hidden rounded-md bg-primary'
+  = 'relative isolate inline-flex h-10 flex-nowrap items-stretch overflow-hidden rounded-[var(--radius-md)] bg-primary'
 
 /**
  * Dış çerçeve RENGİ — metin/ikonla aynı kaynaktan.
@@ -88,7 +88,7 @@ export const HERO_BTN_EDGE = 'border border-primary-fg'
  * bölünüp butonu iki satırlı yapabiliyordu.
  */
 export const HERO_BTN_BODY
-    = 'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-[13px] font-medium no-underline select-text transition-colors'
+    = 'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-md)] px-3.5 text-[13px] font-medium no-underline select-text transition-colors'
 
 /**
  * Hover/active/focus — normal butonla aynı.
@@ -144,16 +144,16 @@ export const HERO_BTN_FG = 'text-primary-fg'
  *   |-------------|----------------------|---------------|------------|
  *   | height      | 40px                 | 40px ✓        | 40px ✓     |
  *   | radius      | 6px                  | 0px ✗         | 8px ✗      |
- *   | border      | 1px #000             | 0px ✗         | 0px ✗      |
+ *   | border      | 2px #000             | 0px ✗         | 0px ✗      |
  *   | font-size   | 13px                 | 13px ✓        | 14px ✗     |
  *
  * Üçü de ayrı ayrı sapıyordu. Burada tek sınıf birleştirildi: dropdown
- * tetikleyicisi `rounded-md border` alıyor, "Projeyi Aç" `rounded-md`'e
- * geçiyor. `h-10 px-3.5 gap-1.5 text-[13px]` zaten `HERO_BTN_BODY` ile
+ * tetikleyicisi güncel isteğe göre `border-2 border-primary-fg` alıyor,
+ * "Projeyi Aç" `rounded-md`'e geçiyor. `h-10 px-3.5 gap-1.5 text-[13px]` zaten `HERO_BTN_BODY` ile
  * aynıydı.
  */
 export const HERO_BTN_TRIGGER
-  = `${HERO_BTN_BODY} bg-primary ${HERO_BTN_EDGE} ${HERO_BTN_FG} ${HERO_BTN_STATE}`
+  = `${HERO_BTN_BODY} bg-primary border border-primary-fg ${HERO_BTN_FG} ${HERO_BTN_STATE}`
 
 /**
  * Hero `<Button>` çağrıları için GÖVDE sınıfları.

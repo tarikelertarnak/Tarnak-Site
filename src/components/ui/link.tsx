@@ -1,19 +1,33 @@
 'use client'
 
-import type { MouseEvent, ReactNode } from 'react'
+import type { FocusEvent, MouseEvent, ReactNode } from 'react'
 import NextLink from 'next/link'
 
 export interface LinkProps {
-  href: string
-  children?: ReactNode
-  className?: string
-  target?: string
-  rel?: string
-  onPress?: () => void
-  ariaLabel?: string
+  'href': string
+  'children'?: ReactNode
+  'className'?: string
+  'target'?: string
+  'rel'?: string
+  'onPress'?: () => void
+  'onMouseEnter'?: () => void
+  'onFocus'?: (e: FocusEvent<HTMLAnchorElement>) => void
+  'aria-current'?: 'page' | undefined
+  'ariaLabel'?: string
 }
 
-export function Link({ href, children, className, target, rel, onPress, ariaLabel }: LinkProps) {
+export function Link({
+  href,
+  children,
+  className,
+  target,
+  rel,
+  onPress,
+  onMouseEnter,
+  onFocus,
+  ariaLabel,
+  'aria-current': ariaCurrent,
+}: LinkProps) {
   const internal = href.startsWith('/') && !href.startsWith('//')
 
   const handleClick = (e: MouseEvent) => {
@@ -25,7 +39,15 @@ export function Link({ href, children, className, target, rel, onPress, ariaLabe
 
   if (internal && !target) {
     return (
-      <NextLink href={href} className={className} aria-label={ariaLabel} onClick={handleClick}>
+      <NextLink
+        href={href}
+        className={className}
+        aria-label={ariaLabel}
+        aria-current={ariaCurrent}
+        onMouseEnter={onMouseEnter}
+        onFocus={onFocus}
+        onClick={handleClick}
+      >
         {children}
       </NextLink>
     )
@@ -38,6 +60,9 @@ export function Link({ href, children, className, target, rel, onPress, ariaLabe
       rel={rel}
       className={className}
       aria-label={ariaLabel}
+      aria-current={ariaCurrent}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
       onClick={handleClick}
     >
       {children}

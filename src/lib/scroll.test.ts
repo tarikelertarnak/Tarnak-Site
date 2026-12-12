@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HEADER_HEIGHT,
   prefersReducedMotion,
+  resetScrollPosition,
   SCROLL_GAP,
   SCROLL_OFFSET,
   scrollToElement,
@@ -54,9 +55,9 @@ afterEach(() => {
 
 describe('ofset sözleşmesi', () => {
   it('sCROLL_OFFSET = header + nefes payı (96px)', () => {
-    expect(HEADER_HEIGHT).toBe(80)
+    expect(HEADER_HEIGHT).toBe(56)
     expect(SCROLL_GAP).toBe(16)
-    expect(SCROLL_OFFSET).toBe(96)
+    expect(SCROLL_OFFSET).toBe(72)
   })
 
   it('cSS `scroll-margin-top` aynı toplamı kullanır', () => {
@@ -64,7 +65,7 @@ describe('ofset sözleşmesi', () => {
       join(process.cwd(), 'src', 'app', 'globals.css'),
       'utf-8',
     )
-    expect(css).toContain('--header-height: 80px')
+    expect(css).toContain('--header-height: 56px')
     expect(css).toContain('--scroll-offset: 16px')
     expect(css).toContain(
       'scroll-margin-top: calc(var(--header-height) + var(--scroll-offset))',
@@ -97,6 +98,14 @@ describe('hareket azaltma tercihi', () => {
 })
 
 describe('scrollToY / scrollToTop / scrollToElement', () => {
+  it('rota değişiminde belgeyi x ve y ekseninde sıfırlar', () => {
+    resetScrollPosition()
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 0,
+      left: 0,
+      behavior: 'auto',
+    })
+  })
   it('negatif konumu 0a kırpar, ondalığı yuvarlar', () => {
     scrollToY(-120)
     expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })

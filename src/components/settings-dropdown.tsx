@@ -10,54 +10,58 @@ import { Drawer } from '@/components/ui/drawer'
 import { flagIcons } from '@/components/ui/flag-icons'
 import {
   AutoIcon,
+  BellIcon,
   CheckIcon,
   CogIcon,
   GlobeIcon,
+  MicIcon,
   MoonIcon,
   RefreshCwIcon,
   RotateCcwIcon,
+  ShieldIcon,
   SunIcon,
   ThemeSystemIcon,
 } from '@/components/ui/icons'
 import { Modal } from '@/components/ui/modal'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
-import { LOCALES } from '@/lib/i18n'
+import { askNotify, notifyState } from '@/lib/browser-notify'
+import { NATIVE_NAMES, TRANSLATED_LOCALES } from '@/lib/i18n'
 
 const MUSIC_KEY = 'site-music-enabled'
 const REDUCE_MOTION_KEY = 'site-reduce-motion'
 const THEME_KEY = 'site-theme'
 const LOCALE_COOKIE = 'site-locale'
 
-/** Native names for each locale, shown in the language picker. */
-const NATIVE_NAMES: Record<Locale, string> = {
-  tr: 'Türkçe',
-  en: 'English',
-  es: 'Español',
-  de: 'Deutsch',
-  ja: '日本語',
-  fr: 'Français',
-  pt: 'Português',
-  ru: 'Русский',
-  it: 'Italiano',
-  zh: '中文',
-  nl: 'Nederlands',
-  pl: 'Polski',
-  ko: '한국어',
-  ar: 'العربية',
-  id: 'Bahasa Indonesia',
-  vi: 'Tiếng Việt',
-  fa: 'فارسی',
-  uk: 'Українська',
-  th: 'ไทย',
-  cs: 'Čeština',
-  hu: 'Magyar',
-  ro: 'Română',
-  sv: 'Svenska',
-  el: 'Ελληνικά',
-  he: 'עברית',
-}
+// Ayarlarda yalnızca gerçek UI sözlüğü bulunan diller sunulur.
+// `LOCALES` desteklenebilecek tüm kodları taşır; `TRANSLATED_LOCALES`
+// eksik çevirilerin yanlışlıkla seçilmesini engelleyen yayın listesidir.
+const LOCALES_READY: readonly Locale[] = [...TRANSLATED_LOCALES]
 
-const LOCALES_ALL: readonly Locale[] = [...LOCALES]
+/**
+ * Cihaz sınıfı algısı (2026-11-08, Ayarlar → İzinler):
+ * telefon/tablet `pointer:coarse` + genişlik eşiği, televizyon akıllı TV UA'sı
+ * veya 2000px+ görüntü genişliği, geri kalan masaüstüdür. `data-device`
+ * <html>'de yayımlanır — CSS cihaz uyarlamaları (ör. TV odak halkası) oradan
+ * türer.
+ */
+export type DeviceClass = 'phone' | 'tablet' | 'desktop' | 'tv'
+
+export function detectDevice(): DeviceClass {
+  if (typeof window === 'undefined')
+    return 'desktop'
+  const ua = navigator.userAgent.toLowerCase()
+  if (/tizen|web0s|smart-tv|smarttv|hbbtv|netcast|aft|mitv-browser/.test(ua))
+    return 'tv'
+  if (window.innerWidth >= 2000)
+    return 'tv'
+  const coarse = typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: coarse)').matches
+  if (coarse && window.innerWidth < 768)
+    return 'phone'
+  if (coarse)
+    return 'tablet'
+  return 'desktop'
+}
 
 function readLocal<T extends string>(
   key: string,
@@ -90,15 +94,21 @@ interface SettingsDraft {
   musicEnabled: boolean
 }
 
-/** localStorage'da yazan (yani gercekten uygulanmis) degerleri oku. */
-function readApplied(): SettingsDraft {
+/**
+ * Gercekten uygulanmis (yazan) degerleri oku.
+ *
+ * ⚠️ DİL localStorage'DAN OKUNMAZ (2026-10-21 düzeltmesi). Tercih
+ * `site-locale` CEREZINDE tutuluyor (`LocaleProvider.setPref`), ama eski
+ * `readLocal` yalnizca `localStorage.getItem` okuyordu → her acilista
+ * `'auto'` dönüyordu. Kullanici Çince seçip Kaydet'e basinca cerez `zh`
+ * oluyor, panel yeniden acilinca "Otomatik" gorunuyordu (seçim kaybolmus
+ * gibi). Artik dil, aktif `LocaleProvider` durumundan (`pref` argümanı)
+ * gelir — o da cerezden cozulmustur ve kayitla birebir ayni anahtari kullanir.
+ */
+function readApplied(pref: LocalePref): SettingsDraft {
   return {
     theme: readLocal(THEME_KEY, ['auto', 'light', 'dark'] as const, 'auto'),
-    pref: readLocal<LocalePref>(
-      LOCALE_COOKIE,
-      ['auto', ...LOCALES_ALL],
-      'auto',
-    ),
+    pref,
     reduceMotion:
       readLocal(REDUCE_MOTION_KEY, ['true', 'false'] as const, 'false')
       === 'true',
@@ -135,15 +145,16 @@ export function SettingsModal({
   const bypassNav = useRef(false)
 
   // Panel acilir acilmaz taslagi diskteki GERCEK degerlerden doldur.
+  // `pref` bagimliligi: cerezden cozulen dil degisirse taslak da tazelenir.
   useEffect(() => {
     if (!open)
 return
-    const next = readApplied()
+    const next = readApplied(pref)
     setApplied(next)
     setDraft(next)
     setConfirmOpen(false)
     bypassNav.current = false
-  }, [open])
+  }, [open, pref])
 
   const dirty
     = !!draft
@@ -336,7 +347,7 @@ return
     setPref('auto')
 
     // Sifirla = kalici bir islem; taslak kirli kalmasin.
-    const reset = readApplied()
+    const reset = readApplied('auto')
     setApplied(reset)
     setDraft(reset)
     setConfirmOpen(false)
@@ -360,17 +371,38 @@ return
   ]
 
   // "Otomatik" secilirse hangi dilin kullanilacagini ETIKETIN ICINDE gosteriyoruz:
-  // "Otomatik (Türkçe)". `detected` tarayici dilinden (ve bolgeden) hesaplanan
-  // gercek sonuctur — yani etiket tahmin degil, olculmus deger.
-  const autoLabel = `${t('lang.auto')} (${NATIVE_NAMES[detected]})`
+  // bayrak + isim — "Otomatik - 🇹🇷 Türkçe". `detected` tarayici dilinden (ve
+  // bolgeden) hesaplanan gercek sonuctur; etiket tahmin degil, olculmus deger.
+  // Bayrak `flagIcons`'tan gelir (26 ulke hazir); yoksa yalniz isim gosterilir.
+  // `searchText`: arama JSX etiket yerine bu duz metinle karsilastirilir
+  // ("Türkçe" yazinca bulunur).
+  const AutoFlag = flagIcons[detected]
+  const autoLabel = (
+    <>
+      {t('lang.auto')}
+      {' - '}
+      {AutoFlag && (
+        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center align-middle leading-none">
+          <AutoFlag size={14} />
+        </span>
+      )}
+      {` ${NATIVE_NAMES[detected]}`}
+    </>
+  )
 
   const localeOptions: {
     value: LocalePref
     icon?: React.ReactNode
-    label: string
+    label: React.ReactNode
+    searchText?: string
   }[] = [
-    { value: 'auto', icon: <AutoIcon size={16} />, label: autoLabel },
-    ...LOCALES_ALL.map((l) => {
+    {
+      value: 'auto',
+      icon: <AutoIcon size={16} />,
+      label: autoLabel,
+      searchText: `${t('lang.auto')} ${NATIVE_NAMES[detected]}`,
+    },
+    ...LOCALES_READY.map((l) => {
       const Flag = flagIcons[l]
       return {
         value: l,
@@ -379,6 +411,60 @@ return
       }
     }),
   ]
+
+  // ── İzinler (cihaza göre durum senkronu) ──────────────────
+  const [deviceClass] = useState<DeviceClass>(() => detectDevice())
+  const [notifyPerm, setNotifyPerm] = useState(() => notifyState())
+  const [micPerm, setMicPerm] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown')
+
+  // <html data-device>: CSS cihaz uyarlamaları (ör. TV'de 4px odak halkası)
+  // bunu kullanır. Panel açılmadan da ayarlanır.
+  useEffect(() => {
+    document.documentElement.dataset.device = deviceClass
+  }, [deviceClass])
+
+  // Panel her açıkta izin durumlarını senkronla (durum tarayıcıdan değişmiş olabilir).
+  useEffect(() => {
+    if (!open)
+      return
+    setNotifyPerm(notifyState())
+    let cancelled = false
+    const permissions = navigator.permissions
+    if (permissions?.query) {
+      permissions.query({ name: 'microphone' as PermissionName })
+        .then((p) => {
+          if (cancelled)
+            return
+          setMicPerm(p.state === 'granted' ? 'granted' : p.state === 'denied' ? 'denied' : 'prompt')
+        })
+        .catch(() => setMicPerm('unknown'))
+    }
+    else {
+      setMicPerm('unknown')
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+
+  const allowNotify = useCallback(async () => {
+    setNotifyPerm(await askNotify())
+  }, [])
+
+  const allowMic = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setMicPerm('unknown')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach(t => t.stop())
+      setMicPerm('granted')
+    }
+    catch {
+      setMicPerm('denied')
+    }
+  }, [])
 
   const cur = draft ?? applied
 
@@ -416,7 +502,7 @@ return
         side="middle"
         ariaLabel={t('settings.title')}
       >
-        <div className="flex flex-col gap-6 px-6 pb-8">
+        <div className="flex flex-col gap-6 px-6 pb-6">
           {/* Theme — taslak: `setTheme` HICIR cagrilmaz */}
           <Section
             title={t('settings.appearance')}
@@ -436,11 +522,10 @@ return
             icon={<GlobeIcon size={16} />}
           >
             {/*
-              `showAllOption` KALDIRILDI: combobox hem "Tümü" butonunu hem de
-              listedeki 'auto' secenegini "Otomatik" olarak gosteriyordu →
-              ekranda ayni isim IKI KEZ cikiyordu. Artik tek bir 'auto' secenegi
-              var; temizlemek isteyen de ayni secenegi secer (ikisi de
-              setPref('auto') cagiriyordu, yani bir sey kaybolmadi).
+              `TRANSLATED_LOCALES` kullanılır: yalnızca hazır UI sözlüğü olan
+              diller listelenir; eksik çevirisi olan locale'ler seçilebilir
+              seçenek olarak gösterilmez. 'auto' seçeneği ayrı ve her zaman
+              korunur.
             */}
             <SearchableCombobox
               options={localeOptions}
@@ -465,6 +550,62 @@ return
             />
           </Section>
 
+          {/* İzinler — bu cihaza göre (telefon/tablet/bilgisayar/TV) */}
+          <Section
+            title={t('settings.permissions')}
+            icon={<ShieldIcon size={16} />}
+          >
+            <p className="text-[11px] leading-snug text-foreground/50">
+              {t('settings.permissionsDesc')}
+            </p>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/10 px-3 py-2">
+              <span className="text-sm text-foreground/80">{t('settings.device')}</span>
+              <span className="text-xs text-foreground/60">
+                {t(deviceClass === 'phone'
+                  ? 'settings.devicePhone'
+                  : deviceClass === 'tablet'
+                    ? 'settings.deviceTablet'
+                    : deviceClass === 'tv'
+                      ? 'settings.deviceTv'
+                      : 'settings.deviceDesktop')}
+              </span>
+            </div>
+            <PermRow
+              icon={<BellIcon size={16} />}
+              title={t('settings.notify')}
+              status={notifyPerm === 'default'
+                ? 'prompt'
+                : notifyPerm === 'unsupported'
+                  ? 'unsupported'
+                  : notifyPerm}
+              labels={{
+                granted: t('settings.notifyGranted'),
+                denied: t('settings.notifyDenied'),
+                allow: t('settings.notifyAllow'),
+                unsupported: t('settings.notifyUnsupported'),
+                deniedNote: t('settings.deniedNote'),
+              }}
+              onAllow={() => {
+                void allowNotify()
+              }}
+            />
+            <PermRow
+              icon={<MicIcon size={16} />}
+              title={t('settings.mic')}
+              status={micPerm}
+              labels={{
+                granted: t('settings.notifyGranted'),
+                denied: t('settings.notifyDenied'),
+                allow: t('settings.micAllow'),
+                unsupported: t('settings.notifyUnsupported'),
+                deniedNote: t('settings.deniedNote'),
+              }}
+              onAllow={() => {
+                void allowMic()
+              }}
+            />
+          </Section>
+
           {/*
             MÜZİK BÖLÜMÜ KALDIRILDI (2026-10-06, kullanıcı).
 
@@ -475,6 +616,19 @@ return
             ona göre ayarlıyor. Yani açık hiçbir şey yoktu — ayar yalnızca
             görünmez bir özelliği kontrol ediyordu.
           */}
+
+          {/* Açılış animasyonu — ilk ziyarette bir kez oynar, buradan tekrar tetiklenir */}
+          <button
+            type="button"
+            onClick={() => {
+              void import('@/components/intro-overlay').then(m => m.replayIntro())
+              onOpenChange(false)
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-foreground/10 px-3 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+          >
+            <RefreshCwIcon size={14} />
+            {t('settings.replayIntro')}
+          </button>
 
           {/* Reset */}
           <button
@@ -495,7 +649,7 @@ return
             type="button"
             onClick={save}
             disabled={!dirty}
-            className="sticky bottom-0 flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary"
+            className="sticky bottom-0 flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary"
           >
             <CheckIcon size={15} />
             {t('settings.save')}
@@ -535,6 +689,67 @@ return
         </div>
       </Modal>
     </>
+  )
+}
+
+/**
+ * Tek satır izin: ikon + başlık + durum/eylem. `prompt`/`unknown` durumunda
+ * "İzin Ver" düğmesi gösterir (tarayıcıdan izin ister); `granted` yeşil ✓;
+ * `denied` engellendi etiketi + çözüm notu; `unsupported` desteklenmiyor.
+ */
+function PermRow({
+  icon,
+  title,
+  status,
+  labels,
+  onAllow,
+}: {
+  icon: React.ReactNode
+  title: string
+  status: 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown'
+  labels: {
+    granted: string
+    denied: string
+    allow: string
+    unsupported: string
+    deniedNote: string
+  }
+  onAllow: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-foreground/10 px-3 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-sm text-foreground/80">
+          {icon}
+          {title}
+        </span>
+        {status === 'granted' && (
+          <span className="text-[11px] font-medium text-emerald-500">
+            {labels.granted}
+{' '}
+✓
+</span>
+        )}
+        {status === 'denied' && (
+          <span className="text-[11px] font-medium text-foreground/50">{labels.denied}</span>
+        )}
+        {status === 'unsupported' && (
+          <span className="text-[11px] text-foreground/50">{labels.unsupported}</span>
+        )}
+        {(status === 'prompt' || status === 'unknown') && (
+          <button
+            type="button"
+            onClick={onAllow}
+            className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20"
+          >
+            {labels.allow}
+          </button>
+        )}
+      </div>
+      {status === 'denied' && (
+        <p className="text-[10px] leading-snug text-foreground/45">{labels.deniedNote}</p>
+      )}
+    </div>
   )
 }
 

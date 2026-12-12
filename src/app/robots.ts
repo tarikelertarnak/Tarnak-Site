@@ -40,7 +40,10 @@ export default function robots(): MetadataRoute.Robots {
    *  · /search      → klasik duplicate content
    *  · /api/        → JSON, asla indekslenmez
    *  · /chat        → kullanıcıya özel
-   *  · /cv/         → PDF'in arama sonuçlarında çıkması istenmiyorsa
+   *  · /cv/         → PDF'ler arama motorlarına AÇIK (aşağıdaki gruplarla tutarlı);
+   *                   genel `*` grubunda ayrıca yasaklanmıyor — 2026-12-11 denetimi:
+   *                   önceden `*` yasaklayıp motorları açmak tutarsızdı ve AI botlar
+   *                   `*` kuralına takılıyordu.
    */
   const privateRoutes = [
     '/admin',
@@ -58,10 +61,57 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: [...privateRoutes, '/cv/'],
+        disallow: [...privateRoutes],
+      },
+      /*
+        Arama motorları için AYRI gruplar (2026-11-11, Lighthouse "robots.txt is
+        not valid" düzeltmesi): bir grupta İKİ `User-Agent:` satırı yazılırsa
+        dosya GEÇERSİZ sayılır — grup başına yalnız BİR user-agent olmalı.
+        Bu gruplar /cv/ indirmelerini arama motorlarına AÇIK bırakır.
+      */
+      {
+        userAgent: 'GoogleBot',
+        allow: '/',
+        disallow: privateRoutes,
       },
       {
-        userAgent: ['GoogleBot', 'Bingbot'],
+        userAgent: 'Bingbot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      /*
+       * Arama amaçlı AI crawler'ları AÇIK bırakıyoruz; `*` zaten izin veriyordu.
+       * Ayrı grup, ileride eğitim amaçlı botları ayrı yönetmeyi mümkün kılar.
+       * llms.txt Google tarafından yok sayılır; karar veri kaynağı robots.txt'tir.
+       * Lighthouse geçerliliği için her grupta TEK userAgent satırı.
+       */
+      {
+        userAgent: 'OAI-SearchBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'GPTBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'Claude-SearchBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'PerplexityBot',
+        allow: '/',
+        disallow: privateRoutes,
+      },
+      {
+        userAgent: 'Google-Extended',
         allow: '/',
         disallow: privateRoutes,
       },

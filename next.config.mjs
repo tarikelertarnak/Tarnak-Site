@@ -12,6 +12,10 @@ dns.setDefaultResultOrder('ipv4first')
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Webpack zorlaması `package.json` build script'inde `--webpack` ile yapılır
+  // (Turbopack lightningcss native binding'iyle WSL/Windows'ta çöküyordu).
+  // Not: `turbo` adında bir next.config anahtarı yoktur — Next 16 bilinmeyen
+  // anahtar uyarısı basar.
   // GitHub Pages statik export: EXPORT_MODE=1 iken next build "out/" üretir.
   // OpenNext (Workers/Cloudflare) build'ini etkilemez — export ekstra moddur.
   // Admin bileşenleri API route'larından tip import eder; export'ta API hariç
@@ -23,6 +27,9 @@ const nextConfig = {
       }
     : {}),
   devIndicators: false,
+  // Next 16.5, `next dev` sırasında AGENTS.md'ye upgrade-reminder bloğu yazıyor.
+  // Sürüm zaten 16.5.0'a yükseltildi; workflow kapalı olsun diye üretici anahtarını kullanıyoruz.
+  experimental: { agentUpgrade: false },
   trailingSlash: true,
   // 2026-10-03: Search Console HTML dosya dogrulamasi /google<TOKEN>.html adresini
   // DOGRUDAN GET eder ve yonlendirmeleri TAKIP ETMEZ. trailingSlash yuzunden
@@ -32,8 +39,8 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   // Turbopack, lightningcss'in native .node require'ını bundle edemiyor
   // (Cannot find module / could not resolve ...win32-x64-msvc.node).
-  // External bırakınca Node kendi require'ıyla (düzgün çalışan) yüklüyor.
-  serverExternalPackages: ['lightningcss', 'sharp'],
+  // WSL'de lightningcss-linux-x64-gnu zaten kurulu; sharp hariç external.
+  serverExternalPackages: ['sharp'],
   images: {
     unoptimized: true,
   },
@@ -160,6 +167,16 @@ const nextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Content-Disposition', value: 'attachment' },
+        ],
+      },
+      {
+        // Sohbet medyası İNLINE sunulur — <audio>/<video>/<img> oynatabilsin.
+        // Uzantı beyaz listesi: yalnız güvenli medya uzantıları; gerisi hâlâ
+        // attachment (yukarıdaki kural). nosniff tüm uçlarda kalır.
+        source: '/uploads/chat/:path*.:ext(png|jpg|jpeg|gif|webp|avif|mp3|ogg|webm|mp4|m4a|aac|flac|wav)',
+        headers: [
+          { key: 'Content-Disposition', value: 'inline' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
         ],
       },
       {

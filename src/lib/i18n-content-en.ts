@@ -12,10 +12,10 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 export const enContentOverlay: DeepPartial<SiteContent> = {
   hero: {
     name: 'TARIK ELER',
-    tagline: 'Developer & Systems Architecture',
+    tagline: 'Programmer & Vibe Coder',
     badge: '',
     description:
-      'Building modern web experiences with Next.js, TypeScript and AI. I work end-to-end, from design to deployment.',
+      'Building modern web experiences with AI. I work end-to-end, from design to deployment.',
     exploreLabel: 'Explore Projects',
     connectLabel: 'Get in Touch',
     emoji: '🚀',
@@ -60,7 +60,7 @@ export const enContentOverlay: DeepPartial<SiteContent> = {
     ],
     cv: {
       summary:
-        'Web developer building modern, end-to-end web experiences with Next.js, TypeScript and AI. From design to deployment — I build products people use.',
+        'Web developer building modern, end-to-end web experiences with AI. From design to deployment — I build products people use.',
       experience: [
         {
           role: 'Founder & Full-Stack Developer',
@@ -135,8 +135,8 @@ export const enContentOverlay: DeepPartial<SiteContent> = {
     lastName: 'ELER',
     displayName: 'TARIKELER',
     nickname: 'Tarnak',
-    title: 'Developer & Systems Architecture',
-    profileImage: '/uploads/profile.png',
+    title: 'Programmer & Vibe Coder',
+    profileImage: '',
     experience: '',
     firstLanguage: 'Turkish',
     otherLanguages: 'English (A2), German (A1)',

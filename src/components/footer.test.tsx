@@ -26,6 +26,9 @@ const TR: Record<string, string> = {
 
 vi.mock('@/components/locale-provider', () => ({
   useT: () => ({ t: (key: string) => TR[key] ?? key, locale: 'tr' }),
+  // Footer artık veriyi istemcide yerelleştirir (`useLocalizedContent`);
+  // testte TR taban içerik verildiği için kimlik dönüşü yeterli.
+  useLocalizedContent: (content: unknown) => content,
 }))
 
 const CONTENT = {
@@ -71,15 +74,29 @@ describe('footer', () => {
     )
   })
 
-  it('landmark rolleri mevcut (<footer> + <nav aria-label>)', () => {
+  it('landmark roller: <footer> var, "Gezinme" <nav> KALDIRILDI', () => {
     render(<Footer content={CONTENT} />)
     expect(screen.getByRole('contentinfo')).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: /gezinme/i })).toBeTruthy()
+    // Kullanıcı isteğiyle "Gezinme" navigasyon bloğu kaldırıldı.
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
-  it('marka metni "AD SOYAD (TAKMAAD)" biçiminde ve seçilebilir', () => {
+  it('marka metni "TARIK ELER TARNAK" ve seçilebilir', () => {
     render(<Footer content={CONTENT} />)
-    const brand = screen.getByText(/TARIK ELER \(TARNAK\)/)
+    const brand = screen.getByText(/TARIK ELER TARNAK/)
     expect(brand.className).toContain('select-text')
+  })
+
+  it('2026-12-07: footer bağlantılarını tekrarlamıyor', () => {
+    render(<Footer content={CONTENT} />)
+    const hrefs = [...document.querySelectorAll('footer a[href]')].map(a =>
+      a.getAttribute('href'),
+    )
+    // Her sayfa linki tam bir kez yer alır — /gizlilik artık tek.
+    expect(hrefs.filter(h => h === '/about')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/projects')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/blog')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/gizlilik')).toHaveLength(1)
+    expect(hrefs.filter(h => h === '/now')).toHaveLength(1)
   })
 })

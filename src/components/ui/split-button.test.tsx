@@ -31,17 +31,13 @@ describe('splitButton', () => {
       { href: '/cv.pdf', download: true, children: <span>D</span> },
     ])
 
-    // Tek sarmalayici: overflow-hidden + KOYU 1px cerceve + rounded-md
-    // 2026-10-05: canli olcumde komsu hero butonlarinin degeri
-    // `radius 6px`, `border 1px`, `padding-x 14px`, `font-size 13px`,
-    // `gap 6px` idi. Split eskiden `rounded-lg`(8px)/`border 0`/`px-4`/
-    // `text-sm`/`gap-2` tasiyordu — kullanici "CV butonu uyumsuz" dedi.
-    // Artik degerler `hero-button-style.ts`ten tek kaynaktan geliyor:
-    //   rounded-md = 6px (Tailwind 4'te md = 0.375rem)
+    // Tek sarmalayici: overflow-hidden + 1px cerceve + token radius (8px)
+    // 2026-12-06: tasarim jetonu --radius-md = 8px referans; Tailwind
+    // `rounded-md` (6px) ile karismamak icin token sinifi acikca yazilir.
     expect(html).toContain('overflow-hidden')
-    expect(html).toContain('rounded-md')
-    // Komsu butonlarda 1px cerceve var; split'te de olmali.
-    expect(html).toMatch(/border border-primary/)
+    expect(html).toContain('rounded-[var(--radius-md)]')
+    expect(html).toContain('border border-primary-fg')
+    expect(html).not.toContain('border-2')
 
     // Parcalar kendi radius'unu almaz — sarmalayici kirpar.
     // Kural: radius sarmalayicida VAR, parcalarda YOK.
@@ -67,6 +63,9 @@ describe('splitButton', () => {
     // "bağımsız" görünüyordu — kullanıcı "ayırıcı dış çerçeveyle uyumlu
     // renkte olsun" dedi.
     expect(html).toContain('border-l border-primary-fg')
+    // 2026-12-07: ayırıcı YALNIZ ikinci parçada. İlk parçaya da `border-l`
+    // verilince sol kenarda çift çizgi oluşuyordu (indirme butonu "bozuk").
+    expect(html.match(/border-l border-primary-fg/g)?.length).toBe(1)
     expect(html).not.toContain('--tsplit-divider')
   })
 
@@ -76,8 +75,10 @@ describe('splitButton', () => {
       { onClick: () => {}, iconOnly: true, children: <span>B</span> },
     ])
 
-    // 3 kez h-10: sarmalayici + iki parca
-    expect(html.match(/\bh-10\b/g)?.length).toBe(3)
+    // Sarmalayici h-10 (40px); parcalar `h-full` ile 38px iç kutuyu doldurur.
+    // 2026-12-07: parcalar `h-10` iken 2px taşıp kırpılıyordu.
+    expect(html.match(/\bh-10\b/g)?.length).toBe(1)
+    expect(html.match(/\bh-full\b/g)?.length).toBe(2)
     // Sarmalayici flex-nowrap (mobilde kirilmaz), parcalar shrink-0
     expect(html).toContain('flex-nowrap')
     expect(html.match(/shrink-0/g)?.length).toBeGreaterThanOrEqual(2)

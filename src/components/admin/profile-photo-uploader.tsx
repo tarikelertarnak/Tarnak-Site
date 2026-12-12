@@ -2,11 +2,11 @@
 
 import type { ReactNode } from 'react'
 import { Icon } from '@iconify/react'
-import { Divider } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { CropModal } from '@/components/admin/crop-modal'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Divider } from '@/components/ui/divider'
 import { ALLOWED_IMAGE_TYPES, validateImageFile } from '@/lib/image-crop'
 
 const ACCEPT = ALLOWED_IMAGE_TYPES.join(',')
