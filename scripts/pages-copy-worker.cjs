@@ -8,7 +8,20 @@ const src = path.join(openNextDir, 'worker.js');
 const dst = path.join(openNextDir, '_worker.js');
 
 try {
-  fs.copyFileSync(src, dst);
+  let worker = fs.readFileSync(src, 'utf8');
+  // GEÇİCİ TANI (Boss onayıyla, production 500 kök nedenini yakalamak için):
+  // middleware/default handler exception mesajını yanıt gövdesine yaz.
+  // Bu blok kök neden bulununca kaldırılacak.
+  const diagMarker = '/*__TARNAK_DIAG__*/';
+  if (!worker.includes(diagMarker)) {
+    const needle = 'const reqOrResp = await middlewareHandler(request, env, ctx);';
+    if (worker.includes(needle)) {
+      worker = worker.replace(needle, `${diagMarker}\n            let reqOrResp; try { reqOrResp = await middlewareHandler(request, env, ctx); } catch (e) { return new Response('MW_ERR: ' + (e && e.stack || e), {status: 500}); }`);
+      worker = worker.replace('return handler(reqOrResp, env, ctx, request.signal);', 'try { return await handler(reqOrResp, env, ctx, request.signal); } catch (e) { return new Response("HANDLER_ERR: " + (e && e.stack || e), {status: 500}); }');
+      console.log('[pages-copy-worker] DIAG wrapper eklendi (gecici)');
+    }
+  }
+  fs.writeFileSync(dst, worker);
   console.log(`[pages-copy-worker] copied worker.js -> _worker.js (${fs.statSync(dst).size} bytes)`);
 } catch (e) {
   console.error('[pages-copy-worker] copy failed:', e.message);
