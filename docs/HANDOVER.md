@@ -17,8 +17,10 @@
 
 - Preview `43639267` (eski): tüm dinamik rotalar 500 — middleware kök nedeni bu turda bulundu.
 - Preview `75cb8ac8` (ilk düzeltme): `/api/health` **200 49B**, `/api/admin/session` **200 28B**, `/opengraph-image.png` **200 35571B**, `/` 200 — **A-01 canlıda düzeldi**. Ama: (1) `/` HTML'inde `og:image` hashed URL üretiliyor ve 404, (2) `_headers` path'siz global header'lar nedeniyle HSTS/CSP/XFO/Permissions canlıda yok.
-- Preview `b0712708` (ikinci düzeltme, commit `55d0fe0`): build-time OG URL `.png` dönüşümü + `/*` header bloğu. Canlı doğrulama aşağıdaki komutlarla yapılacak.
-- **Yapılacak:** aşağıdaki komutlarla son preview doğrulanmalı:
+- Preview `b0712708` (ikinci düzeltme, commit `55d0fe0`): `/api/health` **200**, `/api/admin/session` **200**, `/opengraph-image.png` **200**; `og:image`/`twitter:image` artık `.png` (hashed yok); `/` header'larında HSTS + CSP Report-Only + X-Frame-Options DENY + Permissions-Policy + nosniff + referrer-policy ✅.
+- ego-browser canlı ölçümü (`b0712708`): PROJELER `rgb(37,99,235)` mavi = HAKKIMDA ile aynı; `/now` başlık+içerik ortalı; intro sırasında `body.overflow=hidden`, merkez overlay içinde, Tab engelli (focus değişmiyor), klik navigasyon yapmıyor; NBSP son karakteri 13.3px — görselde `Hi, I'm TARIK ELER` boşluklu.
+- Preview `27b309ca` (çerez düzeltmesi, commit `5837e41`): canlı doğrulandı — intro bitince `site-intro-seen=1` yazılıyor, reload'da overlay **gelmiyor**. Kök neden: `markIntroSeen()` yalnızca reduced-motion dalındaydı; normal yolda hiç çağrılmıyordu.
+- **Yapılacak (bir sonraki adım):** aşağıdaki komutlarla üretim öncesi son kontrol + A–J çift geçişi:
 
 ```bash
 BASE=https://<yeni-preview>.tarikelertarnak.pages.dev
@@ -33,15 +35,15 @@ Beklenen: ilk dört yol 200; `/` 200; header'larda HSTS + CSP Report-Only + XFO 
 
 ## 3. Hâlâ açık olanlar (NOT DONE)
 
-| #   | Konu                                                  | Neden                                                             | Çözüm yolu                                                                |
-| --- | ----------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 1   | Yeni Cloudflare preview deploy + canlı A–J çift geçiş | Bu tur kod/test odağındı; deploy sonrası canlı ölçüm gerekir      | Commit push → `pages_deployments_create` → yukarıdaki probe + A–J         |
-| 2   | A-03 canlı header doğrulama                           | Eski preview'da header'lar yoktu; `public/_headers` yeni build'de | Yeni preview `curl -I` çıktısı                                            |
-| 3   | Supabase RLS/advisor (A-23)                           | Bu ortamda Supabase SQL/PAT/CLI erişimi yok, panel gerekli        | Supabase panel → SQL editor → migration dosyalarını uygula, sonucu kaydet |
-| 4   | Lighthouse ≥90 + JS/CSS bütçesi (A-24)                | Prod mobil ölçüm 62 / TBT 610ms; bütçe aşıldı                     | Chunk analizi + decision-log gerekçe veya gerçek diyet                    |
-| 5   | Google OAuth secret rotation                          | Geçmişte sızdı (`0d1f2dc`, `49da9b0`); rotation durumu bilinmiyor | Google Cloud Console → credentials rotate → env güncelle                  |
-| 6   | CI `audit-fix` kapsamı                                | `ci.yml` yalnız `master` çalıştırıyor; `gh` oturumu yok           | Branch kapsamını genişlet veya master merge sonrası CI'yı oku             |
-| 7   | Search Console / Bing sitemap                         | Deploy sonrası submits gerekir                                    | Production deploy sonrası manuel panel                                    |
+| #   | Konu                                     | Neden                                                                                      | Çözüm yolu                                                                |
+| --- | ---------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| 1   | A–J çift geçiş + production merge/deploy | Preview'lar (`75cb8ac8`, `b0712708`, `27b309ca`) doğrulandı; kalan canlı A–J + merge onayı | `audit-fix` → `master` merge (onay) → production deploy → canlı A–J       |
+| 2   | A-03 canlı header doğrulama              | ✅ `b0712708`'de doğrulandı (HSTS/CSP/XFO/Permissions/nosniff/referrer)                    | —                                                                         |
+| 3   | Supabase RLS/advisor (A-23)              | Bu ortamda Supabase SQL/PAT/CLI erişimi yok, panel gerekli                                 | Supabase panel → SQL editor → migration dosyalarını uygula, sonucu kaydet |
+| 4   | Lighthouse ≥90 + JS/CSS bütçesi (A-24)   | Prod mobil ölçüm 62 / TBT 610ms; bütçe aşıldı                                              | Chunk analizi + decision-log gerekçe veya gerçek diyet                    |
+| 5   | Google OAuth secret rotation             | Geçmişte sızdı (`0d1f2dc`, `49da9b0`); rotation durumu bilinmiyor                          | Google Cloud Console → credentials rotate → env güncelle                  |
+| 6   | CI `audit-fix` kapsamı                   | `ci.yml` yalnız `master` çalıştırıyor; `gh` oturumu yok                                    | Branch kapsamını genişlet veya master merge sonrası CI'yı oku             |
+| 7   | Search Console / Bing sitemap            | Deploy sonrası submits gerekir                                                             | Production deploy sonrası manuel panel                                    |
 
 ## 4. Yapılmayan (kasıtlı)
 

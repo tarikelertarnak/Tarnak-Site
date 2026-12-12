@@ -17,7 +17,8 @@
 - **Yanlış pozitif düzeltmesi (2026-12-12, deploy `73ad7faf`):** İlk preview deploy'da patch logu **yoktu** ve canlı `/api/health` hâlâ 500'di. Kök neden: A-01 patch'i `pages-copy-worker.cjs` içindeki `alsMarker` idempotency guard'ının `else` bloğundaydı; Cloudflare taze build'de guard farklı davranıp patch atlandı, local'de ise handler zaten patch'li olduğu için "çalışıyor" yanılgısı oluştu. Patch guard'ın **dışına**, `fs.writeFileSync(handlerPath, code)` sonrasına taşındı; böylece taze ve yeniden çalıştırılan build'lerde bağımsız uygulanır. Tekrar fresh `pages:build` → logda `workerd No such module catch genisletildi`, handler'da `!/No such module/.test` **var**, ham `MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware` **yok**; `wrangler pages dev` → `/api/health` 200 49B, `/api/admin/session` 200 28B, OG yolları 200.
 - **İkinci yanlış pozitif — middleware (deploy `43639267`, 2026-12-12):** Build log'da A-01 patch satırı ve `injected 24 isomorphic imports` olmasına rağmen canlı preview `/api/health` hâlâ 500 veriyordu. `worker.js` statik asset'i (`https://43639267.tarikelertarnak.pages.dev/worker.js`, 2278B) indirilip okundu: her istekte `./middleware/handler.mjs` import ediliyor. Kök neden: script, Next 16'da `middleware.ts` → `src/proxy.ts` rename'ini bilmiyordu; "kaynak middleware yok" sanıp `.open-next/middleware/` dizinini siliyordu. Local build'de import temizlendiği için test yanlış geçiyordu; Cloudflare build'inde desen farklı olduğundan import kalıyor, patch'lenmemiş middleware runtime'ı 500 üretiyordu. Düzeltme: `src/proxy.ts`/`proxy.js` de kaynak sayılıp middleware korunuyor; A-01 catch patch'i ortak helper ile hem `default` hem `middleware` handler'a uygulanıyor.
 - **Doğrulama (son, 2026-12-12):** Fresh `CI=true pnpm pages:build` exit 0; logda `injected 24`, `workerd No such module catch genisletildi (A-01, default)`, middleware klasörü mevcut. `wrangler pages dev .open-next` (middleware aktif) → `/api/health` **200 49B**, `/api/admin/session` **200 28B**, `/opengraph-image.png` **200 35571B**. Full test **104 dosya / 1215 test** geçti; `pnpm typecheck` exit 0; değişen dosyalarda eslint 0.
-- **Durum:** ✅ kod + local workerd bitti; Cloudflare preview yeniden deploy bekliyor.
+- **Canlı doğrulama:** Preview `75cb8ac8` ve `b0712708` → `/api/health` **200 49B**, `/api/admin/session` **200 28B**; `b0712708` build logu `workerd No such module catch genisletildi (A-01)` içeriyor.
+- **Durum:** ✅ bitti (canlı preview kanıtlı).
 
 ### A-02 — `/opengraph-image` iki ortamda da 404
 
@@ -29,7 +30,8 @@
 - **Doğrulama:** Fresh `pages:build` + `wrangler pages dev`: `/opengraph-image.png` → **200 35571B** (statik); `/opengraph-image?e4bb80339ee5b08d` → **200 23614B**; indirilen dosya ilk 8 bayt `89-50-4E-47-0D-0A-1A-0A` = geçerli PNG. `_routes.json` include'da `/opengraph-image` doğrulandı.
 - **Canlı bulgu (deploy `75cb8ac8`, 2026-12-12):** `/opengraph-image.png` → **200 35571B** ✅; ama ana sayfa HTML'inde `og:image` hâlâ hashed URL (`/opengraph-image?e4bb80339ee5b08d`) ve canlıda **404**. Kök neden: `src/app/opengraph-image.tsx` file-convention olduğu için Next otomatik hashed meta üretiyor ve layout'taki `.png` meta'sını eziyor.
 - **Kesin düzeltme:** File-convention dosyası korundu (statik PNG cache'den bu dosya sayesinde çıkıyor); `pages-copy-worker.cjs` prerender HTML ve 404.html çıkarırken `opengraph-image?<hash>` → `opengraph-image.png` dönüşümünü build-time uyguluyor. Regresyon testi eklendi.
-- **Durum:** 🟡 yerel build/kanıt tamam; canlı yeni preview doğrulaması bekliyor.
+- **Canlı doğrulama (`b0712708`):** HTML'de `og:image` = `/opengraph-image.png` (200), hashed URL **yok**.
+- **Durum:** ✅ bitti (canlı preview kanıtlı).
 
 ## Yüksek
 
@@ -40,8 +42,9 @@
 - **Kanıt:** Canlı `/` ve preview `/` başlık dökümü.
 - **Kök neden:** Statik sayfalar CDN'den doğrudan geliyor; header'lar `_headers` dosyası gerektirir, repoda yok.
 - **Düzeltme (1. tur yanlış pozitif):** `public/_headers` oluşturulmuştu ama global header'lar **path satırı olmadan** yazılmıştı. Cloudflare Pages `_headers` formatında her blok bir path ile başlar; path'siz satırlar sessizce yok sayılır. Canlı preview `75cb8ac8` başlıklarında yalnızca `referrer-policy`, `x-content-type-options`, `x-robots-tag` göründü (HSTS/CSP/XFO/Permissions-Policy YOK) — kök neden buydu. Dosya `/*` bloğu altına alındı: HSTS + CSP Report-Only + Referrer-Policy + nosniff + XFO DENY + Permissions-Policy + cache kuralları.
-- **Doğrulama:** local `.open-next/_headers` formatı + `ui-design-contract.test.ts` negatif/pozitif kontroller; canlı yeni preview `curl -I` bekliyor.
-- **Durum:** 🟡 kod + test bitti, canlı doğrulama bekliyor.
+- **Doğrulama:** local `.open-next/_headers` formatı + `ui-design-contract.test.ts` negatif/pozitif kontroller.
+- **Canlı doğrulama (`b0712708`):** `/` header'larında HSTS + CSP Report-Only + X-Frame-Options DENY + Permissions-Policy + nosniff + referrer-policy ✅.
+- **Durum:** ✅ bitti (canlı preview kanıtlı).
 
 ### A-04 — Türkçe isim regex'i gerçek isimleri reddediyor
 
@@ -163,16 +166,20 @@
 - **Ne:** `Hi, I'm` ile `TARIK` arasında boşluk yoktu (`I'mTARIK`); overlay `pointer-events-none` olduğu için animasyon bitmeden alttaki sayfaya tıklanabiliyordu; animasyon her oturumda tekrarlıyordu; geri açma yolu yoktu.
 - **Kök neden:** Prefix sonundaki boşluk iki ayrı `<span>` arasında görsel olarak kayboluyordu; overlay yalnızca görsel katmandı, olayları engellemiyordu; kalıcılık yoktu.
 - **Düzeltme:** Prefixe NBSP (`\u00A0`) eklendi; overlay capture fazında pointer/click/wheel/touch/key olaylarını durduruyor ve `body.overflow=hidden` uyguluyor; `site-intro-seen` çerezi (1 yıl) ilk bitişte yazılıyor; Ayarlar → “Açılış animasyonunu tekrar oynat” butonu çerezi silip `site-intro-replay` eventi ile yeniden başlatıyor.
-- **Doğrulama:** `src/components/ui-design-contract.test.ts` 8 test (prefix/engelleme/çerez/replay/Temiz kod) geçti; full test 104 dosya / 1215 test; `pnpm typecheck` exit 0; eslint 0.
-- **Durum:** ✅ bitti (kod + test kanıtlı).
+- **Doğrulama:** `src/components/ui-design-contract.test.ts` 11 test (prefix/engelleme/çerez/replay/Temiz kod) geçti; full test 104 dosya / 1215 test; `pnpm typecheck` exit 0; eslint 0.
+- **Canlı ölçüm (`b0712708`, ego-browser):** `body.overflow=hidden`, merkez eleman overlay içinde, Tab engelli (focus değişmiyor), klik navigasyon yapmıyor; NBSP 13.3px — görselde boşluklu. **Ama canlıda çerez `""` geldi** — kök neden: `markIntroSeen()` yalnızca reduced-motion dalındaydı, normal `out→gone` yolu hiç yazmıyordu; reload'da overlay tekrar geldi.
+- **Düzeltme (2):** `out→gone` geçişine de `markIntroSeen()` eklendi + regresyon testi.
+- **Canlı doğrulama (`27b309ca`):** intro bitince `site-intro-seen=1`, reload'da overlay **yok**.
+- **Durum:** ✅ bitti (canlı kanıtlı).
 
 ### UI-02 — PROJELER turuncu, Now ortalanmamış, footer yorumu ve turuncu DNA
 
 - **Nerede:** `src/components/sections/projects-section.tsx`, `src/components/ui/section.tsx`, `src/app/(public)/now/page.tsx`, `src/components/footer.tsx`, `src/app/globals.css`.
 - **Ne:** Ana sayfada PROJELER başlığı turuncu (`text-signature`), HAKKIMDA maviydi; `/now` içerik kartı ortalanmamıştı; footer'da artık geçersiz “rust aksanda / 3.61:1” yorumu vardı; `--tsignature` turuncuydu.
 - **Düzeltme:** PROJELER `text-primary`/`border-primary` (HAKKIMDA ile aynı); SectionRail mono etiketi `text-primary`; `--tsignature` açık `#3b82f6`, koyu `#60a5fa` (mavi); Now başlık ve içerik kartına `mx-auto max-w-[var(--content-max)] text-center`; footer yorumu sadeleştirildi.
-- **Doğrulama:** Aynı 8 test dosyası negatif kontrollerle (`text-signature`, `#b8462b`, `#ff6a45`, `3.61:1` yok) geçti; typecheck/lint temiz.
-- **Durum:** ✅ bitti.
+- **Doğrulama:** Aynı test dosyası negatif kontrollerle (`text-signature`, `#b8462b`, `#ff6a45`, `3.61:1` yok) geçti; typecheck/lint temiz.
+- **Canlı doğrulama (`b0712708`, ego-browser):** PROJELER ve HAKKIMDA başlıkları `rgb(37,99,235)` (mavi, aynı); `/now` başlık+içerik ortalı (merkez x 474 vs viewport 479).
+- **Durum:** ✅ bitti (canlı kanıtlı).
 
 ## Temiz çıkanlar (kanıtlı)
 
