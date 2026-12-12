@@ -14,11 +14,14 @@ try {
   // Bu blok kök neden bulununca kaldırılacak.
   const diagMarker = '/*__TARNAK_DIAG__*/';
   if (!worker.includes(diagMarker)) {
-    const needle = 'const reqOrResp = await middlewareHandler(request, env, ctx);';
+    const needle = 'return runWithCloudflareRequestContext(request, env, ctx, async () => {';
     if (worker.includes(needle)) {
-      worker = worker.replace(needle, `${diagMarker}\n            let reqOrResp; try { reqOrResp = await middlewareHandler(request, env, ctx); } catch (e) { return new Response('MW_ERR: ' + (e && e.stack || e), {status: 500}); }`);
-      worker = worker.replace('return handler(reqOrResp, env, ctx, request.signal);', 'try { return await handler(reqOrResp, env, ctx, request.signal); } catch (e) { return new Response("HANDLER_ERR: " + (e && e.stack || e), {status: 500}); }');
-      console.log('[pages-copy-worker] DIAG wrapper eklendi (gecici)');
+      worker = worker.replace(needle, `${diagMarker}\n        try { return await runWithCloudflareRequestContext(request, env, ctx, async () => {`);
+      // Fetch metodunun kapanis sus etrafini sar: son `});\n        });\n    }` -> try/catch
+      worker = worker.replace('        });\n    },\n};', '        }); } catch (e) { return new Response("WORKER_ERR: " + (e && e.stack || e), {status: 500}); }\n    },\n};');
+      console.log('[pages-copy-worker] DIAG wrapper eklendi (dis, gecici)');
+    } else {
+      console.log('[pages-copy-worker] WARN: DIAG needle bulunamadi');
     }
   }
   fs.writeFileSync(dst, worker);
