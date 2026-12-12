@@ -26,8 +26,10 @@
 - **Kanıt:** Fresh build sonrası yerel `/opengraph-image?hash` → 404; `/opengraph-image.png` → 200 35571B. Canlı/preview 404 (189KB / 235KB HTML) geçmiş ölçüm.
 - **Kök neden:** OpenNext çıktısında route worker'a gidiyor ama Pages `_routes.json` include'u `/opengraph-image` yolunu dışarıda bırakıyor; hashed istek worker'a düşmüyordu.
 - **Düzeltme:** `pages-copy-worker.cjs` (1) OG PNG'sini `.open-next/opengraph-image.png` statik asset olarak çıkarıyor, (2) `_routes.json` include listesine `/opengraph-image` ekledim; worker hashed isteği alıp cache'deki PNG gövdesini döndürüyor. Metadata URL'leri `.png` varyantına güncellendi; `patch-og-font.cjs` gitignore istisnası eklendi.
-- **Doğrulama:** Fresh `pages:build` + `wrangler pages dev`: `/opengraph-image.png` → **200 35571B** (statik); `/opengraph-image?e4bb80339ee5b08d` → **200 23614B**; indirilen dosya ilk 8 bayt `89-50-4E-47-0D-0A-1A-0A` = geçerli PNG. `_routes.json` include'da `/opengraph-image` doğrulandı. Canlı doğrulama deploy sonrası.
-- **Durum:** ✅ bitti (yerel workerd kanıtlı); Cloudflare canlı doğrulama deploy bekliyor.
+- **Doğrulama:** Fresh `pages:build` + `wrangler pages dev`: `/opengraph-image.png` → **200 35571B** (statik); `/opengraph-image?e4bb80339ee5b08d` → **200 23614B**; indirilen dosya ilk 8 bayt `89-50-4E-47-0D-0A-1A-0A` = geçerli PNG. `_routes.json` include'da `/opengraph-image` doğrulandı.
+- **Canlı bulgu (deploy `75cb8ac8`, 2026-12-12):** `/opengraph-image.png` → **200 35571B** ✅; ama ana sayfa HTML'inde `og:image` hâlâ hashed URL (`/opengraph-image?e4bb80339ee5b08d`) ve canlıda **404**. Kök neden: `src/app/opengraph-image.tsx` file-convention olduğu için Next otomatik hashed meta üretiyor ve layout'taki `.png` meta'sını eziyor.
+- **Kesin düzeltme:** File-convention dosyası korundu (statik PNG cache'den bu dosya sayesinde çıkıyor); `pages-copy-worker.cjs` prerender HTML ve 404.html çıkarırken `opengraph-image?<hash>` → `opengraph-image.png` dönüşümünü build-time uyguluyor. Regresyon testi eklendi.
+- **Durum:** 🟡 yerel build/kanıt tamam; canlı yeni preview doğrulaması bekliyor.
 
 ## Yüksek
 
@@ -37,9 +39,9 @@
 - **Ne:** CSP (Report-Only dahil), HSTS, X-Frame-Options, Permissions-Policy yok. Kodda proxy CSP yazıyor ama Pages statik HTML'de proxy bypass ediliyor; `next.config` header'ları yalnız worker yolundadır.
 - **Kanıt:** Canlı `/` ve preview `/` başlık dökümü.
 - **Kök neden:** Statik sayfalar CDN'den doğrudan geliyor; header'lar `_headers` dosyası gerektirir, repoda yok.
-- **Düzeltme:** `public/_headers` oluşturuldu: HSTS, Referrer-Policy, X-Content-Type-Options, X-Frame-Options, Permissions-Policy, CSP Report-Only (nonce'lu enforcing `force-static` engeli nedeniyle ayrı adım), admin yolu no-cache.
-- **Doğrulama:** Dosya repoda (`public/_headers`); deploy sonrası `curl -I https://tarikelertarnak.pages.dev/` ile başlıklar doğrulanacak.
-- **Durum:** 🟡 kod bitti, canlı doğrulama bekliyor.
+- **Düzeltme (1. tur yanlış pozitif):** `public/_headers` oluşturulmuştu ama global header'lar **path satırı olmadan** yazılmıştı. Cloudflare Pages `_headers` formatında her blok bir path ile başlar; path'siz satırlar sessizce yok sayılır. Canlı preview `75cb8ac8` başlıklarında yalnızca `referrer-policy`, `x-content-type-options`, `x-robots-tag` göründü (HSTS/CSP/XFO/Permissions-Policy YOK) — kök neden buydu. Dosya `/*` bloğu altına alındı: HSTS + CSP Report-Only + Referrer-Policy + nosniff + XFO DENY + Permissions-Policy + cache kuralları.
+- **Doğrulama:** local `.open-next/_headers` formatı + `ui-design-contract.test.ts` negatif/pozitif kontroller; canlı yeni preview `curl -I` bekliyor.
+- **Durum:** 🟡 kod + test bitti, canlı doğrulama bekliyor.
 
 ### A-04 — Türkçe isim regex'i gerçek isimleri reddediyor
 

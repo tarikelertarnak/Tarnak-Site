@@ -75,3 +75,20 @@ describe('footer yorumu', () => {
     expect(src).not.toContain('3.61:1')
   })
 })
+
+describe('build-time SEO/güvenlik sözleşmesi', () => {
+  const worker = read('scripts/pages-copy-worker.cjs')
+  const headers = read('public/_headers')
+
+  it('prerender HTML hashed OG URLİNİ .png ile değiştiriyor', () => {
+    expect(worker).toContain('opengraph-image\\?[a-f0-9]+/g')
+    expect(worker).toContain('\'opengraph-image.png\'')
+  })
+
+  it('_headers global headerları /* path bloğunun altında', () => {
+    expect(headers).toContain('/*\n  Strict-Transport-Security:')
+    expect(headers).toContain('  Content-Security-Policy-Report-Only:')
+    expect(headers).toContain('  X-Frame-Options: DENY')
+    expect(headers).toContain('  Permissions-Policy:')
+  })
+})

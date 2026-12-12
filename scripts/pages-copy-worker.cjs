@@ -562,9 +562,15 @@ const routesExclude = [];
           ? j.html
           : (typeof j.body === 'string' ? j.body : '');
         if (body.length > 1000) {
+          // A-02 (2026-12-12): Next'in `opengraph-image.tsx` file-convention
+          // meta'sı hashed URL (`/opengraph-image?<hash>`) üretiyor; o URL
+          // worker'a düşüp 404 veriyor (canlı preview ölçüldü). Statik PNG
+          // zaten build'de çıkarılıyor — prerender HTML'de hashed URL'i
+          // `.png` varyantıyla değiştiriyoruz (tek kaynak, build-time).
+          const fixedBody = body.replace(/opengraph-image\?[a-f0-9]+/g, 'opengraph-image.png');
           const dir = route === '' ? openNextDir : path.join(openNextDir, route.slice(1));
           fs.mkdirSync(dir, { recursive: true });
-          fs.writeFileSync(path.join(dir, 'index.html'), body);
+          fs.writeFileSync(path.join(dir, 'index.html'), fixedBody);
           statics.push(route || '/');
           console.log(`[pages-copy-worker] extracted ${route || '/'} (${body.length} bayt) -> static asset`);
           done = true;
@@ -601,7 +607,7 @@ const routesExclude = [];
           ? j.html
           : (typeof j.body === 'string' ? j.body : '');
         if (body.length > 1000) {
-          fs.writeFileSync(path.join(openNextDir, '404.html'), body);
+          fs.writeFileSync(path.join(openNextDir, '404.html'), body.replace(/opengraph-image\?[a-f0-9]+/g, 'opengraph-image.png'));
           console.log(`[pages-copy-worker] extracted 404.html (${body.length} bayt) -> Pages 404 fallback (soft-404 fix)`);
           done = true;
           break;
