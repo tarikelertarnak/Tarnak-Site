@@ -13,9 +13,16 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 describe('açılış ekranı (intro-overlay)', () => {
   const src = read('src/components/intro-overlay.tsx')
 
-  it('prefix ile marka arasında gerçek boşluk karakteri var', () => {
-    expect(src).toContain('const PREFIX = \'Hi, I\\\'m \\u00A0\'')
+  it('prefix ile marka arasında görünür boşluk payı var (3 NBSP)', () => {
+    expect(src).toContain('const PREFIX = \'Hi, I\\\'m \\u00A0\\u00A0\\u00A0\'')
     expect(src).not.toContain('const PREFIX = \'Hi, I\\\'m \'')
+  })
+
+  it('kapanıştan sonra kısa bir bekleme fazı (cool) kilit altında', () => {
+    // Boss: "bitip biraz geçene kadar hiçbir şeye basılmasın".
+    expect(src).toContain('type Phase = \'idle\' | \'in\' | \'dock\' | \'out\' | \'cool\' | \'gone\'')
+    expect(src).toContain('if (phase !== \'cool\')\n      return')
+    expect(src).toContain('setTimeout(() => setPhase(\'gone\'), 600)')
   })
 
   it('overlay tıklamayı engelliyor (pointer-events-none değil)', () => {
@@ -53,8 +60,16 @@ describe('pROJELER ve signature rengi mavi', () => {
   })
 
   it('sectionRail mono etiketi de primary', () => {
+    const rail = read('src/components/ui/section-rail.tsx')
+    expect(rail).toContain('text-primary')
+    expect(rail).not.toContain('text-signature')
     expect(section).toContain('text-primary')
-    expect(section).not.toContain('text-signature')
+  })
+
+  it('hero vurguları turuncu signature değil mavi primary', () => {
+    const hero = read('src/components/sections/hero-section.tsx')
+    expect(hero).not.toContain('text-signature')
+    expect(hero).not.toContain('border-signature')
   })
 
   it('signature jetonları turuncu değil mavi', () => {

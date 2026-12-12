@@ -32,7 +32,7 @@ export function SectionRail({
       <SectionRailRule />
       <div className="mt-4 flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-8">
         <p aria-hidden="true" className="meta-label text-note lg:col-span-3">
-          <span className="text-signature">{index}</span>
+          <span className="text-primary">{index}</span>
           {' / '}
           {label}
         </p>
