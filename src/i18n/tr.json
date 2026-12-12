@@ -530,6 +530,7 @@
   "settings.deniedNote": "Tarayıcı engellediyse, ayarlarından açılabilir.",
   "settings.permissions": "İzinler",
   "settings.permissionsDesc": "İzinler cihaza özeldir — telefon, tablet, bilgisayar ve TV'de ayrı ayrı verilir.",
+  "settings.replayIntro": "Açılış animasyonunu tekrar oynat",
   "settings.reset": "Sıfırla",
   "settings.resetConfirm": "Yıldız sayaçları, görüntülenme, takip, indirme sayıları, tema ve dil ayarları silinecek. Devam?",
   "settings.save": "Kaydet",

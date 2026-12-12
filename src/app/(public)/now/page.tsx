@@ -66,7 +66,7 @@ export default async function NowPage() {
           id="now"
           framed
         >
-          <FadeUpSection className="flex w-full flex-col items-center">
+          <FadeUpSection className="mx-auto flex w-full max-w-[var(--content-max)] flex-col items-center text-center">
             <SectionTitle
               title=""
               subTitle=""
@@ -90,7 +90,7 @@ export default async function NowPage() {
         </Section>
         <div aria-hidden className="h-[var(--section-gap)]" />
         <Section className="flex-col pb-16 sm:pb-20 lg:pb-24" framed>
-          <FadeUpSection className="flex w-full flex-col gap-6">
+          <FadeUpSection className="mx-auto flex w-full max-w-[var(--content-max)] flex-col gap-6 text-center">
             {now?.intro
               ? (
                   <p className="text-sm text-foreground/80 sm:text-base">

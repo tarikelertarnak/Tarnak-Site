@@ -126,8 +126,8 @@ export function SectionTitle({
 
   return (
     <div className={cn('flex flex-col items-center justify-center space-y-1.5 sm:space-y-2 text-center', 'pb-8 sm:pb-10 lg:pb-12', gap)}>
-      {/* İmza rengi mono etiket — gradient slop kaldırıldı (design-brief: "sarı-yeşil gradient yok"). */}
-      <p className="font-mono text-[var(--text-meta)] uppercase tracking-[var(--tracking-meta)] text-signature">
+      {/* Mono etiket — site DNA'sı mavi; turuncu imza rengi kaldırıldı (Boss 2026-12-12). */}
+      <p className="font-mono text-[var(--text-meta)] uppercase tracking-[var(--tracking-meta)] text-primary">
         {subTitle}
       </p>
       <Heading id={headingId} className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">{title}</Heading>

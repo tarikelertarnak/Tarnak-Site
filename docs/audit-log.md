@@ -15,7 +15,9 @@
 - **Düzeltme:** `scripts/pages-copy-worker.cjs` içinde dar patch: yalnız `getMiddlewareConfig()` catch'ine workerd'ın `No such module` mesajını da yutma kuralı eklendi (idempotent, build'de otomatik uygulanır).
 - **Doğrulama (fresh `pnpm pages:build`, exit 0):** patch logu `[pages-copy-worker] workerd No such module catch genisletildi (A-01)`. `wrangler pages dev .open-next` üzerinde `/api/health` → **200 49B**, `/api/admin/session` → **200 28B**, `/admin` → **200 258994B**; hata logu temiz. Öncesi: 500/500. `pnpm test` → 103 dosya / 1207 test geçti; `pnpm typecheck` exit 0.
 - **Yanlış pozitif düzeltmesi (2026-12-12, deploy `73ad7faf`):** İlk preview deploy'da patch logu **yoktu** ve canlı `/api/health` hâlâ 500'di. Kök neden: A-01 patch'i `pages-copy-worker.cjs` içindeki `alsMarker` idempotency guard'ının `else` bloğundaydı; Cloudflare taze build'de guard farklı davranıp patch atlandı, local'de ise handler zaten patch'li olduğu için "çalışıyor" yanılgısı oluştu. Patch guard'ın **dışına**, `fs.writeFileSync(handlerPath, code)` sonrasına taşındı; böylece taze ve yeniden çalıştırılan build'lerde bağımsız uygulanır. Tekrar fresh `pages:build` → logda `workerd No such module catch genisletildi`, handler'da `!/No such module/.test` **var**, ham `MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware` **yok**; `wrangler pages dev` → `/api/health` 200 49B, `/api/admin/session` 200 28B, OG yolları 200.
-- **Durum:** ✅ bitti (gerçek fresh build + workerd kanıtlı); Cloudflare preview yeniden deploy bekliyor.
+- **İkinci yanlış pozitif — middleware (deploy `43639267`, 2026-12-12):** Build log'da A-01 patch satırı ve `injected 24 isomorphic imports` olmasına rağmen canlı preview `/api/health` hâlâ 500 veriyordu. `worker.js` statik asset'i (`https://43639267.tarikelertarnak.pages.dev/worker.js`, 2278B) indirilip okundu: her istekte `./middleware/handler.mjs` import ediliyor. Kök neden: script, Next 16'da `middleware.ts` → `src/proxy.ts` rename'ini bilmiyordu; "kaynak middleware yok" sanıp `.open-next/middleware/` dizinini siliyordu. Local build'de import temizlendiği için test yanlış geçiyordu; Cloudflare build'inde desen farklı olduğundan import kalıyor, patch'lenmemiş middleware runtime'ı 500 üretiyordu. Düzeltme: `src/proxy.ts`/`proxy.js` de kaynak sayılıp middleware korunuyor; A-01 catch patch'i ortak helper ile hem `default` hem `middleware` handler'a uygulanıyor.
+- **Doğrulama (son, 2026-12-12):** Fresh `CI=true pnpm pages:build` exit 0; logda `injected 24`, `workerd No such module catch genisletildi (A-01, default)`, middleware klasörü mevcut. `wrangler pages dev .open-next` (middleware aktif) → `/api/health` **200 49B**, `/api/admin/session` **200 28B**, `/opengraph-image.png` **200 35571B**. Full test **104 dosya / 1215 test** geçti; `pnpm typecheck` exit 0; değişen dosyalarda eslint 0.
+- **Durum:** ✅ kod + local workerd bitti; Cloudflare preview yeniden deploy bekliyor.
 
 ### A-02 — `/opengraph-image` iki ortamda da 404
 
@@ -152,6 +154,23 @@
 
 - LCP 6.1s, TBT 610ms. Bütçe (JS ≤100KB gzip) ilk yüklemede tutmuyor.
 - **Düzeltme:** Aşama 9 kararı: gerekçe/diyet. Bu turda: admin/editör kodunun ana sayfaya sızmadığı doğrulanacak (chunk analizi), gerekçe decision-log'a yazılacak.
+
+### UI-01 — Açılış ekranı boşluğu, tıklama sızıntısı ve tekrar izleme
+
+- **Nerede:** `src/components/intro-overlay.tsx`, `src/components/settings-dropdown.tsx`, `src/i18n/{tr,en}.json`.
+- **Ne:** `Hi, I'm` ile `TARIK` arasında boşluk yoktu (`I'mTARIK`); overlay `pointer-events-none` olduğu için animasyon bitmeden alttaki sayfaya tıklanabiliyordu; animasyon her oturumda tekrarlıyordu; geri açma yolu yoktu.
+- **Kök neden:** Prefix sonundaki boşluk iki ayrı `<span>` arasında görsel olarak kayboluyordu; overlay yalnızca görsel katmandı, olayları engellemiyordu; kalıcılık yoktu.
+- **Düzeltme:** Prefixe NBSP (`\u00A0`) eklendi; overlay capture fazında pointer/click/wheel/touch/key olaylarını durduruyor ve `body.overflow=hidden` uyguluyor; `site-intro-seen` çerezi (1 yıl) ilk bitişte yazılıyor; Ayarlar → “Açılış animasyonunu tekrar oynat” butonu çerezi silip `site-intro-replay` eventi ile yeniden başlatıyor.
+- **Doğrulama:** `src/components/ui-design-contract.test.ts` 8 test (prefix/engelleme/çerez/replay/Temiz kod) geçti; full test 104 dosya / 1215 test; `pnpm typecheck` exit 0; eslint 0.
+- **Durum:** ✅ bitti (kod + test kanıtlı).
+
+### UI-02 — PROJELER turuncu, Now ortalanmamış, footer yorumu ve turuncu DNA
+
+- **Nerede:** `src/components/sections/projects-section.tsx`, `src/components/ui/section.tsx`, `src/app/(public)/now/page.tsx`, `src/components/footer.tsx`, `src/app/globals.css`.
+- **Ne:** Ana sayfada PROJELER başlığı turuncu (`text-signature`), HAKKIMDA maviydi; `/now` içerik kartı ortalanmamıştı; footer'da artık geçersiz “rust aksanda / 3.61:1” yorumu vardı; `--tsignature` turuncuydu.
+- **Düzeltme:** PROJELER `text-primary`/`border-primary` (HAKKIMDA ile aynı); SectionRail mono etiketi `text-primary`; `--tsignature` açık `#3b82f6`, koyu `#60a5fa` (mavi); Now başlık ve içerik kartına `mx-auto max-w-[var(--content-max)] text-center`; footer yorumu sadeleştirildi.
+- **Doğrulama:** Aynı 8 test dosyası negatif kontrollerle (`text-signature`, `#b8462b`, `#ff6a45`, `3.61:1` yok) geçti; typecheck/lint temiz.
+- **Durum:** ✅ bitti.
 
 ## Temiz çıkanlar (kanıtlı)
 

@@ -530,6 +530,7 @@
   "settings.deniedNote": "If the browser blocked it, you can enable it in browser settings.",
   "settings.permissions": "Permissions",
   "settings.permissionsDesc": "Permissions are per device — they must be given separately on phone, tablet, computer and TV.",
+  "settings.replayIntro": "Replay intro animation",
   "settings.reset": "Reset",
   "settings.resetConfirm": "Star counts, theme and language settings will be cleared. Continue?",
   "settings.save": "Save",

@@ -617,6 +617,19 @@ return
             görünmez bir özelliği kontrol ediyordu.
           */}
 
+          {/* Açılış animasyonu — ilk ziyarette bir kez oynar, buradan tekrar tetiklenir */}
+          <button
+            type="button"
+            onClick={() => {
+              void import('@/components/intro-overlay').then(m => m.replayIntro())
+              onOpenChange(false)
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-foreground/10 px-3 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+          >
+            <RefreshCwIcon size={14} />
+            {t('settings.replayIntro')}
+          </button>
+
           {/* Reset */}
           <button
             type="button"

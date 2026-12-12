@@ -172,7 +172,7 @@ html[data-theme='light'] {
      * İki temada aynı mavi yerine iki farklı ton kullanılıyor çünkü
      * kontrast yönü temayla birlikte ters dönüyor. */
   --tprimary-fg: #000000;
-  --tsignature: #b8462b;
+  --tsignature: #3b82f6;
   --tmuted-note: #6b6f6a;
   --trule: #d6d4cc;
   --tsecondary: #3b82f6;
@@ -212,7 +212,7 @@ html[data-theme='dark'] {
   --tprimary: #2563eb;
   --tprimary-accent: #60a5fa;
   --tprimary-fg: #ffffff;
-  --tsignature: #ff6a45;
+  --tsignature: #60a5fa;
   --tmuted-note: #9aa099;
   --trule: #272b28;
   --tsecondary: #60a5fa;

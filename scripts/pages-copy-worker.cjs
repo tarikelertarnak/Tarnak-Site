@@ -232,29 +232,33 @@ if (fs.existsSync(handlerPath)) {
   fs.writeFileSync(handlerPath, code);
   console.log(`[pages-copy-worker] injected ${imported.length} isomorphic imports (nodejs_compat_v2 dynamic require fix)`);
   }
-  // A-01 (2026-12-12): bu patch YUKARIDAKI idempotency guard'IN DISINDA olmali.
-  // Cloudflare taze build'de alsMarker yok -> else calisir, ama onceki denemede
-  // bu blok else ICINDEydi ve marker varsa (local) atlaniyordu; Cloudflare'de ise
-  // `code` yazildiktan SONRA uygulanmali ki taze handler uzerinde de islesin.
-  // Next 16.5.0 getMiddlewareConfig() require(join(distDir,"server",
-  // FUNCTIONS_CONFIG_MANIFEST)) yapiyor; workerd "No such module" firlatir,
-  // err.code TASIMADIGI icin Next'in ENOENT catch'i yakalayamaz -> tum dinamik
-  // rotalar 500 (env'siz /api/health dahil). Yalniz bu catch'e mesaj kontrolu ekle.
-  {
-    let fresh = fs.readFileSync(handlerPath, 'utf8');
-    const needle = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware(){}';
-    const repl = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND"&&!/No such module/.test(String(err2&&err2.message)))throw err2}}async loadNodeMiddleware(){}';
-    const n = fresh.split(needle).length - 1;
-    if (n === 1) {
-      fs.writeFileSync(handlerPath, fresh.replace(needle, repl));
-      console.log('[pages-copy-worker] workerd No such module catch genisletildi (A-01)');
-    } else {
-      console.log(`[pages-copy-worker] WARN: No such module catch bulunamadi/ambig (${n}) — A-01 yamasi atlandi`);
-    }
-  }
 } else {
   console.log('[pages-copy-worker] handler.mjs not found — nothing to patch');
 }
+
+// A-01 (2026-12-12): Next 16.5.0 getMiddlewareConfig() icinde
+// require(join(distDir,"server",FUNCTIONS_CONFIG_MANIFEST)) yapiyor; workerd
+// "No such module" firlatir, err.code TASIMADIGI icin Next'in ENOENT catch'i
+// yakalayamaz -> tum dinamik rotalar 500 (env'siz /api/health dahil).
+// YALNIZ bu catch'e mesaj kontrolu ekle. hem default handler hem middleware
+// handler patch'lenmeli: Cloudflare build'inde _worker.js middleware importunu
+// temizleyemiyor -> ./middleware/handler.mjs her istekte calisiyor.
+function patchNoSuchModuleCatch(file, label) {
+  if (!fs.existsSync(file)) return;
+  const needle = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND")throw err2}}async loadNodeMiddleware(){}';
+  const repl = 'catch(err2){if(!(0,_iserror.default)(err2)||err2.code!=="ENOENT"&&err2.code!=="MODULE_NOT_FOUND"&&!/No such module/.test(String(err2&&err2.message)))throw err2}}async loadNodeMiddleware(){}';
+  const s = fs.readFileSync(file, 'utf8');
+  if (s.includes('!/No such module/.test')) return; // idempotent
+  const n = s.split(needle).length - 1;
+  if (n === 1) {
+    fs.writeFileSync(file, s.replace(needle, repl));
+    console.log(`[pages-copy-worker] workerd No such module catch genisletildi (A-01, ${label})`);
+  } else {
+    console.log(`[pages-copy-worker] WARN: No such module catch bulunamadi/ambig (${n}, ${label}) — A-01 yamasi atlandi`);
+  }
+}
+patchNoSuchModuleCatch(handlerPath, 'default');
+patchNoSuchModuleCatch(path.join(openNextDir, 'middleware', 'handler.mjs'), 'middleware');
 
 // Pages' bundler resolves optional/dev-only requires (critters, otel, react-dom
 // development builds) against the output node_modules. OpenNext only copies
@@ -361,7 +365,15 @@ ensureModule('picocolors');
   {
     const mwDir = path.join(openNextDir, 'middleware');
     const repoRoot = path.resolve(__dirname, '..');
-    const srcHasMw = ['middleware.ts', 'middleware.tsx', 'middleware.js']
+    // A-01 (2026-12-12): Next 16.5 middleware dosyasi `src/proxy.ts` ADINI ALDI
+    // (Next 16 `middleware.ts` -> `proxy.ts` rename). Bu dosya VAR ve host guard,
+    // 301, CSP nonce yapiyor. Eski kontrol yalniz middleware.ts'e baktigi icin
+    // "kaynak yok" sanip middleware bundle'ini SILIYORDUK; Cloudflare build'inde
+    // _worker.js import temizlenemedi (desen degismis) -> ./middleware/handler.mjs
+    // yuklenmeye devam etti VE o handler'da functions-config-manifest require'i
+    // patch'lenmedigi icin HER dinamik rota 500 veriyordu. proxy.ts'i de kaynak
+    // sayarak middleware'i koruyoruz (boyut 3.8 MB, 25 MiB limitinin altinda).
+    const srcHasMw = ['middleware.ts', 'middleware.tsx', 'middleware.js', 'proxy.ts', 'proxy.js']
       .some(f => fs.existsSync(path.join(repoRoot, 'src', f)) || fs.existsSync(path.join(repoRoot, f)));
     if (!srcHasMw) {
       let sz = 0;
