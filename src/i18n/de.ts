@@ -620,6 +620,8 @@ const de: Record<string, string> = {
   'now.reading': 'Lese',
   'now.listening': 'Höre',
   'now.updated': 'Zuletzt aktualisiert:',
+  'now.contactDetails': 'Kontaktdetails',
+  'now.contactSubtitle': 'Unten stehende Methoden, um mich zu erreichen',
   'now.contributionsTitle': 'Mitwirkungsaktivität',
   'now.contributionsTotal': '{count} Mitwirkungen im letzten Jahr',
   'now.contributionsHint': 'Snapshot zum Build-Zeitpunkt von der GitHub-API.',

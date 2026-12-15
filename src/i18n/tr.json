@@ -696,6 +696,8 @@
   "now.reading": "Okuduklarım",
   "now.listening": "Dinlediklerim",
   "now.updated": "Son güncelleme:",
+  "now.contactDetails": "İletişim",
+  "now.contactSubtitle": "Yöntemlerimle benimle iletişime geçin",
   "now.contributionsTitle": "Katkı hareketi",
   "now.contributionsTotal": "Son bir yılda {count} katkı",
   "now.contributionsHint": "Veri, build sırasında GitHub API'sinden alınan anlık görüntüdür.",

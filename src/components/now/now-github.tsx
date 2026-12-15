@@ -4,7 +4,6 @@ import type { ContributionCalendar } from '@/lib/github-contributions'
 import type { GithubSnapshotStats } from '@/lib/github-snapshot'
 import { useT } from '@/components/locale-provider'
 import { ContributionGraph } from '@/components/now/contribution-graph'
-import { GithubIcon } from '@/components/ui/icons'
 
 /**
  * `/now` sayfasının GitHub bloğu (2026-10-31).
@@ -43,15 +42,6 @@ export function NowGithub({
           ))}
         </div>
 
-        <a
-          href={`https://github.com/${stats.login}`}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="inline-flex items-center gap-2 rounded-xl border border-foreground/10 px-3 py-2 text-xs text-foreground/80 transition-colors hover:border-primary hover:text-primary"
-        >
-          <GithubIcon size={16} />
-          {t('now.profileLink')}
-        </a>
       </div>
 
       {calendar

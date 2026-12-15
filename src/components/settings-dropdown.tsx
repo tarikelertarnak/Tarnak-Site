@@ -144,6 +144,14 @@ export function SettingsModal({
   // tetiklerken bu paneli tekrar kilitlemesin.
   const bypassNav = useRef(false)
 
+  // Panel acilinca arka plan scroll'u engelle; kapatinca geri al (mikrofon/ayarlar popup'ta arka kayma iptal).
+  useEffect(() => {
+    if (!open || typeof document === 'undefined')
+return
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [open])
+
   // Panel acilir acilmaz taslagi diskteki GERCEK degerlerden doldur.
   // `pref` bagimliligi: cerezden cozulen dil degisirse taslak da tazelenir.
   useEffect(() => {
@@ -731,7 +739,16 @@ function PermRow({
 </span>
         )}
         {status === 'denied' && (
-          <span className="text-[11px] font-medium text-foreground/50">{labels.denied}</span>
+          <>
+            <span className="text-[11px] font-medium text-foreground/50">{labels.denied}</span>
+            <button
+              type="button"
+              onClick={onAllow}
+              className="ml-2 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20"
+            >
+              {labels.allow}
+            </button>
+          </>
         )}
         {status === 'unsupported' && (
           <span className="text-[11px] text-foreground/50">{labels.unsupported}</span>
