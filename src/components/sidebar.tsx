@@ -228,10 +228,20 @@ setIsOpen(false)
     return () => document.removeEventListener('keydown', onKey)
   }, [isOpen])
 
+  const [nextParam, setNextParam] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setNextParam(new URLSearchParams(window.location.search).get('next'))
+    }
+  }, [])
+
   const isActive = useCallback(
     (href: string) =>
-      href === '/' ? pathname === '/' : pathname.startsWith(href),
-    [pathname],
+      href === '/'
+        ? pathname === '/'
+        : pathname.startsWith(href) || nextParam === href,
+    [pathname, nextParam],
   )
 
   const logout = async () => {

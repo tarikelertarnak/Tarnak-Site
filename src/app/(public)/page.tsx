@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import { Footer } from '@/components/footer'
-import { NowGithub } from '@/components/now/now-github'
+import { NowContactChannels } from '@/components/now/now-contact-channels'
 import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
 import {
   ServicesSection,
@@ -18,7 +18,6 @@ import { SectionRail } from '@/components/ui/section-rail'
 import { VideosSection } from '@/components/videos-section'
 import { getPosts } from '@/lib/blog'
 import { getCvs } from '@/lib/cv'
-import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
 import { getStaticLocale, getStaticLocalizedContent } from '@/lib/i18n-server'
 import { parsePhase6 } from '@/lib/phase6'
 import { canonicalSiteUrl } from '@/lib/site-url'
@@ -41,9 +40,6 @@ export default async function Page() {
   const content = await getStaticLocalizedContent()
   const posts = await getPosts(locale)
   const cvs = await getCvs()
-  // NOW GitHub bloğu — /now ile aynı build-time snapshot (ağ çağrısı YOK).
-  const calendar = getContributionCalendar()
-  const stats = getGithubStats()
   // Ek bölümler — hizmetler + referanslar (içerik boşsa render edilmez)
   const phase6 = parsePhase6(
     (content as unknown as Record<string, unknown>).phase6,
@@ -150,10 +146,8 @@ export default async function Page() {
                       {phase6.now.intro
                         ? <p className="text-sm text-foreground/80 sm:text-base">{phase6.now.intro}</p>
                         : null}
-                      {/* GitHub bloğu — /now sayfasıyla BİREBİR (build snapshot). */}
-                      <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
-                        <NowGithub calendar={calendar} stats={stats} />
-                      </div>
+                      {/* Contact details — E-posta, Telefon, Konum, Sosyal Medya (Boss 2026-12-13). */}
+                      <NowContactChannels content={content} />
                       {([
                         ['learning', phase6.now.learning],
                         ['building', phase6.now.building],

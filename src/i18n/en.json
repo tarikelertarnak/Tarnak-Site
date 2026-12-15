@@ -696,6 +696,8 @@
   "now.reading": "Reading",
   "now.listening": "Listening",
   "now.updated": "Last updated:",
+  "now.contactDetails": "Contact details",
+  "now.contactSubtitle": "Get in touch via the methods below",
   "now.contributionsTitle": "Contribution activity",
   "now.contributionsTotal": "{count} contributions in the last year",
   "now.contributionsHint": "Snapshot taken from the GitHub API at build time.",
