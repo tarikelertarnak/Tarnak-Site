@@ -401,7 +401,7 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
   // Ana sayfa: tek kart (düzen korunur) + Teknik Defter rayı.
   return (
     <Section className="flex-col pt-[var(--section-space)]" id="blog" framed>
-      <SectionRail index="03" label={t('blog.sub')}>
+      <SectionRail>
         <FadeUpSection className="flex w-full flex-col">
           {titleBlock}
           {body}

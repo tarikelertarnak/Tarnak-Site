@@ -146,7 +146,7 @@ export function AboutSection({
         framed
       >
         {/* Teknik Defter rayı: number + label + rule üstte, içerik sağ kolonda. */}
-        <SectionRail index="01" label={about.subtitle}>
+        <SectionRail>
           <FadeUpSection className="flex w-full flex-col items-center">
             <div className="flex w-full flex-col items-center">
               {!hideMoreButton && titleBlock}
