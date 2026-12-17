@@ -220,11 +220,14 @@ export function HeroSection({
             <SectionRailRule />
             {/*
               2026-12-17 (Boss): İletişim satırlarını yatayda ~4 karakter büyüt.
-              Panel mevcut 5/12 kolonda 479px; `lg:w-[calc(100%+2rem)]` ile
-              sağa 32px (≈4 karakter) genişler, grid gap (lg:gap-12=48px)
-              bunu yutar — sol kolona taşma/çakışma olmaz.
+              Panel mevcut 5/12 kolonda genişler; `lg:w-[calc(100%+2rem)]`
+              sağa 32px (≈4 karakter) genişletir. 2026-12-17 (Boss): küsüratlı
+              genişlik (1440'da 510.66px) `xl:w-[500px]` ile TAM SAYIYA sabitlendi
+              → kart 450px, satır 408px (Boss hedefi: 450, küsürat yok).
+              Font/içerik aynı, grid gap (48px) taşmayı yutar — sol kolona
+              çakışma yok, 1280'de de sağ kenarı aşmaz.
             */}
-            <div className="mt-4 w-full rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6 lg:w-[calc(100%+2rem)]">
+            <div className="mt-4 w-full rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6 lg:w-[calc(100%+2rem)] xl:w-[500px]">
               {stats.length > 0 && (
                 <dl className="mt-5 grid grid-cols-3 gap-3">
                   {stats.map(stat => (
