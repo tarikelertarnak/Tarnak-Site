@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 
-import { FadeUpItem, FadeUpSection } from '@/components/fade-up-section'
+import { FadeUpSection } from '@/components/fade-up-section'
 import { NowGithub } from '@/components/now/now-github'
-import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
+import { Phase6Title } from '@/components/phase6-client'
 import { ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
@@ -32,17 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-const GRUPLAR = [
-  { anahtar: 'learning' },
-  { anahtar: 'building' },
-  { anahtar: 'reading' },
-  { anahtar: 'listening' },
-] as const
-
 export default async function NowPage() {
   const p6 = await getPhase6()
   const now = p6?.now
-  const dolu = GRUPLAR.filter(g => (now?.[g.anahtar] ?? []).length > 0)
 
   /*
     GitHub bloğu build anındaki snapshot'tan gelir (ağ yok, fs yok):
@@ -90,52 +82,15 @@ export default async function NowPage() {
         </Section>
         <div aria-hidden className="h-[var(--section-gap)]" />
         <Section className="flex-col pb-16 sm:pb-20 lg:pb-24" framed>
+          {/*
+            2026-12-17 (Boss): giriş paragrafı ve Learning/Building/Reading/
+            Listening grupları HERYERDEN kaldırıldı — yalnızca GitHub katkı
+            ısı haritası kalır.
+          */}
           <FadeUpSection className="mx-auto flex w-full max-w-[var(--content-max)] flex-col gap-6 text-center">
-            {now?.intro
-              ? (
-                  <p className="text-sm text-foreground/80 sm:text-base">
-                    {now.intro}
-                  </p>
-                )
-              : null}
-
-            {/* GitHub: sayılar + katkı ısı haritası (build-time snapshot). */}
             <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
               <NowGithub calendar={calendar} stats={stats} />
             </div>
-
-            {dolu.length === 0
-              ? (
-                  <Phase6EmptyI18n kind="now" />
-                )
-              : (
-                  <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
-                    {dolu.map(grup => (
-                      <FadeUpSection
-                        key={grup.anahtar}
-                        className="w-full"
-                        stagger={0.08}
-                      >
-                        <div className="flex flex-col gap-3">
-                          <h2 className="text-lg font-semibold">
-                            <Phase6Title labelKey={`now.${grup.anahtar}`} />
-                          </h2>
-                          <ul className="flex flex-col gap-2">
-                            {(now?.[grup.anahtar] ?? []).map((madde, i) => (
-                              <FadeUpItem key={i}>
-                                <li
-                                  className="rounded-xl border border-foreground/10 bg-card/40 p-3 text-sm text-foreground/80"
-                                >
-                                  {madde}
-                                </li>
-                              </FadeUpItem>
-                            ))}
-                          </ul>
-                        </div>
-                      </FadeUpSection>
-                    ))}
-                  </div>
-                )}
           </FadeUpSection>
         </Section>
       </main>

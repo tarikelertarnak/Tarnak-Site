@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { FadeUpSection } from '@/components/fade-up-section'
 import { Footer } from '@/components/footer'
 import { NowGithub } from '@/components/now/now-github'
-import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
+import { Phase6Title } from '@/components/phase6-client'
 import {
   ServicesSection,
   TestimonialsSection,
@@ -161,46 +161,15 @@ export default async function Page() {
 
                   <div aria-hidden className="h-[var(--section-gap)]" />
 
+                  {/*
+                    2026-12-17 (Boss): giriş paragrafı ve Learning/Building/
+                    Reading/Listening grupları ana sayfadan KALDIRILDI — yalnızca
+                    Contribution activity tablosu kalır (detay /now sayfasında).
+                  */}
                   <div className="flex w-full flex-col gap-5">
-                    {phase6.now.intro
-                      ? <p className="text-sm text-foreground/80 sm:text-base">{phase6.now.intro}</p>
-                      : null}
-
-                    {/* Contribution activity — /now sayfasıyla birebir tablo. */}
                     <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
                       <NowGithub calendar={calendar} stats={stats} />
                     </div>
-
-                    {([
-                      ['learning', phase6.now.learning],
-                      ['building', phase6.now.building],
-                      ['reading', phase6.now.reading],
-                      ['listening', phase6.now.listening],
-                    ] as const).filter(([, items]) => items.length > 0).length === 0
-                      ? <Phase6EmptyI18n kind="now" />
-                      : (
-                          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
-                            {([
-                              ['learning', phase6.now.learning],
-                              ['building', phase6.now.building],
-                              ['reading', phase6.now.reading],
-                              ['listening', phase6.now.listening],
-                            ] as const).filter(([, items]) => items.length > 0).map(([key, items]) => (
-                              <div key={key} className="flex flex-col gap-3">
-                                <h3 className="text-lg font-semibold">
-                                  <Phase6Title labelKey={`now.${key}`} />
-                                </h3>
-                                <ul className="flex flex-col gap-2">
-                                  {items.map((item, i) => (
-                                    <li key={i} className="rounded-xl border border-foreground/10 bg-card/40 p-3 text-sm text-foreground/80">
-                                      {item}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ))}
-                          </div>
-                        )}
                   </div>
                 </FadeUpSection>
               </Section>
