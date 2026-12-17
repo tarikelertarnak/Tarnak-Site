@@ -26,6 +26,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useHeroText } from '@/components/hero-i18n'
 import { useT } from '@/components/locale-provider'
+import { NowContactChannels } from '@/components/now/now-contact-channels'
 import { Phase6Title } from '@/components/phase6-client'
 import { AvailabilityBadge } from '@/components/phase6-sections'
 import { Button } from '@/components/ui/button'
@@ -238,6 +239,17 @@ export function HeroSection({
                   {phase6.now.intro}
                 </p>
               )}
+
+              {/*
+                İletişim Bilgileri — panelin EN ÜSTÜNDE, giriş paragrafından
+                sonra ve `01 / Learning` satırlarından ÖNCE (Boss 2026-12-17).
+                Eskiden sayfanın aşağısındaki NOW bölümünde yanlış yerdeydi.
+                Alttaki GitHub ↗ / Instagram ↗ / LinkedIn ↗ bloğu bilinçli
+                olarak yerinde kalır.
+              */}
+              <div className="mt-4 border-b border-[var(--trule)] pb-4">
+                <NowContactChannels content={content} />
+              </div>
 
               {nowRows.map((row, i) => (
                 <div key={row.key} className="note-row mt-4 border-b border-[var(--trule)] pb-4">

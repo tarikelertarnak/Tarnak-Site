@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 
 import { Footer } from '@/components/footer'
-import { NowContactChannels } from '@/components/now/now-contact-channels'
 import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
 import {
   ServicesSection,
@@ -14,7 +13,6 @@ import { HeroSection } from '@/components/sections/hero-section'
 import { ProjectsSection } from '@/components/sections/projects-section'
 import { ChevronRightIcon, ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
-import { SectionRail } from '@/components/ui/section-rail'
 import { VideosSection } from '@/components/videos-section'
 import { getPosts } from '@/lib/blog'
 import { getCvs } from '@/lib/cv'
@@ -110,8 +108,7 @@ export default async function Page() {
                 framed
                 aria-label="Şu an"
               >
-                <SectionRail index="01·5" label={phase6.now.title}>
-                  <div className="flex w-full flex-col items-start">
+                <div className="flex w-full flex-col items-center text-center">
                     <SectionTitle
                       title=""
                       subTitle=""
@@ -123,7 +120,7 @@ export default async function Page() {
                       tightGap
                     />
                     <div aria-hidden className="h-[var(--section-gap)]" />
-                    <div className="flex w-full flex-wrap items-center justify-start gap-3">
+                    <div className="flex w-full justify-center">
                       <a
                         href="/now"
                         className="inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
@@ -131,23 +128,23 @@ export default async function Page() {
                         Daha Fazlası
                         <ChevronRightIcon size={15} className="shrink-0" />
                       </a>
-                      {phase6.now.updated
-                        ? (
+                    </div>
+                    {phase6.now.updated
+                      ? (
+                          <div className="flex w-full justify-center">
                             <p className="text-sm text-foreground/60">
                               <Phase6Title labelKey="now.updated" />
                               {' '}
                               {phase6.now.updated}
                             </p>
-                          )
-                        : null}
-                    </div>
+                          </div>
+                        )
+                      : null}
                     <div aria-hidden className="h-[var(--section-gap)]" />
                     <div className="flex w-full flex-col gap-5">
                       {phase6.now.intro
                         ? <p className="text-sm text-foreground/80 sm:text-base">{phase6.now.intro}</p>
                         : null}
-                      {/* Contact details — E-posta, Telefon, Konum, Sosyal Medya (Boss 2026-12-13). */}
-                      <NowContactChannels content={content} />
                       {([
                         ['learning', phase6.now.learning],
                         ['building', phase6.now.building],
@@ -180,7 +177,6 @@ export default async function Page() {
                           )}
                     </div>
                   </div>
-                </SectionRail>
               </Section>
             </>
           )}
