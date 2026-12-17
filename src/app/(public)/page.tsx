@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 
+import { FadeUpSection } from '@/components/fade-up-section'
 import { Footer } from '@/components/footer'
+import { NowGithub } from '@/components/now/now-github'
 import { Phase6EmptyI18n, Phase6Title } from '@/components/phase6-client'
 import {
   ServicesSection,
@@ -11,11 +13,13 @@ import { BlogSection } from '@/components/sections/blog-section'
 import { ContactSection } from '@/components/sections/contact-section'
 import { HeroSection } from '@/components/sections/hero-section'
 import { ProjectsSection } from '@/components/sections/projects-section'
-import { ChevronRightIcon, ClockIcon } from '@/components/ui/icons'
+import { Button } from '@/components/ui/button'
+import { ArrowUpRightIcon, ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
 import { VideosSection } from '@/components/videos-section'
 import { getPosts } from '@/lib/blog'
 import { getCvs } from '@/lib/cv'
+import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
 import { getStaticLocale, getStaticLocalizedContent } from '@/lib/i18n-server'
 import { parsePhase6 } from '@/lib/phase6'
 import { canonicalSiteUrl } from '@/lib/site-url'
@@ -38,6 +42,9 @@ export default async function Page() {
   const content = await getStaticLocalizedContent()
   const posts = await getPosts(locale)
   const cvs = await getCvs()
+  // NOW GitHub bloğu — build-time snapshot (ağ/fs yok); katkı ısı haritası.
+  const calendar = getContributionCalendar()
+  const stats = getGithubStats()
   // Ek bölümler — hizmetler + referanslar (içerik boşsa render edilmez)
   const phase6 = parsePhase6(
     (content as unknown as Record<string, unknown>).phase6,
@@ -104,11 +111,18 @@ export default async function Page() {
               */}
               <Section
                 id="now"
-                className="flex-col pt-[var(--section-space)]"
+                className="flex-col pt-[var(--section-space)] lg:pt-[calc(var(--section-space)*1.25)]"
                 framed
                 aria-label="Şu an"
               >
-                <div className="flex w-full flex-col items-center text-center">
+                {/*
+                  PROJELER/HKKIMDA ile aynı dil: başlık → description → buton
+                  satırı → `--section-gap` → içerik. "Daha Fazlası" artık
+                  `Button` (site jetonları), güncelleme (Last updated) butonun
+                  ALTINDA, diğer bölümlerin açıklama satırı gibi durur.
+                */}
+                <FadeUpSection className="flex w-full flex-col items-center">
+                  <div className="flex flex-col items-center gap-2 text-center">
                     <SectionTitle
                       title=""
                       subTitle=""
@@ -119,64 +133,76 @@ export default async function Page() {
                       big
                       tightGap
                     />
-                    <div aria-hidden className="h-[var(--section-gap)]" />
-                    <div className="flex w-full justify-center">
-                      <a
-                        href="/now"
-                        className="inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border border-primary-fg bg-primary px-4 text-[13px] font-medium text-primary-fg no-underline transition-colors hover:bg-primary/90"
-                      >
-                        Daha Fazlası
-                        <ChevronRightIcon size={15} className="shrink-0" />
-                      </a>
-                    </div>
                     {phase6.now.updated
                       ? (
-                          <div className="flex w-full justify-center">
-                            <p className="text-sm text-foreground/60">
-                              <Phase6Title labelKey="now.updated" />
-                              {' '}
-                              {phase6.now.updated}
-                            </p>
-                          </div>
+                          <p className="max-w-lg text-sm text-foreground-500">
+                            <Phase6Title labelKey="now.updated" />
+                            {' '}
+                            {phase6.now.updated}
+                          </p>
                         )
                       : null}
-                    <div aria-hidden className="h-[var(--section-gap)]" />
-                    <div className="flex w-full flex-col gap-5">
-                      {phase6.now.intro
-                        ? <p className="text-sm text-foreground/80 sm:text-base">{phase6.now.intro}</p>
-                        : null}
-                      {([
-                        ['learning', phase6.now.learning],
-                        ['building', phase6.now.building],
-                        ['reading', phase6.now.reading],
-                        ['listening', phase6.now.listening],
-                      ] as const).filter(([, items]) => items.length > 0).length === 0
-                        ? <Phase6EmptyI18n kind="now" />
-                        : (
-                            <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
-                              {([
-                                ['learning', phase6.now.learning],
-                                ['building', phase6.now.building],
-                                ['reading', phase6.now.reading],
-                                ['listening', phase6.now.listening],
-                              ] as const).filter(([, items]) => items.length > 0).map(([key, items]) => (
-                                <div key={key} className="flex flex-col gap-3">
-                                  <h3 className="text-lg font-semibold">
-                                    <Phase6Title labelKey={`now.${key}`} />
-                                  </h3>
-                                  <ul className="flex flex-col gap-2">
-                                    {items.map((item, i) => (
-                                      <li key={i} className="rounded-xl border border-foreground/10 bg-card/40 p-3 text-sm text-foreground/80">
-                                        {item}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                    </div>
                   </div>
+
+                  <div className="mt-6 flex flex-row flex-wrap items-center justify-center gap-3">
+                    <Button
+                      href="/now"
+                      color="primary"
+                      variant="solid"
+                      endContent={(
+                        <span aria-hidden="true" className="inline-flex">
+                          <ArrowUpRightIcon size={15} />
+                        </span>
+                      )}
+                    >
+                      Daha Fazlası
+                    </Button>
+                  </div>
+
+                  <div aria-hidden className="h-[var(--section-gap)]" />
+
+                  <div className="flex w-full flex-col gap-5">
+                    {phase6.now.intro
+                      ? <p className="text-sm text-foreground/80 sm:text-base">{phase6.now.intro}</p>
+                      : null}
+
+                    {/* Contribution activity — /now sayfasıyla birebir tablo. */}
+                    <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
+                      <NowGithub calendar={calendar} stats={stats} />
+                    </div>
+
+                    {([
+                      ['learning', phase6.now.learning],
+                      ['building', phase6.now.building],
+                      ['reading', phase6.now.reading],
+                      ['listening', phase6.now.listening],
+                    ] as const).filter(([, items]) => items.length > 0).length === 0
+                      ? <Phase6EmptyI18n kind="now" />
+                      : (
+                          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
+                            {([
+                              ['learning', phase6.now.learning],
+                              ['building', phase6.now.building],
+                              ['reading', phase6.now.reading],
+                              ['listening', phase6.now.listening],
+                            ] as const).filter(([, items]) => items.length > 0).map(([key, items]) => (
+                              <div key={key} className="flex flex-col gap-3">
+                                <h3 className="text-lg font-semibold">
+                                  <Phase6Title labelKey={`now.${key}`} />
+                                </h3>
+                                <ul className="flex flex-col gap-2">
+                                  {items.map((item, i) => (
+                                    <li key={i} className="rounded-xl border border-foreground/10 bg-card/40 p-3 text-sm text-foreground/80">
+                                      {item}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                  </div>
+                </FadeUpSection>
               </Section>
             </>
           )}
