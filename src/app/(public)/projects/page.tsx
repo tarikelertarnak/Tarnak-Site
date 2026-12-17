@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { FadeUpSection } from '@/components/fade-up-section'
 import { ProjectsGrid } from '@/components/projects/projects-grid'
 import { RememberListPath } from '@/components/remember-list-path'

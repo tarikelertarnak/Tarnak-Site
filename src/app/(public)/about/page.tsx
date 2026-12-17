@@ -1,4 +1,4 @@
-import { BreadcrumbJsonLd } from '@/components/breadcrumb'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { AboutSection } from '@/components/sections/about-section'
 import { CRUMBS, resolveCrumbs } from '@/lib/breadcrumb'
 import { getCvs } from '@/lib/cv'

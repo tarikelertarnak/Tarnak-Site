@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { fetchUserProfile, fetchUserRepos, isGitHubNotFound } from '@/lib/github'
 import { cachedJson, CachedNotFoundError, GITHUB_CACHE_TTL_S } from '@/lib/kv-cache'
+import cachedSnapshot from '../../../../public/github-data.json'
 
 interface GithubUserData {
   profile: Awaited<ReturnType<typeof fetchUserProfile>> | null
@@ -67,6 +68,18 @@ export async function GET(req: Request) {
           throw new CachedNotFoundError(
             `"${username}" adlı GitHub kullanıcısı bulunamadı. Yönetim panelinden GitHub kullanıcı adını kontrol et.`,
           )
+        }
+        /*
+          2026-12-17 (Boss): 2. hata — GITHUB_TOKEN olmadan kimliksiz kota
+          (60/sa) dolunca API 500 dönüyordu. Build sırasında üretilen
+          snapshot (public/github-data.json) varken 500 YANLIŞ: istemci
+          zaten bu veriyi statik olarak okuyor. Kullanıcı adı eşleşirse
+          snapshot'ı döndür, böylece endpoint 200 kalır.
+        */
+        const snap = cachedSnapshot as unknown as GithubUserData
+        if (snap?.profile?.login?.toLowerCase() === username.toLowerCase()
+          && Array.isArray(snap.repos) && snap.repos.length > 0) {
+          return snap
         }
         throw new Error('GitHub unreachable')
       }
