@@ -25,7 +25,6 @@ import {
   UserIcon,
 } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
-import { SectionRail } from '@/components/ui/section-rail'
 import { TechIcon } from '@/components/ui/tech-icon'
 import { Tilt3D } from '@/components/ui/tilt-3d'
 import { VCardQr } from '@/components/vcard-qr'
@@ -146,8 +145,7 @@ export function AboutSection({
         framed
       >
         {/* Teknik Defter rayı: number + label + rule üstte, içerik sağ kolonda. */}
-        <SectionRail>
-          <FadeUpSection className="flex w-full flex-col items-center">
+        <FadeUpSection className="flex w-full flex-col items-center">
             <div className="flex w-full flex-col items-center">
               {!hideMoreButton && titleBlock}
         {/*
@@ -475,8 +473,7 @@ export function AboutSection({
           </BentoBoxItem>
         </BentoBox>
       </div>
-          </FadeUpSection>
-        </SectionRail>
+        </FadeUpSection>
       </Section>
     </>
   )

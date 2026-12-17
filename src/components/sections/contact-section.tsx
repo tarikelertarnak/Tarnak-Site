@@ -22,7 +22,6 @@ import {
   PhoneInput,
 } from '@/components/ui/phone-input'
 import { Section, SectionTitle } from '@/components/ui/section'
-import { SectionRail } from '@/components/ui/section-rail'
 import { Textarea } from '@/components/ui/textarea'
 import { useContactForm } from '@/hooks/use-contact-form'
 import { scrollToElement } from '@/lib/scroll'
@@ -403,13 +402,11 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
       id="contact"
       framed
     >
-      <SectionRail>
-        <div className="flex w-full flex-col">
-          {titleBlock}
-          <div aria-hidden className="h-[var(--section-gap)]" />
-          {contentBlock}
-        </div>
-      </SectionRail>
+      <div className="flex w-full flex-col">
+        {titleBlock}
+        <div aria-hidden className="h-[var(--section-gap)]" />
+        {contentBlock}
+      </div>
     </Section>
   )
 }

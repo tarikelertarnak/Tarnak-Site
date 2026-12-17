@@ -17,7 +17,6 @@ import { Input } from '@/components/ui/input'
 import { LoadMoreButton } from '@/components/ui/load-more-button'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { Section, SectionTitle } from '@/components/ui/section'
-import { SectionRail } from '@/components/ui/section-rail'
 import { StarRating } from '@/components/ui/star-rating'
 import { scrollToElement } from '@/lib/scroll'
 import { useRowPagination } from '@/lib/use-row-pagination'
@@ -401,12 +400,10 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
   // Ana sayfa: tek kart (düzen korunur) + Teknik Defter rayı.
   return (
     <Section className="flex-col pt-[var(--section-space)]" id="blog" framed>
-      <SectionRail>
-        <FadeUpSection className="flex w-full flex-col">
-          {titleBlock}
-          {body}
-        </FadeUpSection>
-      </SectionRail>
+      <FadeUpSection className="flex w-full flex-col">
+        {titleBlock}
+        {body}
+      </FadeUpSection>
     </Section>
   )
 }
