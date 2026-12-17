@@ -403,7 +403,7 @@ export function ContactSection({ content, separateTitle = false }: { content: Si
       id="contact"
       framed
     >
-      <SectionRail index="04" label={content.contact.subtitle}>
+      <SectionRail>
         <div className="flex w-full flex-col">
           {titleBlock}
           <div aria-hidden className="h-[var(--section-gap)]" />
