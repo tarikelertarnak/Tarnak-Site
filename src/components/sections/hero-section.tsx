@@ -218,7 +218,13 @@ export function HeroSection({
             className="relative flex w-full min-w-0 flex-col md:col-span-5"
           >
             <SectionRailRule />
-            <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6">
+            {/*
+              2026-12-17 (Boss): İletişim satırlarını yatayda ~4 karakter büyüt.
+              Panel mevcut 5/12 kolonda 479px; `lg:w-[calc(100%+2rem)]` ile
+              sağa 32px (≈4 karakter) genişler, grid gap (lg:gap-12=48px)
+              bunu yutar — sol kolona taşma/çakışma olmaz.
+            */}
+            <div className="mt-4 w-full rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6 lg:w-[calc(100%+2rem)]">
               {stats.length > 0 && (
                 <dl className="mt-5 grid grid-cols-3 gap-3">
                   {stats.map(stat => (
