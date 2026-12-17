@@ -5,6 +5,7 @@ import type { CvDoc } from '@/lib/cv'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useT } from '@/components/locale-provider'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/components/ui/cn'
 import { ChevronDownIcon, DownloadIcon, EyeIcon } from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import { SplitButton } from '@/components/ui/split-button'
@@ -20,8 +21,9 @@ import { SplitButton } from '@/components/ui/split-button'
  */
 export function CvPicker({
   cvs,
+  wide = false,
   ...rest
-}: { cvs: CvDoc[] } & Omit<ButtonProps, 'href' | 'onClick' | 'children'>) {
+}: { cvs: CvDoc[], wide?: boolean } & Omit<ButtonProps, 'href' | 'onClick' | 'children'>) {
   const { t } = useT()
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
@@ -67,6 +69,7 @@ export function CvPicker({
     */
     return (
       <SplitButton
+        className={wide ? 'w-full' : undefined}
         parts={[
           {
             href,
@@ -90,13 +93,14 @@ export function CvPicker({
   }
 
   return (
-    <div ref={rootRef} className="relative flex flex-row">
+    <div ref={rootRef} className={cn('relative flex flex-row', wide && 'w-full')}>
       <Button
         {...rest}
         onClick={() => setOpen(o => !o)}
         startContent={rest.startContent ?? <EyeIcon size={18} />}
         endContent={<ChevronDownIcon size={14} />}
         aria-expanded={open}
+        className={cn(rest.className, wide && 'w-full justify-center')}
       >
         {label}
       </Button>

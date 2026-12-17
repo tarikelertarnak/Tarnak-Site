@@ -138,7 +138,7 @@ export function NowContactChannels({
       */}
       {cvs && cvs.length > 0 && (
         <div className="mb-4 flex w-full justify-center border-b border-foreground/10 pb-4">
-          <CvPicker cvs={cvs} color="primary" />
+          <CvPicker cvs={cvs} color="primary" wide />
         </div>
       )}
       <h2 className="text-lg font-semibold mb-2">
