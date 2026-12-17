@@ -59,10 +59,12 @@ describe('pROJELER ve signature rengi mavi', () => {
     expect(projects).not.toContain('border-signature')
   })
 
-  it('sectionRail mono etiketi de primary', () => {
+  it('sectionRail artık mono etiket/çizgi taşımıyor (Boss 2026-12-17)', () => {
     const rail = read('src/components/ui/section-rail.tsx')
-    expect(rail).toContain('text-primary')
+    // 01-04 / HAKKIMDA vb. etiket ve üst kural çizgisi her yerden kaldırıldı.
+    expect(rail).not.toContain('text-primary')
     expect(rail).not.toContain('text-signature')
+    expect(rail).not.toContain('SectionRailRule')
     expect(section).toContain('text-primary')
   })
 
