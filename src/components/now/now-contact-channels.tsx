@@ -124,8 +124,9 @@ export function NowContactChannels({
       className="flex items-center gap-2 rounded-lg border border-foreground/10 px-3 py-2 text-sm text-foreground/80 hover:bg-foreground/5 hover:text-primary transition-colors no-underline"
     >
       {IconFor(c.icon)}
-      <span className="min-w-0 truncate text-foreground">{c.label}</span>
-      <span className="text-[11px] text-foreground-500">{c.value}</span>
+      {/* 2026-12-17 (Boss): etiket SOLDA, değer SAĞDA yaslanır. */}
+      <span className="min-w-0 flex-1 truncate text-foreground">{c.label}</span>
+      <span className="shrink-0 text-right text-[11px] text-foreground-500">{c.value}</span>
     </a>
   )
 
@@ -136,8 +137,9 @@ export function NowContactChannels({
         (w + justify-center). `CvPicker` dil sayısına göre tek/split ya da
         aramalı combobox çizer; burada yalnızca konumu belirliyoruz.
       */}
+      {/* 2026-12-17 (Boss): CV altındaki border-b (hr) kaldırıldı. */}
       {cvs && cvs.length > 0 && (
-        <div className="mb-4 flex w-full justify-center border-b border-foreground/10 pb-4">
+        <div className="mb-4 flex w-full justify-center">
           <CvPicker cvs={cvs} color="primary" wide />
         </div>
       )}

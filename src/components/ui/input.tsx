@@ -85,27 +85,35 @@ export function Input({
           {required && <span className="text-danger"> *</span>}
         </label>
       )}
-      <LobeInput
-        id={inputId}
-        {...rest}
-        ref={inputRef}
-        required={required}
-        type={effectiveType}
-        variant={inputVariant}
-        className="form-control-box auth-input"
-        disabled={isDisabled}
-        value={value}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-          onChange?.(e)
-          onValueChange?.(e.target.value)
-        }}
-        maxLength={maxLength}
-        minLength={minLength}
-        placeholder={placeholder}
-        size={size === 'lg' ? 'large' : size === 'sm' ? 'small' : 'middle'}
-        onKeyDown={onKeyDown}
-        prefix={startContent}
-        suffix={
+      {/*
+        2026-12-17 (Boss): LobeUI `prefix` ikonu sarmalayıcıda, gerçek input'un
+        DIŞINDA çiziyordu (iconX < inputX). `startContent` varsa ikonu KENDİ
+        sarmalayıcımıza `absolute` koyup gerçek input'a `pl-10` veriyoruz —
+        böylece ikon her zaman kutunun İÇİNDE, yazıyla çakışmadan durur.
+        Button'lardaki `startContent` (başka bileşenler) etkilenmez.
+      */}
+      <div className={cn('relative w-full', Boolean(startContent) && 'input-with-start')}>
+        <LobeInput
+          id={inputId}
+          {...rest}
+          ref={inputRef}
+          required={required}
+          type={effectiveType}
+          variant={inputVariant}
+          className="form-control-box auth-input"
+          disabled={isDisabled}
+          value={value}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            onChange?.(e)
+            onValueChange?.(e.target.value)
+          }}
+          maxLength={maxLength}
+          minLength={minLength}
+          placeholder={placeholder}
+          size={size === 'lg' ? 'large' : size === 'sm' ? 'small' : 'middle'}
+          onKeyDown={onKeyDown}
+          prefix={undefined}
+          suffix={
           isPassword
             ? (
                 <button
@@ -124,12 +132,18 @@ export function Input({
                 endContent
               )
         }
-        aria-label={ariaLabel}
-        autoComplete={autoComplete}
-        pattern={pattern}
-        inputMode={inputMode}
-        data-invalid={isInvalid ? '' : undefined}
-      />
+          aria-label={ariaLabel}
+          autoComplete={autoComplete}
+          pattern={pattern}
+          inputMode={inputMode}
+          data-invalid={isInvalid ? '' : undefined}
+        />
+        {startContent && (
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50 [&_svg]:block">
+            {startContent}
+          </span>
+        )}
+      </div>
       {isInvalid && errorMessage && (
         <p className="text-xs text-danger">{errorMessage}</p>
       )}
