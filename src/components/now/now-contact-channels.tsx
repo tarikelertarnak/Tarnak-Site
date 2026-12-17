@@ -1,7 +1,10 @@
 'use client'
 
 import type { ContactSource } from '@/lib/contact-channels'
+import type { CvDoc } from '@/lib/cv'
 import { useT } from '@/components/locale-provider'
+import { CvPicker } from '@/components/ui/cv-picker'
+import { socialIcon } from '@/components/ui/icons'
 import { buildContactChannels } from '@/lib/contact-channels'
 
 function MailIcon({ size = 16 }: { size?: number }) {
@@ -88,7 +91,9 @@ function IconFor(icon: string) {
     case 'location':
       return <LocationIcon />
     default:
-      return <LinkIcon />
+      // Sosyal kanallar `mdi:github` vb. ile gelir — ortak `socialIcon`
+      // eşlemesini kullan, yoksa düz link ikonuna düş (bozuk kare ikon YOK).
+      return socialIcon(icon, 16) ?? <LinkIcon />
   }
 }
 
@@ -98,7 +103,13 @@ function IconFor(icon: string) {
  * `buildContactChannels` ile üretilir, burası yalnızca çizim + tıklama yapar
  * (ağ çağrısı YOK).
  */
-export function NowContactChannels({ content }: { content: ContactSource }) {
+export function NowContactChannels({
+  content,
+  cvs,
+}: {
+  content: ContactSource
+  cvs?: CvDoc[]
+}) {
   const { t } = useT()
   const channels = buildContactChannels(content, key => t(key))
 
@@ -120,6 +131,16 @@ export function NowContactChannels({ content }: { content: ContactSource }) {
 
   return (
     <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
+      {/*
+        CV butonu — İletişim Bilgileri kartının üstünde, tam yatay eksende
+        (w + justify-center). `CvPicker` dil sayısına göre tek/split ya da
+        aramalı combobox çizer; burada yalnızca konumu belirliyoruz.
+      */}
+      {cvs && cvs.length > 0 && (
+        <div className="mb-4 flex w-full justify-center border-b border-foreground/10 pb-4">
+          <CvPicker cvs={cvs} color="primary" />
+        </div>
+      )}
       <h2 className="text-lg font-semibold mb-2">
         <span className="text-foreground">İletişim Bilgileri</span>
       </h2>
