@@ -78,66 +78,83 @@ export function ContributionGraph({ calendar }: { calendar: ContributionCalendar
         </p>
       </div>
 
-      <div className="overflow-x-auto pb-1">
-        <div className="relative min-w-max">
-          {/* Ay şeridi — her etiket kapladığı hafta sayısı kadar geniş. */}
-          <div className="mb-1 flex" aria-hidden="true">
-            {months.map((segment, i) => (
-              <span
-                key={`${segment.label}-${i}`}
-                className="text-[10px] leading-none text-foreground-500"
-                style={{ width: segment.span * STEP }}
-              >
-                {segment.label}
-              </span>
-            ))}
-          </div>
+      {/*
+        2026-12-17 (Boss): karelerin üzerine gelince sayfa 33px kayıp titriyordu.
+        Kök neden: tooltip negatif `top` + `-translate-x-1/2` ile scroll
+        konteynerinin dışına taşıyor, scrollHeight artıyordu → scroll anchoring
+        bloğu kaydırıyordu. Çözüm: (1) içeriğe `pt-8` payı, (2) tooltip x/y
+        CLAMP'li — ne sola ne sağa ne yukarı taşar, (3) `overflow-y-hidden`.
+      */}
+      {/*
+        Tooltip bu relative sarmalayıcıda, scroll konteynerinin DIŞINDA durur:
+        hover'da scrollWidth/scrollHeight DEĞİŞMEZ → scroll anchoring / titreme
+        imkânsız. Yatay kaydırma yalnız ızgara katmanında, dikey kapalı.
+      */}
+      <div className="relative pb-1">
+        <div className="overflow-x-auto overflow-y-hidden pb-2">
+          <div className="min-w-max pt-8">
+            {/* Ay şeridi — her etiket kapladığı hafta sayısı kadar geniş. */}
+            <div className="mb-1 flex" aria-hidden="true">
+              {months.map((segment, i) => (
+                <span
+                  key={`${segment.label}-${i}`}
+                  className="text-[10px] leading-none text-foreground-500"
+                  style={{ width: segment.span * STEP }}
+                >
+                  {segment.label}
+                </span>
+              ))}
+            </div>
 
-          <div
-            className="grid"
-            style={{
-              gridTemplateRows: `repeat(${ROWS}, ${CELL}px)`,
-              gridAutoFlow: 'column',
-              gap: GAP,
-            }}
-            role="img"
-            aria-label={t('now.contributionsTitle')}
-            onMouseLeave={() => setHovered(null)}
-          >
-            {columns.flatMap((days, weekIndex) =>
-              days.map((day, dayIndex) => (
-                <ContributionCell
-                  key={`${weekIndex}-${dayIndex}`}
-                  day={day}
-                  max={max}
-                  week={weekIndex}
-                  row={dayIndex}
-                  active={day?.date === selected}
-                  onHover={setHovered}
-                  onSelect={setSelected}
-                />
-              )),
-            )}
-          </div>
-
-          {/* İpucu — hücrenin ÜSTÜNDE, ızgaraya göre konumlanır (layout okuması
-              yok; konum hafta/satır indeksinden hesaplanır). */}
-          {hovered && (
-            <span
-              data-testid="contribution-tooltip"
-              className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-lg"
+            <div
+              className="grid"
               style={{
-                left: hovered.week * STEP + CELL / 2,
-                top: hovered.day * STEP - 26,
+                gridTemplateRows: `repeat(${ROWS}, ${CELL}px)`,
+                gridAutoFlow: 'column',
+                gap: GAP,
               }}
+              role="img"
+              aria-label={t('now.contributionsTitle')}
+              onMouseLeave={() => setHovered(null)}
             >
-              {t(hovered.count === 1 ? 'now.contributionsOnOne' : 'now.contributionsOn', {
-                count: hovered.count,
-                date: formatHoverDate(hovered.date, locale),
-              })}
-            </span>
-          )}
+              {columns.flatMap((days, weekIndex) =>
+                days.map((day, dayIndex) => (
+                  <ContributionCell
+                    key={`${weekIndex}-${dayIndex}`}
+                    day={day}
+                    max={max}
+                    week={weekIndex}
+                    row={dayIndex}
+                    active={day?.date === selected}
+                    onHover={setHovered}
+                    onSelect={setSelected}
+                  />
+                )),
+              )}
+            </div>
+          </div>
         </div>
+
+        {/*
+          İpucu — scroll katmanının DIŞINDA, relative sarmalayıcıya bağlı.
+          Koordinatlar clamp'li: ne yukarı/sola ne sağa taşar → hover'da
+          scrollHeight/scrollWidth DEĞİŞMEZ, titreme/sayfa kayması YOK.
+        */}
+        {hovered && (
+          <span
+            data-testid="contribution-tooltip"
+            className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-lg"
+            style={{
+              left: Math.max(56, hovered.week * STEP + CELL / 2),
+              top: hovered.day * STEP + CELL + 6,
+            }}
+          >
+            {t(hovered.count === 1 ? 'now.contributionsOnOne' : 'now.contributionsOn', {
+              count: hovered.count,
+              date: formatHoverDate(hovered.date, locale),
+            })}
+          </span>
+        )}
       </div>
 
       {/* Efsane — GitHub düzeni: "Less [5 kutu] More" */}
