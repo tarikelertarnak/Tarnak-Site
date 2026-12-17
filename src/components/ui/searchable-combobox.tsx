@@ -150,14 +150,21 @@ setOpen(false)
           Önceki `rounded-full border px-3 text-xs` ve sonraki elle
           `rounded-lg px-4 text-sm` denemeleri yerine ölçülmüş değer.
         */
-        className={`${HERO_BTN_TRIGGER} cursor-pointer overflow-hidden`}
+        /*
+          2026-12-17 (Boss): "All Tags" yazısındaki 'g' kuyruğu kesiliyordu.
+          Kök: `leading-none` (line-height:1) + `truncate` (overflow:hidden)
+          descender'ı kırpıyordu. `leading-normal` + `overflow-visible` ile
+          düzeltildi; max-w truncate yine uzun seçimleri sınırlar, buton
+          yüksekliği sabit 40px olduğu için taşma olmaz.
+        */
+        className={`${HERO_BTN_TRIGGER} cursor-pointer overflow-visible`}
       >
         {selectedOption?.icon && (
           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
             {selectedOption.icon}
           </span>
         )}
-        <span className="max-w-[12rem] truncate leading-none">{triggerText}</span>
+        <span className="max-w-[12rem] truncate leading-normal">{triggerText}</span>
         {multiple && (badge ?? 0) > 0 && (
           <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
             {badge}

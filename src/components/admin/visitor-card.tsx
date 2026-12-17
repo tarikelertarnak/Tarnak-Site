@@ -4,11 +4,23 @@ import { Icon } from '@iconify/react'
 import { useEffect, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 
+interface VisitorEntry {
+  visitorId: string
+  name: string
+  handle: string | null
+  avatar: string | null
+  signedIn: boolean
+  path: string | null
+  day: string
+  seenAt: string | null
+}
+
 interface VisitorStats {
   today: number | null
   last7: number | null
   last30: number | null
   total: number | null
+  visitors?: VisitorEntry[]
 }
 
 /**
@@ -108,6 +120,50 @@ export function VisitorCard() {
               {error && (
                 <p className="mt-1 text-[10px] text-danger">{error}</p>
               )}
+
+              {/* 2026-12-17 (Boss): "girenler kim?" — son ziyaretçi listesi. */}
+              <div className="mt-2 border-t border-foreground/10 pt-2">
+                <p className="mb-1 text-[11px] font-medium text-foreground/60">
+                  Son ziyaretçiler
+                </p>
+                {!stats?.visitors || stats.visitors.length === 0
+                  ? (
+                      <p className="py-1 text-center text-[10px] text-foreground/40">
+                        Henüz kayıt yok (visits tablosu boş/eksik)
+                      </p>
+                    )
+                  : (
+                      <ul className="flex max-h-40 flex-col divide-y divide-foreground/10 overflow-y-auto">
+                        {stats.visitors.map(v => (
+                          <li key={v.visitorId} className="flex items-center gap-2 py-1 text-[11px]">
+                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
+                              {v.avatar
+                                ? <img src={v.avatar} alt="" className="h-5 w-5 rounded-full object-cover" />
+                                : (v.name.slice(0, 1).toUpperCase())}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-foreground" title={v.name}>
+                              {v.name}
+                              {v.handle && (
+                                <span className="ml-1 text-foreground/40">
+@
+{v.handle}
+</span>
+                              )}
+                            </span>
+                            {!v.signedIn && (
+                              <span className="shrink-0 rounded bg-foreground/10 px-1 text-[9px] text-foreground/50">
+                                misafir
+                              </span>
+                            )}
+                            <span className="shrink-0 truncate text-foreground/40" title={v.path ?? ''}>
+                              {v.path ?? '—'}
+                            </span>
+                            <span className="shrink-0 text-foreground/40">{v.day}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+              </div>
             </>
           )}
     </div>

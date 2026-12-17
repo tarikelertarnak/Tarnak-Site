@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { BreadcrumbJsonLd } from '@/components/breadcrumb'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { RememberListPath } from '@/components/remember-list-path'
 import { BlogSection } from '@/components/sections/blog-section'
 import { getPosts } from '@/lib/blog'

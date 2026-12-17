@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ProjectItem } from '@/lib/content'
-import { Breadcrumb, BreadcrumbJsonLd } from '@/components/breadcrumb'
+import { Breadcrumb } from '@/components/breadcrumb'
+import { BreadcrumbJsonLd } from '@/components/breadcrumb-json-ld'
 import { CodeCopyEnhancer } from '@/components/code-copy-enhancer'
 import { FadeUpSection } from '@/components/fade-up-section'
 import { RepoVisitCounter } from '@/components/github/repo-visit-counter'

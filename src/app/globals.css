@@ -709,6 +709,31 @@ html[data-theme='light'] {
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
+/* 2026-12-17 (Boss): ikonlu arama alanlarında prefix/clear ikon yazının
+   ÜSTÜNE biniyordu. Kök: yukarıdaki `padding: 8px 12px !important`,
+   Tailwind `pl-7/pl-8/pr-7/pr-8`'i eziyordu → yazı 12px'de, ikon ~10px'de.
+   Bu sınıflar GERÇEKTEN eklenmişse padding'i onurlandır (aynı özgüllük,
+   aşağıda → son eşleşen kazanır). */
+.form-control-search.pl-7:is(input, textarea, select),
+.form-control-search.pl-7 input:not([type='checkbox']):not([type='radio']) {
+  padding-left: 1.75rem !important;
+}
+
+.form-control-search.pl-8:is(input, textarea, select),
+.form-control-search.pl-8 input:not([type='checkbox']):not([type='radio']) {
+  padding-left: 2rem !important;
+}
+
+.form-control-search.pr-7:is(input, textarea, select),
+.form-control-search.pr-7 input:not([type='checkbox']):not([type='radio']) {
+  padding-right: 1.75rem !important;
+}
+
+.form-control-search.pr-8:is(input, textarea, select),
+.form-control-search.pr-8 input:not([type='checkbox']):not([type='radio']) {
+  padding-right: 2rem !important;
+}
+
 /* `.form-control-search` paddingi 8px/12px, yüksekliği içeriğe bağlı.
    İletişim formundaki ham <select> gibi tam boyut alanlarda 41px çiziliyor;
    o alan `.form-control` sözleşmesine alınır (12px/16px, 48px). */

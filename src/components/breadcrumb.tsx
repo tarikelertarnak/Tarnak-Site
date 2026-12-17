@@ -2,36 +2,6 @@
 
 import type { BreadcrumbItem, CrumbsI18n } from '@/lib/breadcrumb'
 import { useT } from '@/components/locale-provider'
-import { siteUrl } from '@/lib/site-url'
-
-/**
- * BreadcrumbList JSON-LD (sunucu — SEO bilinçli sınır, TR kalır).
- *
- * Görünen `Breadcrumb` artık `CrumbsI18n` (labelKey) alıyor; JSON-LD
- * ise çözülmüş `BreadcrumbItem` bekler. Çağıran `resolveCrumbs` ile
- * çevirir (statik TR).
- */
-export function BreadcrumbJsonLd({ items }: { items: BreadcrumbItem[] }) {
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    'itemListElement': items.map((item, i) => ({
-      '@type': 'ListItem',
-      'position': i + 1,
-      'name': item.label,
-      'item': siteUrl(item.href),
-    })),
-  }
-  return (
-    <script
-      type="application/ld+json"
-      // JSON-LD veri bloğu; admin/içerik kaynaklı `<` kaçırılır.
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
-      }}
-    />
-  )
-}
 
 /** `labelKey` → görünen etiket. `__raw:` ön ekli değer kullanıcı verisidir. */
 function labelOf(item: CrumbsI18n, t: (k: string) => string): string {
