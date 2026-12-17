@@ -734,6 +734,18 @@ html[data-theme='light'] {
   padding-right: 2rem !important;
 }
 
+/* 2026-12-17 (Boss): LobeUI `prefix` ikonu gerçek input'un DIŞINDA
+   çiziyordu (Projelerde/Yazılarda ara). Input bileşeni artık `startContent`
+   varsa ikonu kendi sarmalayıcısına absolute koyuyor; gerçek input'un sol
+   padding'i 40px olur (ikon left-12px + 16px = 28px, +12px nefes payı). */
+.input-with-start .form-control-box input,
+.input-with-start
+  .form-control-box
+  input:not([type='checkbox']):not([type='radio']),
+.input-with-start input:not([type='checkbox']):not([type='radio']) {
+  padding-left: 40px !important;
+}
+
 /* `.form-control-search` paddingi 8px/12px, yüksekliği içeriğe bağlı.
    İletişim formundaki ham <select> gibi tam boyut alanlarda 41px çiziliyor;
    o alan `.form-control` sözleşmesine alınır (12px/16px, 48px). */

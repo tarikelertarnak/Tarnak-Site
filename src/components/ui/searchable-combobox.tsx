@@ -196,7 +196,13 @@ setOpen(false)
                   onChange={e => setQ(e.target.value)}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className="form-control-search"
+                  /*
+                    2026-12-17 (Boss): All Tags/Sırala/Filtre aramalarında
+                    ikon yazının üstüne biniyordu — Contact'ta `pl-8` vardı,
+                    burada yoktu. `pl-8 pr-8` ile ikon ve yazı ayrılır
+                    (globals.css'teki pl-8/pr-8 kuralı padding'i onurlandırır).
+                  */
+                  className="form-control-search pl-8 pr-8"
                 />
                 {q && (
                   <button

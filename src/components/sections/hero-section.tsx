@@ -40,7 +40,6 @@ import {
   UserPlusIcon,
 } from '@/components/ui/icons'
 import { Section } from '@/components/ui/section'
-import { SectionRailRule } from '@/components/ui/section-rail-rule'
 import { getGithubStats } from '@/lib/github-snapshot'
 import { heroScrollTop } from '@/lib/hero-scroll'
 import { parsePhase6 } from '@/lib/phase6'
@@ -140,17 +139,11 @@ export function HeroSection({
         >
           {/* SOL KOLON (7) — kompakt kimlik, tek aksiyon, metin linkleri */}
           <div className="flex min-w-0 flex-col md:col-span-7">
+            {/*
+              2026-12-17 (Boss): "00 / FIELD NOTES" ve "TARIK · TARNAK"
+              meta etiketleri KALDIRILDI. Yalnızca müsaitlik rozeti kalır.
+            */}
             <motion.div variants={item} className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <p aria-hidden="true" className="meta-label text-note">
-                <span className="text-primary">00</span>
-                {' / '}
-                FIELD NOTES
-              </p>
-              <p aria-hidden="true" className="meta-label text-note">
-                {content.profile.firstName}
-                {' · '}
-                {content.profile.nickname}
-              </p>
               <AvailabilityBadge data={phase6?.availability} />
             </motion.div>
 
@@ -217,7 +210,7 @@ export function HeroSection({
             aria-label="Field notes"
             className="relative flex w-full min-w-0 flex-col md:col-span-5"
           >
-            <SectionRailRule />
+            {/* 2026-12-17 (Boss): üstteki SectionRailRule (hr çizgisi) kaldırıldı. */}
             {/*
               2026-12-17 (Boss): İletişim satırlarını yatayda ~4 karakter büyüt.
               Panel mevcut 5/12 kolonda genişler; `lg:w-[calc(100%+2rem)]`
@@ -246,7 +239,8 @@ export function HeroSection({
                 ALTINDA, eskiden GitHub ↗ / Instagram ↗ / LinkedIn ↗ bloğunun
                 durduğu yerde (Boss 2026-12-17 düzeltmesi).
               */}
-              <div className="mt-5 border-t border-[var(--trule)] pt-4">
+              {/* 2026-12-17 (Boss): üstteki border-t (hr) kaldırıldı. */}
+              <div className="mt-5">
                 <NowContactChannels content={content} cvs={cvs} />
               </div>
             </div>
