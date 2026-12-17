@@ -7,8 +7,8 @@
  *   · Sol (7/12): kompakt kimlik bloğu — mono dosya no, H1, tagline,
  *     TEK mavi birincil aksiyon + 3 metin linki, ince kural.
  *   · Sağ (5/12): "FIELD NOTES / NOW" paneli — gerçek `phase6.now`,
- *     `content.hero.stats`, profil ve sosyal alanlarından beslenen
- *     metadata satırları. `md` üstü her viewport'ta GÖRÜNÜR (958px dahil).
+ *     `content.hero.stats` ve İletişim Bilgileri kartı (`NowContactChannels`,
+ *     istatistiklerin altında). `md` üstü her viewport'ta GÖRÜNÜR (958px dahil).
  *
  * Sözleşmeler:
  *   · Mavi buton (AGENTS.md §8) ve H1/tagline/typewriter korunur.
@@ -125,7 +125,6 @@ export function HeroSection({
         .map(([key, items]) => ({ key, value: items[0] }))
     : []
   const stats = (content.hero.stats ?? []).filter(s => s?.label && s?.value).slice(0, 3)
-  const socials = (content.social ?? []).filter(s => s?.href).slice(0, 3)
 
   return (
     <Section className="hero-note min-h-[100svh] flex-col overflow-hidden pt-16 pb-10 sm:pt-20">
@@ -240,17 +239,6 @@ export function HeroSection({
                 </p>
               )}
 
-              {/*
-                İletişim Bilgileri — panelin EN ÜSTÜNDE, giriş paragrafından
-                sonra ve `01 / Learning` satırlarından ÖNCE (Boss 2026-12-17).
-                Eskiden sayfanın aşağısındaki NOW bölümünde yanlış yerdeydi.
-                Alttaki GitHub ↗ / Instagram ↗ / LinkedIn ↗ bloğu bilinçli
-                olarak yerinde kalır.
-              */}
-              <div className="mt-4 border-b border-[var(--trule)] pb-4">
-                <NowContactChannels content={content} />
-              </div>
-
               {nowRows.map((row, i) => (
                 <div key={row.key} className="note-row mt-4 border-b border-[var(--trule)] pb-4">
                   <p className="meta-label text-note">
@@ -275,23 +263,14 @@ export function HeroSection({
                 </dl>
               )}
 
-              {socials.length > 0 && (
-                <ul className="mt-5 flex flex-col">
-                  {socials.map(social => (
-                    <li key={social.href}>
-                      <a
-                        href={social.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="note-row flex items-center justify-between gap-3 border-t border-[var(--trule)] py-2 text-sm text-foreground/75 no-underline transition-colors hover:text-primary"
-                      >
-                        <span>{social.name}</span>
-                        <span aria-hidden="true" className="meta-label text-note">↗</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {/*
+                İletişim Bilgileri — Projects/Technologies/Focus istatistiklerinin
+                ALTINDA, eskiden GitHub ↗ / Instagram ↗ / LinkedIn ↗ bloğunun
+                durduğu yerde (Boss 2026-12-17 düzeltmesi).
+              */}
+              <div className="mt-5 border-t border-[var(--trule)] pt-4">
+                <NowContactChannels content={content} />
+              </div>
             </div>
 
             {/* Görsel quick-nav sözleşmesi: kaynakta 5 href + CvPicker sırayla durur.
