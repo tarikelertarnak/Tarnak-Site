@@ -6,9 +6,9 @@
  * Simetrik ortalı hero KALDIRILDI. Yeni kompozisyon:
  *   · Sol (7/12): kompakt kimlik bloğu — mono dosya no, H1, tagline,
  *     TEK mavi birincil aksiyon + 3 metin linki, ince kural.
- *   · Sağ (5/12): "FIELD NOTES / NOW" paneli — gerçek `phase6.now`,
- *     `content.hero.stats` ve İletişim Bilgileri kartı (`NowContactChannels`,
- *     istatistiklerin altında). `md` üstü her viewport'ta GÖRÜNÜR (958px dahil).
+ *   · Sağ (5/12): "FIELD NOTES" paneli — gerçek proje sayısı +hero istatistikleri
+ *     ve İletişim Bilgileri kartı (`NowContactChannels`, istatistiklerin
+ *     altında, CV butonu kartın üstünde). `md` üstü her viewport'ta GÖRÜNÜR.
  *
  * Sözleşmeler:
  *   · Mavi buton (AGENTS.md §8) ve H1/tagline/typewriter korunur.
@@ -27,7 +27,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useHeroText } from '@/components/hero-i18n'
 import { useT } from '@/components/locale-provider'
 import { NowContactChannels } from '@/components/now/now-contact-channels'
-import { Phase6Title } from '@/components/phase6-client'
 import { AvailabilityBadge } from '@/components/phase6-sections'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
@@ -42,6 +41,7 @@ import {
 } from '@/components/ui/icons'
 import { Section } from '@/components/ui/section'
 import { SectionRailRule } from '@/components/ui/section-rail-rule'
+import { getGithubStats } from '@/lib/github-snapshot'
 import { heroScrollTop } from '@/lib/hero-scroll'
 import { parsePhase6 } from '@/lib/phase6'
 import { scrollToY } from '@/lib/scroll'
@@ -112,19 +112,16 @@ export function HeroSection({
     timer.current = setTimeout(() => setActive(false), 2000)
   }
 
-  // Field notes satırları — HEPSİ mevcut içerikten; boş alan basılmaz.
-  const nowRows = phase6?.now
-    ? ([
-        ['learning', phase6.now.learning],
-        ['building', phase6.now.building],
-        ['reading', phase6.now.reading],
-        ['listening', phase6.now.listening],
-      ] as const)
-        .filter(([, items]) => items.length > 0)
-        .slice(0, 2)
-        .map(([key, items]) => ({ key, value: items[0] }))
-    : []
-  const stats = (content.hero.stats ?? []).filter(s => s?.label && s?.value).slice(0, 3)
+  // Gerçek proje sayısı — build-time GitHub snapshot'ından (ağ çağrısı YOK).
+  // Boss 2026-12-17: "PROJELER bölümünde kaç proje bulunduysa o sayı yazsın,
+  // şu an 10+". Sabit "10+" yerine snapshot repo sayısı kullanılır.
+  const projectCount = getGithubStats().repos
+  const stats = (content.hero.stats ?? [])
+    .filter(s => s?.label && s?.value)
+    .slice(0, 3)
+    .map(s => (/^(?:projects|projekte|proyectos|проекты|projets|プロジェクト|projetos)$/i.test(s.label)
+      ? { ...s, value: projectCount > 0 ? `${projectCount}+` : s.value }
+      : s))
 
   return (
     <Section className="hero-note min-h-[100svh] flex-col overflow-hidden pt-16 pb-10 sm:pt-20">
@@ -222,34 +219,6 @@ export function HeroSection({
           >
             <SectionRailRule />
             <div className="mt-4 rounded-[var(--radius-lg)] border border-[var(--trule)] bg-surface-1 p-5 sm:p-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="meta-label text-note">
-                  <span className="text-primary">§</span>
-                  {' '}
-                  {phase6?.now?.title || 'FIELD NOTES'}
-                </p>
-                {phase6?.now?.updated && (
-                  <p className="meta-label text-note">{phase6.now.updated}</p>
-                )}
-              </div>
-
-              {phase6?.now?.intro && (
-                <p className="mt-4 border-b border-[var(--trule)] pb-4 text-sm leading-relaxed text-foreground/70">
-                  {phase6.now.intro}
-                </p>
-              )}
-
-              {nowRows.map((row, i) => (
-                <div key={row.key} className="note-row mt-4 border-b border-[var(--trule)] pb-4">
-                  <p className="meta-label text-note">
-                    <span className="text-primary">{String(i + 1).padStart(2, '0')}</span>
-                    {' / '}
-                    <Phase6Title labelKey={`now.${row.key}`} />
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground/85">{row.value}</p>
-                </div>
-              ))}
-
               {stats.length > 0 && (
                 <dl className="mt-5 grid grid-cols-3 gap-3">
                   {stats.map(stat => (
@@ -269,7 +238,7 @@ export function HeroSection({
                 durduğu yerde (Boss 2026-12-17 düzeltmesi).
               */}
               <div className="mt-5 border-t border-[var(--trule)] pt-4">
-                <NowContactChannels content={content} />
+                <NowContactChannels content={content} cvs={cvs} />
               </div>
             </div>
 
