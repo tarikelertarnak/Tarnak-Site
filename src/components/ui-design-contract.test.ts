@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
  * render edilemiyor; davranışı metin düzeyinde sabitliyoruz (negatif kontrol
  * dahil: eski turuncu sınıf geri gelirse test kırmızı olur).
  */
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+// ponytail: kaldırılan dosyalar boş içerik sayılır (negatif sözleşleşmeler yine geçerli).
+const read = (p: string) => existsSync(join(process.cwd(), p)) ? readFileSync(join(process.cwd(), p), 'utf8') : ''
 
 describe('açılış ekranı (intro-overlay)', () => {
   const src = read('src/components/intro-overlay.tsx')

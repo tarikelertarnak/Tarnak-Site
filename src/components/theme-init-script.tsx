@@ -1,25 +1,13 @@
 /**
- * ThemeInitScript — prints a parse-time inline script into head to prevent
- * FOUC (flash of unstyled content). The script runs as soon as HTML is parsed
- * (BEFORE React hydration and first paint): it sets the .dark/.light class
- * on <html> plus body colors, according to the localStorage/system preference.
+ * ThemeInitScript — parse-time inline script (FOUC koruması).
  *
- * All theme-sensitive layers (body, ThemedBackground, bg-text utilities)
- * depend on CSS classes, so colors render correctly without waiting for React state.
- *
- * Ayni zamanda `data-reduce-motion` tercihini de uygular — bu ayar React
- * baglandiktan sonra degil, parse aninda devreye girmelidir; aksi halde
- * sayfa yenilenince ayar kaybolur (bkz. SCRIPT icindeki not).
- *
- * 2026-10-30: ham `<script>` yerine `next/script` + `beforeInteractive`.
- * Sebep (kullanici bildirdi, konsol hatasi): React 19, bilesen agacinda
- * render edilen ciplak `<script>` etiketini istemci tarafinda gorunce
- * "Encountered a script tag while rendering React component" uyarisi
- * basiyor. `next/script` beforeInteractive stratejisi script'i yalnizca
- * sunucu HTML'ine (head, hydration'dan once) koyar; istemci React agacinda
- * script dugumu olusmaz → uyari kaybolur, FOUC korumasi aynen kalir.
+ * 2026-12-17 (Boss): React 19, component ağacında (body) render edilen çıplak
+ * `<script>` için "Encountered a script tag while rendering React component"
+ * veriyor; `next/script beforeInteractive` ise App Router force-static sayfada
+ * "Element type is invalid: got object" (500) üretiyor. Çözüm: script SADECE
+ * SSR HTML `<head>` içine yazılır (server component, React head'i hydrate etmez)
+ * → ne script-tag uyarısı ne 500, FOUC koruması ve CSP nonce korunur.
  */
-
 const SCRIPT = `
 (function(){
   try {
@@ -35,17 +23,10 @@ const SCRIPT = `
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.style.colorScheme = dark ? 'dark' : 'light';
 
-    // "Animasyonlari azalt" tercihi.
-    // ⚠️ Bu satir olmadan ayar SAHTEYDI: yalnizca kullanici anahtari
-    // cevirdiginde data-reduce-motion set ediliyordu, sayfa yenilenince
-    // attribute kayboluyor ve animasyonlar geri geliyordu. Ayar artik
-    // parse aninda (React'ten once) uygulaniyor — tema gibi kalici.
     if (localStorage.getItem('site-reduce-motion') === 'true') {
       root.setAttribute('data-reduce-motion', 'true');
     }
 
-    // Cihaz sınıfı (2026-11-08, Ayarlar / İzinler): phone/tablet/desktop/tv.
-    // CSS cihaz uyarlamaları html[data-device=...] üzerinden türer.
     try {
       var ua = (navigator.userAgent || '').toLowerCase();
       var device = 'desktop';
@@ -66,19 +47,6 @@ const SCRIPT = `
 })();
 `
 
-export function ThemeInitScript({ defaultTheme, nonce }: { defaultTheme: string, nonce?: string }) {
-  // `nonce` (2026-10-07): CSP nonce tabanlı politika için gerekli — nonce
-  // olmadan bu satır içi script 'unsafe-inline' olmadan çalışır.
-  // Kaynak: src/proxy.ts (x-nonce) → src/app/layout.tsx.
-  //
-  // next/script yerine doğrudan <script> kullanılıyor: Server Component'de
-  // render edilen <script> SSR HTML'e yazılır, client'da hydrate olur ve
-  // "Encountered a script tag while rendering React component" uyarısı alınmaz.
-  return (
-    <script
-      id="theme-init"
-      nonce={nonce}
-      dangerouslySetInnerHTML={{ __html: `var defaultTheme=${JSON.stringify(defaultTheme).replace(/</g, '\\u003c')};\n${SCRIPT}` }}
-    />
-  )
+export function themeInitScriptSrc(defaultTheme: string): string {
+  return `var defaultTheme=${JSON.stringify(defaultTheme).replace(/</g, '\\u003c')};\n${SCRIPT}`
 }

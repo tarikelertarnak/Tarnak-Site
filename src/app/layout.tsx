@@ -16,7 +16,7 @@ import { ShortcutHelp } from '@/components/shortcut-help'
 import { GLOBAL_SHORTCUTS, Shortcuts } from '@/components/shortcuts'
 import { Sidebar } from '@/components/sidebar'
 import { SkipLink } from '@/components/skip-link'
-import { ThemeInitScript } from '@/components/theme-init-script'
+import { themeInitScriptSrc } from '@/components/theme-init-script'
 import { TopBar } from '@/components/top-bar'
 import { VisitTracker } from '@/components/visit-tracker'
 import { VisualEditor } from '@/components/visual-editor'
@@ -249,6 +249,20 @@ export default async function RootLayout({
       data-theme={initialThemeData}
       data-scroll-behavior="smooth"
     >
+      {/*
+        2026-12-17 (Boss): tema/cihaz/azaltılmış-hareket script'i BURADA, `<head>`
+        içinde raw <script> olarak durur. React `<head>`'i hydrate etmediği için
+        "Encountered a script tag while rendering React component" uyarısı OLMAZ;
+        `next/script beforeInteractive` ise force-static ana sayfada 500 veriyordu.
+        SSR HTML'e parse anında yazılır — FOUC koruması ve CSP nonce korunur.
+      */}
+      <head>
+        <script
+          id="theme-init"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: themeInitScriptSrc(safeDefaultTheme) }}
+        />
+      </head>
       {/* `suppressHydrationWarning` (2026-10-06):
           React konsoluna düşen "A tree hydrated but some attributes of the
           server rendered HTML didn't match" hatasının KESİN kaynağı ölçüldü:
@@ -331,7 +345,6 @@ export default async function RootLayout({
               .replace(/</g, '\\u003c'),
           }}
         />
-        <ThemeInitScript defaultTheme={safeDefaultTheme} nonce={nonce} />
         {/*
           SIRA (2026-10-30, kullanıcı konsol hatası: "Hydration failed …
           server rendered <div class="ant-app"> / client rendered <style

@@ -7,7 +7,6 @@ import { ProjectsGrid } from '@/components/projects/projects-grid'
 import { Button } from '@/components/ui/button'
 import { ArrowUpRightIcon, FolderIcon, GithubIcon } from '@/components/ui/icons'
 import { Section } from '@/components/ui/section'
-import { SectionRail } from '@/components/ui/section-rail'
 
 export function ProjectsSection({
   content,
@@ -20,8 +19,7 @@ export function ProjectsSection({
 
   return (
     <Section className="flex-col pt-[var(--section-space)]" id="projects" framed>
-      <SectionRail>
-        <FadeUpSection className="flex w-full flex-col items-center">
+      <FadeUpSection className="flex w-full flex-col items-center">
           <div className="flex flex-col items-center gap-2 text-center">
             <h2 className="inline-flex items-center gap-4 border-b-4 border-primary pb-3 text-3xl font-black uppercase tracking-tight text-primary sm:text-4xl lg:text-5xl">
               <FolderIcon size={36} className="inline-block" />
@@ -70,7 +68,6 @@ export function ProjectsSection({
           projects={content.projects.items}
           githubUsername={githubUsername}
         />
-      </SectionRail>
     </Section>
   )
 }
