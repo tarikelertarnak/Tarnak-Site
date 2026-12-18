@@ -86,7 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // SEO'yu degil paylaşım kartını bozuyordu. `keywords` alani tamamen
   // silindi (aşağıda metadata'ya da girdi).
   const description
-    = 'Tarık Eler (Tarnak) — web developer ve içerik üretici. Next.js, TypeScript ve yapay zeka ile modern web projeleri geliştiriyorum.'
+    = 'Tarık Eler (Tarnak) — web developer and content creator. I build modern web projects with Next.js, TypeScript and AI.'
 
   return {
     metadataBase: new URL(SITE_URL),

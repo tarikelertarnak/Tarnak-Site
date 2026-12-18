@@ -78,7 +78,7 @@ export default async function AboutPage() {
   return (
     <div className="relative min-h-screen w-full">
       <main id="main" className="w-full">
-        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/about'], k => t('tr', k))} />
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/about'], k => t('en', k))} />
         {/* AEO: tanım ilk cümlede, görünür metin ve meta aynı kaynaktan. */}
         {aboutDescription && (
           <p className="mx-auto max-w-3xl px-4 pt-20 text-center text-sm text-foreground-600 sm:text-base">

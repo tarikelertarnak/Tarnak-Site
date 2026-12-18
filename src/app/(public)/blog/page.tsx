@@ -56,7 +56,7 @@ export default async function BlogPage() {
           (Lighthouse: "Document does not have a main landmark") → normal blok.
           İç `div` zaten boşluk/margin'ı taşıdığı için düzen değişmez. */}
       <main id="main" className="w-full">
-        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/blog'], k => t('tr', k))} />
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/blog'], k => t('en', k))} />
         {/*
           ÜST BOŞLUK (2026-10-13, breadcrumb kaldırıldı): BlogSection'ın
           kendi `pt-16 sm:pt-24 lg:pt-32`'si + `framed` iç dolgusu

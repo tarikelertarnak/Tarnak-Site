@@ -34,7 +34,7 @@ import { kanalVideolari } from '@/lib/youtube'
 export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
-  description: 'Tarık Eler (Tarnak) — web developer ve içerik üretici. Next.js, TypeScript ve yapay zeka ile modern web projeleri geliştiriyorum.',
+  description: 'Tarık Eler (Tarnak) — web developer and content creator. I build modern web projects with Next.js, TypeScript and AI.',
 }
 
 export default async function Page() {

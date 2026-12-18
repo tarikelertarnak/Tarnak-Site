@@ -144,7 +144,7 @@ export function NowContactChannels({
         </div>
       )}
       <h2 className="text-lg font-semibold mb-2">
-        <span className="text-foreground">İletişim Bilgileri</span>
+        <span className="text-foreground">{t('contact.quickMenu')}</span>
       </h2>
       {byKind.email?.map(renderChannel)}
       {byKind.phone?.map(renderChannel)}

@@ -34,7 +34,7 @@ export default async function ContactPage() {
       <main id="main" className="w-full">
         {/* Görünür Breadcrumb KALDIRILDI (2026-11-08, kullanıcı isteği).
             JSON-LD BreadcrumbList SEO için görünmeden kalır. */}
-        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/contact'], k => t('tr', k))} />
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/contact'], k => t('en', k))} />
         <ContactSection content={content} separateTitle />
       </main>
     </div>

@@ -1,11 +1,11 @@
 {
   "hero": {
     "name": "Tarık Eler",
-    "tagline": "Yazılımcı & Sistem Mimarı",
+    "tagline": "Developer & Systems Architect",
     "badge": "",
     "description": "",
-    "exploreLabel": "Projeleri Keşfet",
-    "connectLabel": "İletişime Geç",
+    "exploreLabel": "Explore Projects",
+    "connectLabel": "Get in Touch",
     "emoji": "",
     "stats": [
       {
@@ -32,7 +32,7 @@
     "githubRepo": "https://github.com/tarikelertarnak/TARIKELER-TARNAK",
     "items": [
       {
-        "title": "Projeler",
+        "title": "Projects",
         "href": "/projects"
       },
       {
@@ -40,11 +40,11 @@
         "href": "/blog"
       },
       {
-        "title": "Sohbet",
+        "title": "Chat",
         "href": "/chat"
       },
       {
-        "title": "İletişim",
+        "title": "Contact",
         "href": "/contact/"
       }
     ]
@@ -82,7 +82,7 @@
       "name": "Discord Channel",
       "href": "https://discord.gg/Fp8WbUw4KB",
       "icon": "mdi:discord",
-      "label": "Discord Grup",
+      "label": "Discord Group",
       "value": "Tarnak"
     },
     {
@@ -94,13 +94,13 @@
     }
   ],
   "about": {
-    "subtitle": "HAKKIMDA",
-    "title": "Dünyama Kısa Bir Bakış",
+    "subtitle": "ABOUT",
+    "title": "A Quick Look at My World",
     "description": "",
-    "whoTitle": "Ben Kimim?",
-    "whoText": "Kod yazmayı ve ürün geliştirmeyi seven bir web geliştiriciyim. Web geliştirme, tasarım ve teknoloji benim için bir tutku. Kendimi geliştiren her şeyi yapmaktan hoşlanıyorum.",
-    "toolboxTitle": "Araç Çantam",
-    "toolboxDescription": "Projeler ve siteler geliştirirken kullandığım teknolojiler.",
+    "whoTitle": "Who Am I?",
+    "whoText": "I'm a web developer who loves writing code and building products. Web development, design, and technology are my passion. I enjoy doing everything that helps me grow.",
+    "toolboxTitle": "My Toolbox",
+    "toolboxDescription": "Technologies I use when building projects and websites.",
     "toolbox": [
       {
         "label": "HTML",
@@ -139,37 +139,37 @@
         "href": "https://www.postgresql.org/docs/current/sql.html"
       }
     ],
-    "beyondTitle": "Kodun Ötesinde",
-    "beyondDescription": "Kod yazmadığım zamanlarda neler yaptığımı, ilgi alanlarımı ve hobilerimi keşfet.",
+    "beyondTitle": "Beyond Code",
+    "beyondDescription": "Discover what I do when I'm not coding — my interests and hobbies.",
     "interests": [
       {
-        "label": "Koşmak",
+        "label": "Running",
         "icon": "simple-icons:runkeeper",
-        "content": "Doğada ve pistlerde koşmak, zihni ferahlatıyor ve energimi yeniliyor."
+        "content": "Running in nature and on tracks clears my mind and renews my energy."
       },
       {
-        "label": "Müzik Dinlemek",
+        "label": "Listening to Music",
         "icon": "simple-icons:musicbrainz",
-        "content": "Çeşitli türlerde müzik dinlemek, kod yazarken odaklanmamı sağlıyor."
+        "content": "Listening to various genres of music helps me focus while coding."
       },
       {
-        "label": "Yapay Zeka",
+        "label": "Artificial Intelligence",
         "icon": "mdi:creation",
-        "content": "Yapay zeka ile geliştirdiğim projeler üzerine çalışmayı, yeni modeller ve araçları denemeyi seviyorum."
+        "content": "I love working on AI-powered projects, experimenting with new models and tools."
       }
     ],
     "securityTitle": "",
     "securityText": "",
     "securityTools": [],
-    "teamTitle": "EKİBİMİZ",
+    "teamTitle": "OUR TEAM",
     "team": [
       {
         "name": "TARIKELER",
-        "role": "Kurucu"
+        "role": "Founder"
       },
       {
         "name": "TARIKELER-TARNAK",
-        "role": "Altyapı"
+        "role": "Infrastructure"
       },
       {
         "name": "Fruity Dev",
@@ -177,61 +177,61 @@
       },
       {
         "name": "PixelShield",
-        "role": "Güvenlik"
+        "role": "Security"
       },
       {
         "name": "Mythora.de",
-        "role": "Operasyon"
+        "role": "Operations"
       }
     ],
     "cv": {
       "href": "/cv/tarikeler-cv.pdf",
-      "summary": "Yapay zeka ile modern, uçtan uca web deneyimleri üreten web geliştirici. Tasarımdan deploy'a — insanların kullandığı ürünler geliştiriyorum.",
+      "summary": "Web developer producing modern, end-to-end web experiences with AI. From design to deploy — building products people use.",
       "experience": [],
       "education": [
         {
-          "role": "11. Sınıf — Teknik Bilişim",
-          "company": "K-Tek (Kılıçarslan Borsa İstanbul Mesleki ve Teknik Anadolu Lisesi)",
-          "period": "Okuyor",
-          "description": "Teknik Bilişim bölümünde 11. sınıf öğrencisiyim."
+          "role": "11th Grade — Technical Computing",
+          "company": "K-Tek (Kılıçarslan Borsa İstanbul Vocational and Technical Anatolian High School)",
+          "period": "Current",
+          "description": "I'm an 11th grade student in the Technical Computing department."
         }
       ]
     }
   },
   "projects": {
-    "subtitle": "PROJELER",
-    "title": "Tüm Projeler",
+    "subtitle": "PROJECTS",
+    "title": "All Projects",
     "description": "",
     "items": []
   },
   "github": {
     "subtitle": "GITHUB",
-    "title": "GitHub Projeleri",
-    "description": "GitHub profilimden canlı çekilen genel depolarım."
+    "title": "GitHub Projects",
+    "description": "Public repositories pulled live from my GitHub profile."
   },
   "chat": {
-    "subtitle": "SOHBET",
-    "title": "Benimle Sohbet Et",
-    "description": "Bir mesaj bırakın ya da merhaba deyin. Anında görünür."
+    "subtitle": "CHAT",
+    "title": "Chat with Me",
+    "description": "Leave a message or say hello. It appears instantly."
   },
   "profile": {
     "firstName": "Tarık",
     "lastName": "Eler",
     "displayName": "Tarık Eler",
     "nickname": "TARNAK",
-    "title": "Yazılımcı & Sistem Mimarı",
+    "title": "Developer & Systems Architect",
     "profileImage": "",
     "experience": "",
-    "firstLanguage": "Türkçe",
-    "otherLanguages": "İngilizce (A2), Almanca (A1)"
+    "firstLanguage": "Turkish",
+    "otherLanguages": "English (A2), German (A1)"
   },
   "contact": {
-    "subtitle": "İLETİŞİM",
-    "title": "İletişim",
+    "subtitle": "CONTACT",
+    "title": "Contact",
     "description": "",
     "footerText": "",
-    "successTitle": "Mesajın iletildi!",
-    "successText": "Bana ulaştığın için teşekkürler! Mesajını aldım, en kısa sürede sana döneceğim.",
+    "successTitle": "Message Sent!",
+    "successText": "Thanks for reaching out! I got your message and will get back to you as soon as possible.",
     "email": "tarikelertarnak@gmail.com",
     "phone": "+90 5518957215",
     "location": "https://www.google.com/maps",
@@ -248,31 +248,31 @@
   "phase6": {
     "now": {
       "title": "Now",
-      "intro": "Bu sayfa ne yaptığımı kısa tutar: öğrendiğim konular, üzerinde çalıştığım işler ve takip ettiklerim. Alttaki GitHub bloğu build sırasında otomatik güncellenir.",
-      "updated": "31 Ekim 2026",
+      "intro": "This page keeps track of what I'm doing: what I'm learning, what I'm working on, and what I'm following. The GitHub block below updates automatically at build time.",
+      "updated": "October 31, 2026",
       "learning": [
-        "App Router: force-static sınırları, prerender ve cache davranışı",
-        "zod ile API sözleşmeleri ve doğrulama katmanları",
-        "Cloudflare Workers'ta 10 ms CPU bütçesine sığan static-first mimari"
+        "App Router: force-static boundaries, prerender and cache behavior",
+        "API contracts and validation layers with zod",
+        "Static-first architecture fitting Cloudflare Workers' 10 ms CPU budget"
       ],
       "building": [
-        "Bu portfolyo: kodsuz sayfa düzenleme paneli ve 25 dilli çeviri akışı",
-        "Görsel düzenleme aracı: seç–tıkla–düzenle, panel sayfayı küçültüyor",
-        "Vitest + Playwright regresyon ağı (1100'den fazla birim testi)"
+        "This portfolio: code-free page editing panel and 25-language translation flow",
+        "Visual editing tool: select-click-edit, panel shrinks the page",
+        "Vitest + Playwright regression suite (1100+ unit tests)"
       ],
       "reading": [],
       "listening": []
     },
     "privacy": {
       "title": "Privacy Policy",
-      "updated": "30 Ekim 2026",
-      "body": "Bu politika, bu portfolyo sitesinde hangi verilerin işlendiğini ve nasıl korunduğunu açıklar. Veri sorumlusu Tarık Eler'dir; iletişim: tarikelertarnak@gmail.com.\n\n1. İşlenen veriler\nİletişim formu: ad, e-posta, isteğe bağlı telefon ve mesaj metni.\nSohbet: seçtiğin görünen ad ve yazdığın mesajlar.\nHesap: Google veya e-posta ile giriş yaparsan e-posta adresi, görünen ad ve oturum bilgisi.\nTeknik kayıtlar: barındırma sağlayıcısının tuttuğu IP adresi ve tarayıcı bilgisi gibi standart erişim kayıtları.\n\n2. Çerezler ve yerel depolama\nYalnızca işlevsel kayıtlar kullanılır: seçtiğin dil (site-locale çerezi), tema ve ses tercihi (tarayıcı yerel depolaması) ve yönetici girişi için oturum çerezi. Sitede reklam ağı, izleme pikseli veya profilleme çerezi bulunmuyor.\n\n3. Amaç ve hukuki sebep\nVeriler yalnızca mesajına yanıt vermek, sohbeti sürdürmek, hesabını çalıştırmak ve sitenin güvenliğini sağlamak için işlenir. Hukuki sebep: sözleşmenin kurulması veya ifası ile meşru menfaat (KVKK m.5/2-c, m.5/2-f).\n\n4. Saklama süresi\nMesajlar ve sohbet kayıtları amaç ortadan kalkınca ya da silinmesini istediğinde silinir. Oturum çerezleri en fazla 7 gün yaşar.\n\n5. Paylaşım\nVeriler satılmaz. Yalnızca hizmet aldığım sağlayıcılar (barındırma: Cloudflare, veritabanı: Supabase, isteğe bağlı giriş: Google) kendi altyapılarında işler.\n\n6. Hakların\nKVKK m.11 kapsamında verilerine erişme, düzeltme, silinmesini isteme ve işlemeye itiraz etme hakkın var. tarikelertarnak@gmail.com adresine yazman yeterli.\n\n7. Değişiklikler\nPolitika güncellendiğinde bu sayfadaki tarih değişir.",
+      "updated": "October 30, 2026",
+      "body": "This policy explains what data is processed on this portfolio site and how it is protected. The data controller is Tarık Eler; contact: tarikelertarnak@gmail.com.\n\n1. Processed Data\nContact form: name, email, optional phone, and message text.\nChat: your chosen display name and messages.\nAccount: if you sign in with Google or email, your email address, display name, and session info.\nTechnical logs: standard access logs kept by the hosting provider, such as IP address and browser info.\n\n2. Cookies and Local Storage\nOnly functional records are used: your chosen language (site-locale cookie), theme and sound preferences (browser local storage), and admin session cookie. No ad network, tracking pixel, or profiling cookies on this site.\n\n3. Purpose and Legal Basis\nData is processed only to respond to your messages, maintain the chat, operate your account, and ensure site security. Legal basis: contract formation/performance and legitimate interest (KVKK Art.5/2-c, Art.5/2-f).\n\n4. Retention Period\nMessages and chat records are deleted when the purpose ceases or when you request deletion. Session cookies last at most 7 days.\n\n5. Sharing\nData is not sold. Only service providers I use (hosting: Cloudflare, database: Supabase, optional sign-in: Google) process data on their own infrastructure.\n\n6. Your Rights\nUnder KVKK Art.11, you have the right to access, rectify, request erasure, and object to processing. Writing to tarikelertarnak@gmail.com is sufficient.\n\n7. Changes\nWhen the policy is updated, the date on this page changes.",
       "needsLegalReview": true
     },
     "kvkk": {
       "title": "KVKK Notice",
-      "updated": "30 Ekim 2026",
-      "body": "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamındaki aydınlatma yükümlülüğünü yerine getirmek için hazırlanmıştır. Veri sorumlusu: Tarık Eler — tarikelertarnak@gmail.com.\n\n1. İşlenen kişisel veriler\nKimlik ve iletişim: ad, e-posta, isteğe bağlı telefon.\nİşlem güvenliği: IP adresi, tarayıcı bilgisi, oturum kayıtları.\nMüşteri işlem: sohbet mesajları ve iletişim formu içeriği.\n\n2. İşleme amaçları\nİletişim taleplerini yanıtlamak, sohbet hizmetini sunmak, kullanıcı hesabını yönetmek, site güvenliğini ve hizmet sürekliliğini sağlamak.\n\n3. Hukuki sebepler\nKVKK m.5/2-c (sözleşmenin kurulması veya ifası), m.5/2-f (meşru menfaat) ve m.5/2-e (bir hakkın tesisi veya korunması).\n\n4. Aktarım\nSunucuları yurt dışında bulunan hizmet sağlayıcıları (Cloudflare, Supabase, isteğe bağlı Google girişi) kullanılır. Bu aktarım hizmetin teknik zorunluluğudur; veriler pazarlama amacıyla paylaşılmaz ve satılmaz.\n\n5. Toplama yöntemi\nVeriler, sitedeki formlar ve giriş akışları üzerinden elektronik ortamda doğrudan toplanır.\n\n6. KVKK m.11 kapsamındaki haklar\nKişisel verilerinin işlenip işlenmediğini öğrenme, işlenmişse buna ilişkin bilgi talep etme, işlenme amacına uygun kullanılıp kullanılmadığını öğrenme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini veya yok edilmesini isteme, aktarıldığı üçüncü kişileri öğrenme ve zararın giderilmesini talep etme.\n\n7. Başvuru\nTaleplerini tarikelertarnak@gmail.com adresine iletebilirsin; başvurular en geç 30 gün içinde yanıtlanır.",
+      "updated": "October 30, 2026",
+      "body": "This text fulfills the disclosure obligation under Article 10 of the Turkish Personal Data Protection Law (KVKK) No. 6698. Data controller: Tarık Eler — tarikelertarnak@gmail.com.\n\n1. Processed Personal Data\nIdentity and contact: name, email, optional phone.\nProcessing security: IP address, browser info, session records.\nCustomer transactions: chat messages and contact form content.\n\n2. Processing Purposes\nResponding to contact requests, providing chat service, managing user accounts, ensuring site security and service continuity.\n\n3. Legal Grounds\nKVKK Art.5/2-c (contract formation/performance), Art.5/2-f (legitimate interest), and Art.5/2-e (establishment or protection of a right).\n\n4. Transfer\nService providers with servers abroad (Cloudflare, Supabase, optional Google sign-in) are used. This transfer is a technical necessity of the service; data is not shared for marketing purposes or sold.\n\n5. Collection Method\nData is collected electronically and directly through forms and sign-in flows on the site.\n\n6. Rights Under KVKK Art.11\nLearn whether your personal data is processed, request information if processed, learn whether it's used for its intended purpose, request correction if incomplete/incorrect, request erasure/destruction, learn third parties it was transferred to, and request compensation for damages.\n\n7. Application\nYou may submit requests to tarikelertarnak@gmail.com; requests will be answered within 30 days at the latest.",
       "needsLegalReview": true
     }
   }
