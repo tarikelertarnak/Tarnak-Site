@@ -14,8 +14,8 @@ export const dynamic = 'force-static'
 // Metadata sunucuda sabit TR kalir (getStaticLocale 'tr'); eskiden burada
 // `isEn` kosulu hep false oldugu icin EN dalina hic girilmiyordu — olu kod.
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Şu An — Tarık Eler'
-  const desc = 'Şu anda öğrendiklerim, ürettiklerim, okuduklarım ve dinlediklerim.'
+  const title = 'Now — Tarık Eler'
+  const desc = 'What I am learning, building, reading and listening to right now.'
   return {
     title,
     description: desc,

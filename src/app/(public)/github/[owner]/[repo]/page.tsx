@@ -96,7 +96,7 @@ export default async function GithubRepoPage({
       <main id="main" className="w-full">
         <div className="mx-auto w-full max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28">
           <Breadcrumb items={crumb} />
-          <BreadcrumbJsonLd items={resolveCrumbs(crumb, k => t('tr', k))} />
+          <BreadcrumbJsonLd items={resolveCrumbs(crumb, k => t('en', k))} />
         </div>
 
         {/* ── Başlık + sayılar ─────────────────────────────────────── */}

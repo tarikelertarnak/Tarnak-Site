@@ -70,8 +70,8 @@ export async function generateMetadata({
     // henuz deploy edilmemis yazi bu duruma girer: 404 dogru (henuz
     // yayinda degil), ama nofollow metadata ile signal'i guclendir.
     return {
-      title: 'Yazı bulunamadı | Tarık Eler (Tarnak)',
-      description: 'Aranan blog yazısı bulunamadı.',
+      title: 'Post not found | Tarık Eler (Tarnak)',
+      description: 'The requested blog post was not found.',
       robots: { index: false, follow: false },
     }
   }
@@ -160,7 +160,7 @@ export default async function PostPage({ params }: PostPageProps) {
         <BreadcrumbJsonLd
           items={resolveCrumbs(
             postCrumbs(post.title, canonicalUrl(`/blog/${post.slug}`)),
-            k => t('tr', k),
+            k => t('en', k),
           )}
         />
         {' '}

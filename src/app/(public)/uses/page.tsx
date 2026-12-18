@@ -11,8 +11,8 @@ import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 export const dynamic = 'force-static'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Kullandıklarım — Tarık Eler (Tarnak)'
-  const desc = 'Geliştirme ortamında kullandığım donanım ve yazılımlar.'
+  const title = 'What I Use — Tarık Eler (Tarnak)'
+  const desc = 'The hardware and software I use in my development environment.'
   return {
     title,
     description: desc,

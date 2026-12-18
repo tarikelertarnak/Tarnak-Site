@@ -16,12 +16,12 @@ export const dynamic = 'force-static'
 export const metadata: Metadata = {
   title: 'Projects — Tarık Eler (Tarnak)',
   description:
-    'Tarık Eler (Tarnak) açık kaynak projeleri: masaüstü uygulamaları, web araçları, tarayıcı eklentileri ve yapay zeka projeleri. Windows, macOS ve Linux için indirilebilir derlemeler.',
+    'Tarık Eler (Tarnak) open source projects: desktop apps, web tools, browser extensions and AI projects. Downloadable builds for Windows, macOS and Linux.',
   alternates: { canonical: canonicalUrl('/projects') },
   openGraph: {
     title: 'Projects — Tarık Eler (Tarnak)',
     description:
-      'Açık kaynak projeler: masaüstü uygulamaları, web araçları, tarayıcı eklentileri ve yapay zeka projeleri.',
+      'Open source projects: desktop apps, web tools, browser extensions and AI projects.',
     url: canonicalSiteUrl('/projects'),
     type: 'website',
     siteName: 'Tarık Eler (Tarnak)',
@@ -48,7 +48,7 @@ export default async function ProjectsPage() {
     <div className="min-h-screen w-full relative">
       <RememberListPath path="/projects" />
       <main id="main" className="w-full">
-        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/projects'], k => t('tr', k))} />
+        <BreadcrumbJsonLd items={resolveCrumbs(CRUMBS['/projects'], k => t('en', k))} />
         {/*
           BAŞLIK AYRI GURUPTA (2026-10-30, kullanıcı: "/projects, /blog,
           /about da /donate gibi SUPPORT gibi ayrı bir grup olsun").
