@@ -133,7 +133,11 @@ export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
 # Bu yuzden CI'yi ve ortamdaki token'i temizliyoruz.
 unset CI
 unset CLOUDFLARE_API_TOKEN
+# 2026-12-19: .env.local icindeki CLOUDFLARE_API_TOKEN 403 veriyor (yetkisiz).
+# Wrangler OAuth (default.toml) ile devam etmek icin bos env-file zorunlu.
+: > /tmp/empty.env
 node node_modules/wrangler/bin/wrangler.js pages deploy .open-next \
+  --env-file /tmp/empty.env \
   --project-name tarikelertarnak --branch master --commit-dirty=true 2>&1 \
   | grep -E 'Uploaded|Success|Deployment complete|ERROR'
 
