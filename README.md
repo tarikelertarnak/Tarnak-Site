@@ -1,4 +1,4 @@
-# TARIK ELER · TARNAK — Portfolio
+# Tarık Eler · TARNAK — Portfolio
 
 Kişisel portfolio / blog / proje / CV sitesi. Next.js 16 (App Router) + React + Supabase (auth/veri) + Cloudflare Pages üzerinde.
 
