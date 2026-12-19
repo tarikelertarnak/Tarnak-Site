@@ -17,7 +17,7 @@
 
 set -euo pipefail
 
-SRC_WIN="/mnt/c/Users/TARIKELER/Documents/Projelerim/TARIK ELER TARNAK/site"
+SRC_WIN="/mnt/c/Users/TARIKELER/Documents/Projelerim/TARIK ELER TARNAK"
 DST="$HOME/tarnak-build"
 ACCOUNT="baa0d2e06bd52fbf27ac68fd59aaa45b"
 HOST="https://tarikelertarnak.pages.dev"
