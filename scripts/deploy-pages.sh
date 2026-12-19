@@ -50,7 +50,7 @@ cp "$SRC_WIN/package.json" "$DST/package.json"
 # wrangler.json OLMAZSA deploy edilen worker'a NEXT_INC_CACHE_KV binding'i
 # girmez -> ISR hic calismaz -> her istek tam SSR -> 10 ms CPU asimi -> 1102.
 # next.config.mjs de build'i etkiliyor; ikisi de senkronun parcasidir.
-for f in wrangler.json next.config.mjs; do
+for f in wrangler.json next.config.mjs tsconfig.json; do
   [ -f "$SRC_WIN/$f" ] && cp "$SRC_WIN/$f" "$DST/$f"
 done
 # 2026-10-04: public/ ve data/ SENKRON CIKIYORDU.
