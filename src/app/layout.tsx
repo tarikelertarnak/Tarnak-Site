@@ -1,16 +1,18 @@
 import type { Metadata, Viewport } from 'next'
 import { AntdRegistry } from '@ant-design/nextjs-registry'
-import nextDynamic from 'next/dynamic'
 import { headers } from 'next/headers'
+import Script from 'next/script'
 import { DesignRuntime } from '@/components/design-runtime'
 import { EmotionStyleRegistry } from '@/components/emotion-style-registry'
 import { IntroOverlay } from '@/components/intro-overlay'
 import { LocaleProvider } from '@/components/locale-provider'
+import { MusicPlayer } from '@/components/music-player'
 import { Navigation } from '@/components/navigation'
 import { Providers } from '@/components/providers'
 import { RouteScrollReset } from '@/components/route-scroll-reset'
 import { ScrollSpy } from '@/components/scroll-spy'
 import { ScrollToTop } from '@/components/scroll-to-top'
+import { SearchDialog } from '@/components/search-dialog'
 
 import { ShortcutHelp } from '@/components/shortcut-help'
 import { GLOBAL_SHORTCUTS, Shortcuts } from '@/components/shortcuts'
@@ -33,26 +35,14 @@ import { assetSiteUrl, SITE_URL } from '@/lib/site-url'
 import './globals.css'
 import './tokens.css'
 /*
- * AĞIR BİLEŞENLERİN GEÇ YÜKLENMESİ
- *
- * `MusicPlayer`  : 5 useState + audio element + event dinleyicileri. İlk
- *   ekranda GÖRÜNTÜSÜ YOK (oynatmadıkça hiç görünmüyor) ama her sayfanın
- *   JS'ine giriyordu. `ssr: false` ile ayrı chunk'a düşüyor.
- * `SearchDialog`  : cmdk komut paleti. Açılmadıkça hiçbir şey görünmüyor;
- *   `cmdk` + arama indeksi ilk ekranda boşuna indiriliyordu.
- *
- * İkisi de gerçekten kullanılmadığı için indirilmemesi doğru davranış;
- * kullanıcı ilk etkileşimde (tıklama) yüklenirler.
- *
- * ⚠️ `ssr: false` Server Component'ta YASAK (build hatası veriyor), o yüzden
- * yalnızca `dynamic()` kullanıldı: kod yine ayrı chunk'a düşer.
+ * 2026-12-19: `next/dynamic` KALDIRILDI (kök neden).
+ * Next 16.5 + Turbopack'te `dynamic(() => import('x').then(m => m.X))`
+ * loader'ı bir client-reference proxy objesi döndürüyor; React `<Lazy>`
+ * "Received a promise that resolves to: [object Object]. Lazy element type
+ * must resolve to a class or function" hatasıyla client navigation'da
+ * patlıyordu. Bu iki bileşen zaten `'use client'` — Next otomatik code-split
+ * yapıyor, doğrudan import ne SSR ne de bundle açısından zararlı.
  */
-const MusicPlayer = nextDynamic(() =>
-  import('@/components/music-player').then(m => m.MusicPlayer),
-)
-const SearchDialog = nextDynamic(() =>
-  import('@/components/search-dialog').then(m => m.SearchDialog),
-)
 
 // 2026-10-03: `revalidate = 300` BURADAN KALDIRILDI — KOK NEDEN.
 // Layout segment'i tum child rotalara gecerlidir; buradaki revalidate yuzünden
@@ -250,19 +240,16 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
     >
       {/*
-        2026-12-17 (Boss): tema/cihaz/azaltılmış-hareket script'i BURADA, `<head>`
-        içinde raw <script> olarak durur. React `<head>`'i hydrate etmediği için
-        "Encountered a script tag while rendering React component" uyarısı OLMAZ;
-        `next/script beforeInteractive` ise force-static ana sayfada 500 veriyordu.
-        SSR HTML'e parse anında yazılır — FOUC koruması ve CSP nonce korunur.
+        2026-12-19: raw <script> `<head>` içinden KALDIRILDI (kök neden).
+        Next 16.5 + Turbopack'te client-side navigation sırasında React `<head>`'i
+        yeniden hydrate ediyor ve "Encountered a script tag while rendering React
+        component" uyarısını basıyordu. `next/script beforeInteractive` resmi
+        yöntem: Next script'i HER ZAMAN HTML <head>'ine enjekte eder, client
+        navigation'da TEKRAR çalışmaz (Next 16.5 docs: "Scripts with
+        beforeInteractive ... A client-side navigation does not run them again").
+        Script aşağıda `<body>` içinde — Next yine de <head>'e koyar. FOUC koruması
+        (parse-time çalışma) ve CSP nonce korunur.
       */}
-      <head>
-        <script
-          id="theme-init"
-          nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: themeInitScriptSrc(safeDefaultTheme) }}
-        />
-      </head>
       {/* `suppressHydrationWarning` (2026-10-06):
           React konsoluna düşen "A tree hydrated but some attributes of the
           server rendered HTML didn't match" hatasının KESİN kaynağı ölçüldü:
@@ -284,6 +271,15 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="min-h-screen bg-white text-black antialiased dark:bg-black dark:text-white"
       >
+        {/* Tema/cihaz/azaltılmış-hareket script'i. beforeInteractive Next tarafından
+            HER ZAMAN HTML <head>'ine enjekte edilir; client navigation'da tekrar
+            çalışmaz. FOUC koruması + CSP nonce korunur. */}
+        <Script
+          id="theme-init"
+          nonce={nonce}
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: themeInitScriptSrc(safeDefaultTheme) }}
+        />
         {/* SEO — Person + WebSite structured data (Google / Yandex rich snippets) */}
         <script
           type="application/ld+json"
