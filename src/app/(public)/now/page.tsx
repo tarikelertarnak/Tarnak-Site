@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { FadeUpSection } from '@/components/fade-up-section'
+import { GithubProfileIframe } from '@/components/github-profile-iframe'
 import { NowGithub } from '@/components/now/now-github'
 import { Phase6Title } from '@/components/phase6-client'
 import { ClockIcon } from '@/components/ui/icons'
@@ -88,6 +89,12 @@ export default async function NowPage() {
             ısı haritası kalır.
           */}
           <FadeUpSection className="mx-auto flex w-full max-w-[var(--content-max)] flex-col gap-6 text-center">
+            {/*
+              Profil kartı (2026-12-19 Boss onayı): NOW bölümünde, aktivite
+              grafiğinin üstünde. Ana sayfadan taşındı. Silmek için bu bloğu
+              ve src/components/github-profile-iframe.tsx dosyasını sil.
+            */}
+            <GithubProfileIframe />
             <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
               <NowGithub calendar={calendar} stats={stats} />
             </div>

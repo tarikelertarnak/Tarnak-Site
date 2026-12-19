@@ -24,12 +24,17 @@ const ROWS = 7
  * Sınıf adları DİNAMİK ÜRETİLMEMELİ (Tailwind derlemede görmez). Bu yüzden
  * tam adlar burada sabit; `contributionLevel` yalnızca indeks verir.
  */
+/*
+ * 2026-12-19 (Boss): GitHub tarzı YEŞİL ısı haritası. Marka mavisi yerine
+ * GitHub'ın kendi yeşil tonları — açık/koyu temada aynı hiyerarşi korunur.
+ * Sınıf adları tam yazılır (Tailwind derlemede dinamik ad görmez).
+ */
 const LEVEL_CLASS = [
-  'bg-foreground/10',
-  'bg-primary/25',
-  'bg-primary/45',
-  'bg-primary/70',
-  'bg-primary',
+  'bg-[#ebedf0] dark:bg-[#161b22]',
+  'bg-[#9be9a8] dark:bg-[#0e4429]',
+  'bg-[#40c463] dark:bg-[#006d32]',
+  'bg-[#30a14e] dark:bg-[#26a641]',
+  'bg-[#216e39] dark:bg-[#39d353]',
 ] as const
 
 /**
