@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { FadeUpSection } from '@/components/fade-up-section'
 import { Footer } from '@/components/footer'
+import { GithubProfileIframe } from '@/components/github-profile-iframe'
 import { NowGithub } from '@/components/now/now-github'
 import { Phase6Title } from '@/components/phase6-client'
 import {
@@ -180,6 +181,15 @@ export default async function Page() {
             content={content}
             githubUsername={content.settings.githubUsername}
           />
+
+          {/* DENEME (2026-12-19): GitHub profil iframe'i. Silmek için bu satırı
+              ve src/components/github-profile-iframe.tsx dosyasını sil. */}
+          <div className="flex w-full justify-center px-4 sm:px-6 md:px-8 lg:px-12 xl:px-0">
+            <div className="w-full max-w-6xl">
+              <GithubProfileIframe />
+            </div>
+          </div>
+
           <BlogSection posts={posts} />
 
           {/* Ek bölümler — hizmetler + referanslar. Boşsa HİÇ render edilmez. */}
