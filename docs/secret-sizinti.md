@@ -20,7 +20,7 @@ GitHub PAT, OpenAI, Anthropic, PEM, AWS, aisa/atmos/groq).
 | ---------- | --------------------------------------------------------------------------------------------------------- |
 | Dosya      | `progress.md` (artık repoda DEĞİL, `.gitignore`'landı)                                                    |
 | Commit'ler | `0d1f2dc`, `49da9b0`                                                                                      |
-| Repo       | `https://github.com/tarikelertarnak/Tarnak-Site` — **PUBLIC**                                             |
+| Repo       | `https://github.com/tarikelertarnak/tarikelertarnak-web` — **PUBLIC**                                     |
 | Durum      | `.env.local`'daki `GOOGLE_CLIENT_SECRET` **aynen bu sızan anahtar** (35 karakter, `GOCSPX-` ile başlıyor) |
 
 ### Neden acil

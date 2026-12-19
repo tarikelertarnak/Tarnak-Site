@@ -119,12 +119,12 @@ describe('gün kırılımı (activity)', () => {
       activity: {
         '2026-06-05': [
           { repo: 'tarikelertarnak/Player', url: 'https://github.com/tarikelertarnak/Player', count: 3 },
-          { repo: 'tarikelertarnak/Tarnak-Site', url: 'https://github.com/tarikelertarnak/Tarnak-Site', count: 10 },
+          { repo: 'tarikelertarnak/tarikelertarnak-web', url: 'https://github.com/tarikelertarnak/tarikelertarnak-web', count: 10 },
         ],
       },
     })
     expect(result?.activity['2026-06-05'].map(r => r.repo)).toEqual([
-      'tarikelertarnak/Tarnak-Site',
+      'tarikelertarnak/tarikelertarnak-web',
       'tarikelertarnak/Player',
     ])
   })

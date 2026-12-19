@@ -34,12 +34,7 @@
       "stars": 3,
       "forks": 0,
       "watchers": 3,
-      "topics": [
-        "github-pages",
-        "html",
-        "personal-website",
-        "portfolio"
-      ],
+      "topics": ["github-pages", "html", "personal-website", "portfolio"],
       "updatedAt": "2026-10-29T14:38:25Z",
       "license": null,
       "openIssues": 0,
@@ -47,10 +42,10 @@
       "archived": false
     },
     {
-      "name": "Tarnak-Site",
-      "fullName": "tarikelertarnak/Tarnak-Site",
+      "name": "tarikelertarnak-web",
+      "fullName": "tarikelertarnak/tarikelertarnak-web",
       "description": "Tarnak portfolio site — Next.js 15 / OpenNext / Clouflare Pages",
-      "url": "https://github.com/tarikelertarnak/Tarnak-Site",
+      "url": "https://github.com/tarikelertarnak/tarikelertarnak-web",
       "language": "TypeScript",
       "stars": 1,
       "forks": 0,
@@ -103,13 +98,7 @@
       "stars": 6,
       "forks": 1,
       "watchers": 6,
-      "topics": [
-        "ai",
-        "llm",
-        "prompt",
-        "red-team",
-        "security"
-      ],
+      "topics": ["ai", "llm", "prompt", "red-team", "security"],
       "updatedAt": "2026-09-21T04:32:41Z",
       "license": null,
       "openIssues": 0,
@@ -157,12 +146,7 @@
       "stars": 3,
       "forks": 0,
       "watchers": 3,
-      "topics": [
-        "game",
-        "lua",
-        "roblox",
-        "scripting"
-      ],
+      "topics": ["game", "lua", "roblox", "scripting"],
       "updatedAt": "2026-09-04T13:24:18Z",
       "license": null,
       "openIssues": 0,
