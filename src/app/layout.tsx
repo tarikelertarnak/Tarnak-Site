@@ -156,29 +156,48 @@ export async function generateMetadata(): Promise<Metadata> {
       ...(BING_VERIFICATION ? { 'msvalidate.01': BING_VERIFICATION } : {}),
     },
     formatDetection: { email: false, address: false, telephone: false },
-    // Favicon/PWA seti 2026-12-07 itibarıyla `favicons-tarnak` paketinden
-    // geliyor: #024ab4 zemin, #002a76 kontur, #ffffff glif. `?v=6` ile eski
+    // Favicon/PWA seti 2026-12-19 itibarıyla `favicons-tarnak` paketinden
+    // geliyor: #024ab4 zemin, #002a76 kontur, #ffffff glif. `?v=7` ile eski
     // ikonların 30 günlük SWR cache'ini kırıyoruz.
     icons: {
       icon: [
-        { url: '/favicon.ico?v=6', sizes: 'any', type: 'image/x-icon' },
-        { url: '/favicon.svg?v=6', type: 'image/svg+xml' },
-        { url: '/favicon-16x16.png?v=6', sizes: '16x16', type: 'image/png' },
-        { url: '/favicon-32x32.png?v=6', sizes: '32x32', type: 'image/png' },
-        { url: '/favicon-48x48.png?v=6', sizes: '48x48', type: 'image/png' },
-        { url: '/favicon-96x96.png?v=6', sizes: '96x96', type: 'image/png' },
-        { url: '/icon-192.png?v=6', sizes: '192x192', type: 'image/png' },
-        { url: '/icon-512.png?v=6', sizes: '512x512', type: 'image/png' },
+        { url: '/favicon.ico?v=7', sizes: 'any', type: 'image/x-icon' },
+        { url: '/favicon.svg?v=7', type: 'image/svg+xml' },
+        { url: '/favicon-16x16.png?v=7', sizes: '16x16', type: 'image/png' },
+        { url: '/favicon-32x32.png?v=7', sizes: '32x32', type: 'image/png' },
+        { url: '/favicon-48x48.png?v=7', sizes: '48x48', type: 'image/png' },
+        { url: '/favicon-64x64.png?v=7', sizes: '64x64', type: 'image/png' },
+        { url: '/favicon-96x96.png?v=7', sizes: '96x96', type: 'image/png' },
+        { url: '/favicon-128x128.png?v=7', sizes: '128x128', type: 'image/png' },
+        { url: '/favicon-180x180.png?v=7', sizes: '180x180', type: 'image/png' },
+        { url: '/favicon-196x196.png?v=7', sizes: '196x196', type: 'image/png' },
+        { url: '/icon-192.png?v=7', sizes: '192x192', type: 'image/png' },
+        { url: '/icon-192x192.png?v=7', sizes: '192x192', type: 'image/png' },
+        { url: '/icon-512.png?v=7', sizes: '512x512', type: 'image/png' },
+        { url: '/icon-512x512.png?v=7', sizes: '512x512', type: 'image/png' },
+        { url: '/tarnak-128.png?v=7', sizes: '128x128', type: 'image/png' },
+        { url: '/tarnak-192.png?v=7', sizes: '192x192', type: 'image/png' },
+        { url: '/tarnak-512.png?v=7', sizes: '512x512', type: 'image/png' },
       ],
       apple: [
         {
-          url: '/apple-touch-icon.png?v=6',
+          url: '/apple-touch-icon.png?v=7',
           sizes: '180x180',
           type: 'image/png',
         },
+        {
+          url: '/apple-touch-icon-precomposed.png?v=7',
+          sizes: '180x180',
+          type: 'image/png',
+        },
+        {
+          url: '/favicon-180.webp?v=7',
+          sizes: '180x180',
+          type: 'image/webp',
+        },
       ],
     },
-    manifest: '/manifest.webmanifest',
+    manifest: '/site.webmanifest',
     twitter: {
       card: 'summary_large_image',
       title,

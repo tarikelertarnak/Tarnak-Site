@@ -359,6 +359,8 @@ export interface SiteContent {
     nickname: string
     title: string
     profileImage: string
+    /** Admin paneline girilen profil fotoğrafı yolu — artık `/tarnak-512.png` gibi sabit asset yolu. */
+    profileImageUrl?: string
     /**
      * Kırpmadan ÖNCEki orijinal görsel (admin panelinde saklanır). Kullanıcı
      * kırpmayı sıfırdan yeniden ayarlayabilsin diye tutulur; eski kayıtta
@@ -1097,7 +1099,8 @@ async function getDefaultContent(): Promise<SiteContent> {
       displayName: 'TARIKELER',
       nickname: 'Tarnak',
       title: '',
-      profileImage: '',
+      profileImage: '/tarnak-512.png',
+      profileImageUrl: '',
       experience: '',
       firstLanguage: 'Turkish',
       otherLanguages: 'English (A2), German (A1)',

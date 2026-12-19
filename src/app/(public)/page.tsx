@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { FadeUpSection } from '@/components/fade-up-section'
 import { Footer } from '@/components/footer'
+import { GithubProfileIframe } from '@/components/github-profile-iframe'
 import { NowGithub } from '@/components/now/now-github'
 import { Phase6Title } from '@/components/phase6-client'
 import {
@@ -19,7 +20,7 @@ import { Section, SectionTitle } from '@/components/ui/section'
 import { VideosSection } from '@/components/videos-section'
 import { getPosts } from '@/lib/blog'
 import { getCvs } from '@/lib/cv'
-import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
+import { getContributionCalendar } from '@/lib/github-snapshot'
 import { getStaticLocale, getStaticLocalizedContent } from '@/lib/i18n-server'
 import { parsePhase6 } from '@/lib/phase6'
 import { canonicalSiteUrl } from '@/lib/site-url'
@@ -44,7 +45,6 @@ export default async function Page() {
   const cvs = await getCvs()
   // NOW GitHub bloğu — build-time snapshot (ağ/fs yok); katkı ısı haritası.
   const calendar = getContributionCalendar()
-  const stats = getGithubStats()
   // Ek bölümler — hizmetler + referanslar (içerik boşsa render edilmez)
   const phase6 = parsePhase6(
     (content as unknown as Record<string, unknown>).phase6,
@@ -168,7 +168,10 @@ export default async function Page() {
                   */}
                   <div className="flex w-full flex-col gap-5">
                     <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
-                      <NowGithub calendar={calendar} stats={stats} />
+                      <GithubProfileIframe />
+                    </div>
+                    <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
+                      <NowGithub calendar={calendar} />
                     </div>
                   </div>
                 </FadeUpSection>

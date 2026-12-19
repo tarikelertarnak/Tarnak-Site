@@ -1,11 +1,14 @@
 /**
- * DENEME GitHub profil iframe'i (2026-12-19 Boss).
+ * GitHub profil kartı — build-time snapshot'tan (public/github-data.json).
  *
  * github.com doğrudan iframe'e izin VERMEZ (X-Frame-Options: deny +
  * frame-ancestors 'none') — `<iframe src="https://github.com/...">` boş kalır.
  * Bu bileşen aynı işi çalışır şekilde yapar: sitenin kendi GitHub anlık
  * verisinden (public/github-data.json) tek dosyalık, kendi kendine yeten bir
  * kart üretir ve GERÇEK bir <iframe srcDoc> içinde gösterir.
+ *
+ * Veri: `scripts/fetch-github-data.cjs` (prebuild) her build'te GitHub REST
+ * API'sinden çeker (her zaman güncel). Token yoksa commit'teki snapshot kullanılır.
  *
  * SİLMEK İÇİN: page.tsx içindeki <GithubProfileIframe /> satırını sil + bu
  * dosyayı sil. Başka hiçbir yere dokunma (Supabase/content.json dahil).
@@ -15,7 +18,7 @@ import githubRaw from '../../public/github-data.json'
 const profile = (githubRaw as { profile?: Record<string, unknown> }).profile ?? {}
 const repos = ((githubRaw as { repos?: Array<{ stars?: number }> }).repos ?? [])
 const login = typeof profile.login === 'string' ? profile.login : 'tarikelertarnak'
-const name = typeof profile.name === 'string' ? profile.name : 'TARIK ELER'
+const name = typeof profile.name === 'string' ? profile.name : 'Tarık Eler'
 // Gerçek GitHub bio'sunda "Türkiye" geçiyor — site İngilizce olduğu için
 // yalnızca gösterimde "Turkey" yapılır (kaynak veri değişmez).
 const bio = (typeof profile.bio === 'string' ? profile.bio : '')

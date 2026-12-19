@@ -6,7 +6,7 @@ import { NowGithub } from '@/components/now/now-github'
 import { Phase6Title } from '@/components/phase6-client'
 import { ClockIcon } from '@/components/ui/icons'
 import { Section, SectionTitle } from '@/components/ui/section'
-import { getContributionCalendar, getGithubStats } from '@/lib/github-snapshot'
+import { getContributionCalendar } from '@/lib/github-snapshot'
 import { getPhase6 } from '@/lib/phase6-server'
 import { assetSiteUrl, canonicalSiteUrl, canonicalUrl } from '@/lib/site-url'
 
@@ -42,7 +42,6 @@ export default async function NowPage() {
     katkı ısı haritası + depo/yıldız/takipçi sayıları.
   */
   const calendar = getContributionCalendar()
-  const stats = getGithubStats()
 
   return (
     <div className="min-h-screen w-full relative">
@@ -96,7 +95,7 @@ export default async function NowPage() {
             */}
             <GithubProfileIframe />
             <div className="w-full rounded-2xl border border-foreground/10 bg-card/40 p-4 sm:p-5">
-              <NowGithub calendar={calendar} stats={stats} />
+              <NowGithub calendar={calendar} />
             </div>
           </FadeUpSection>
         </Section>

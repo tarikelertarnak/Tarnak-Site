@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tarnak
+Exec=tarnak
+Icon=tarnak
+Terminal=false
+Categories=Utility;

@@ -304,6 +304,8 @@ export const contentSchema = z.object({
     nickname: textField,
     title: textField,
     profileImage: z.string().max(500),
+    /** Admin paneline girilen profil fotoğrafı yolu — artık `/tarnak-512.png` gibi sabit asset yolu. */
+    profileImageUrl: z.string().max(500).optional(),
     /** Kırpma öncesi orijinal görsel — yeni alan, eski kayıtlarda yok. */
     originalImage: z.string().max(500).optional(),
     experience: z.string().max(100).optional(),

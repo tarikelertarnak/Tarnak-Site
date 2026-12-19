@@ -222,11 +222,23 @@ export function AboutSection({
             <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
 <Tilt3D intensity={5} className="shrink-0">
               {/*
-                FOTOĞRAF YOKSA MONOGRAM (2026-12-03). Varsayılan `profileImage`
-                boş; eskiden `/uploads/profile.png` yazıyordu ama o dosya repoda
-                YOK → her açılışta 404. Fotoğraf panelden yüklenince yol dolar.
+                PROFİL FOTOĞRAFI (2026-12-19):
+                1) `profileImageUrl` (admin paneline girilen link) varsa onu kullan
+                2) Yoksa `profileImage` (varsayılan asset: /tarnak-512.png) varsa onu kullan
+                3) Hiçbiri yoksa monogram göster
+                Eskiden `/uploads/profile.png` kontrolü vardı; o dosya repoda YOK,
+                artık statik asset `/tarnak-512.png` varsayılan.
               */}
-              {content.profile.profileImage && !content.profile.profileImage.includes('/uploads/profile.png')
+              {content.profile.profileImageUrl
+                ? (
+                    <img
+                      src={content.profile.profileImageUrl}
+                      alt={`${content.profile.firstName} ${content.profile.lastName} — profil fotoğrafı`}
+                      referrerPolicy="no-referrer"
+                      className="h-24 w-24 shrink-0 rounded-full border border-foreground-200/10 object-cover"
+                    />
+                  )
+                : content.profile.profileImage
                 ? (
                     <img
                       src={content.profile.profileImage}

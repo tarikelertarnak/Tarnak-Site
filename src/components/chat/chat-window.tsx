@@ -574,10 +574,11 @@ function ProfileAvatar({
   profile: SiteContent['profile']
   size: number
 }) {
-  if (profile.profileImage) {
+  const imageUrl = profile.profileImageUrl ?? profile.profileImage
+  if (imageUrl) {
     return (
       <img
-        src={profile.profileImage}
+        src={imageUrl}
         alt={profile.displayName}
         width={size}
         height={size}
@@ -620,9 +621,9 @@ function MessageBubble({
       >
         {message.owner && (
           <div className="mb-1 flex items-center gap-1.5">
-            {message.file?.type.startsWith('image/') && profile.profileImage ? (
+            {message.file?.type.startsWith('image/') && (profile.profileImageUrl ?? profile.profileImage) ? (
               <img
-                src={profile.profileImage}
+                src={profile.profileImageUrl ?? profile.profileImage}
                 alt=""
                 className="h-4 w-4 rounded-full object-cover"
                 loading="lazy"

@@ -1299,36 +1299,55 @@ return
               />
             </Field>
           </div>
-          <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-500">
-            <span className="flex items-center gap-1.5">
-              Varsayılan tema:
-            </span>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                name="defaultTheme"
-                checked={content.settings.defaultTheme === 'dark'}
-                onChange={() => setSettings('defaultTheme', 'dark')}
-              />
-              Koyu (siyah)
-            </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                name="defaultTheme"
-                checked={content.settings.defaultTheme === 'light'}
-                onChange={() => setSettings('defaultTheme', 'light')}
-              />
-              Açık (beyaz)
-            </label>
-            <span className="w-full text-foreground-500">
-              Ziyaretçi üst menüden istediği an koyu/açık arasında geçiş
-              yapabilir; bu ayar ilk açılışta hangisinin gösterileceğini
-              belirler.
-            </span>
-          </div>
         </div>
       </PanelCard>
+      <PanelCard title="Profil Fotoğrafı (Link)">
+        <div className="flex flex-col gap-4">
+          <Field label="Profil fotoğrafı URL'si">
+            <Input
+              variant="faded"
+              placeholder="https://example.com/photo.png"
+              value={content.profile.profileImageUrl ?? ''}
+              onValueChange={value => setContent(prev => ({
+                ...prev,
+                profile: { ...prev.profile, profileImageUrl: value },
+              }))}
+            />
+          </Field>
+          <p className="text-xs text-foreground-500">
+            Profil kartında gösterilecek fotoğrafın doğrudan bağlantısı (örn. `/tarnak-512.png` veya harici CDN URL'si).
+            Boş bırakırsanız `profileImage` (varsayılan asset) kullanılır.
+          </p>
+        </div>
+      </PanelCard>
+      <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-500">
+        <span className="flex items-center gap-1.5">
+          Varsayılan tema:
+        </span>
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="radio"
+            name="defaultTheme"
+            checked={content.settings.defaultTheme === 'dark'}
+            onChange={() => setSettings('defaultTheme', 'dark')}
+          />
+          Koyu (siyah)
+        </label>
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="radio"
+            name="defaultTheme"
+            checked={content.settings.defaultTheme === 'light'}
+            onChange={() => setSettings('defaultTheme', 'light')}
+          />
+          Açık (beyaz)
+        </label>
+        <span className="w-full text-foreground-500">
+          Ziyaretçi üst menüden istediği an koyu/açık arasında geçiş
+          yapabilir; bu ayar ilk açılışta hangisinin gösterileceğini
+          belirler.
+        </span>
+      </div>
     </div>
   )
 
