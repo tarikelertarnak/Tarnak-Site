@@ -32,7 +32,7 @@ PUBLIC_ROUTES=(/ /projects/ /blog/ /about/ /contact/ /credits/ /donate/ /github/
 step() { printf '\n\033[1m### %s\033[0m\n' "$1"; }
 
 # ---------------------------------------------------------------- senkron
-step "1/5 kaynak senkronu (Windows -> WSL)"
+step "1/6 kaynak senkronu (Windows -> WSL)"
 mkdir -p "$DST"
 # 2026-10-20: `src/` de public/ gibi TAMAMEN silinip yeniden kopyalanir.
 #
@@ -46,6 +46,10 @@ mkdir -p "$DST/src" "$DST/scripts"
 cp -r "$SRC_WIN/src/." "$DST/src/"
 cp -r "$SRC_WIN/scripts/." "$DST/scripts/"
 cp "$SRC_WIN/package.json" "$DST/package.json"
+# 2026-12-19: lockfile senkronu ZORUNLU. WSL build dizini aylardır bayattı
+# (node_modules 2026-11-02), @tiptap/* ve font dosyaları eksikti -> webpack
+# "Module not found" ile build patlıyordu. pnpm install bu dosyayı ister.
+cp "$SRC_WIN/pnpm-lock.yaml" "$DST/pnpm-lock.yaml"
 [ -f "$SRC_WIN/open-next.config.ts" ] && cp "$SRC_WIN/open-next.config.ts" "$DST/"
 # wrangler.json OLMAZSA deploy edilen worker'a NEXT_INC_CACHE_KV binding'i
 # girmez -> ISR hic calismaz -> her istek tam SSR -> 10 ms CPU asimi -> 1102.
@@ -73,10 +77,22 @@ cp -r "$SRC_WIN/public/." "$DST/public/"
 cp -r "$SRC_WIN/data/." "$DST/data/"
 cd "$DST"
 
+# ---------------------------------------------------------------- deps
+# Bayat node_modules (2026-11-02) yeni bağımlılıkları (@tiptap, font dosyaları)
+# içermiyordu -> webpack build'i "Module not found" ile patlıyordu.
+step "2/6 pnpm install (frozen lockfile)"
+cd "$DST"
+if ! pnpm install --frozen-lockfile > /tmp/install.log 2>&1; then
+  echo "--- pnpm install BASARISIZ, son 40 satir ---"
+  tail -40 /tmp/install.log
+  exit 1
+fi
+tail -5 /tmp/install.log
+
 # ---------------------------------------------------------------- build
 # NOT: npx KULLANMA. `npx open-next build` registry'ye gidiyor, 84 sn sonra
 # "npm ERR! canceled" ile oluyor ve eski artifact'i deploy edersin.
-step "2/5 open-next build"
+step "3/6 open-next build"
 rm -rf .open-next
 # Ciktiya DOSYAYA yaz, sonra goster. Boruya `| tail` dolarsa hata mesaji kesilir
 # ve sadece Node'un spawn hata objesi gorunur (2026-10-03'te boyle oldu).
@@ -91,7 +107,7 @@ tail -8 /tmp/build.log
 echo "  worker.js: $(stat -c%s .open-next/worker.js) bayt"
 
 # ---------------------------------------------------------------- worker patch
-step "3/5 pages-copy-worker (worker inject + _routes.json)"
+step "4/6 pages-copy-worker (worker inject + _routes.json)"
 # Ciktiya DOSYAYA yaz. 2026-10-04: `node ... | grep ... || true` hatayi
 # YUTUYORDU — pages-copy-worker ReferenceError (routesExclude) verdi, grep
 # eslesmeyince sessizce gecti, deploy 200 sayfa prerender etmeden tamamlandi
@@ -107,7 +123,7 @@ grep -E '_routes|extracted|idempotent|injected|flattened' /tmp/pcw.log || true
 [ -f .open-next/404.html ] || { echo "HATA: .open-next/404.html yok (asset soft-404 regresyonu)"; exit 1; }
 
 # ---------------------------------------------------------------- deploy
-step "4/5 Cloudflare Pages deploy"
+step "5/6 Cloudflare Pages deploy"
 export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
 # CI=true wrangler'i non-interactive moda zorluyor ve OAuth kimligi yerine
 # CLOUDFLARE_API_TOKEN istiyor ("In a non-interactive environment, it's
@@ -121,7 +137,7 @@ node node_modules/wrangler/bin/wrangler.js pages deploy .open-next \
   --project-name tarikelertarnak --branch master --commit-dirty=true 2>&1 \
   | grep -E 'Uploaded|Success|Deployment complete|ERROR'
 
-step "5/5 CDN PRIME (1102 korunmasi icin ZORUNLU)"
+step "6/6 CDN PRIME (1102 korunmasi icin ZORUNLU)"
 echo "  Deploy CDN cache'ini sifirladi. Workers Free planda ilk render ~%60"
 echo "  1102 donuyor (10 ms CPU limiti). Her rotayi 200 alana kadar tekrar"
 echo "  deniyoruz. Next 'stale-while-revalidate=2592000' (30 gun) verdigi icin"
